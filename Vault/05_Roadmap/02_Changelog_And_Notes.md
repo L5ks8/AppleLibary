@@ -88,6 +88,13 @@ Dieser Bereich dient als lebendiges Logbuch für alle künftigen Design-Ideen, R
   - **Accent Color Switcher (`Themes.lua`, `AccentPicker.lua`, `Init.lua`, `Section.lua`):** 6 macOS System-Akzentfarben (`Graphite`, `Blue`, `Green`, `Purple`, `Orange`, `Red`) im *Appearance*-Tab zum Live-Umschalten von Toggles, Checkboxes & aktiver Sidebar-Auswahl (`Library:SetAccent`).
 - **Live-Verifikation (`L5ks8`):** `luau-lsp` `0` Fehler (`TopLocals_Lib=3`, `TopLocals_Showcase=12`), Screenshots geprüft (`MacShadow`, *Appearance* Swatches, `Green`-Accent-Switch, Scale-to-Pill Minimize/Restore, Live Top-Right Notification Banner) & [[10_UIShadow_Minimize_Notifications_And_Accents]].
 
+## Eintrag #10 — 2026-12-05: Globale Sidebar Settings-Suche, RichText-Highlight & Click-to-Navigate
+- **Idee / Entscheidung:** Vollwertige globale Einstellungs-Suche in der Sidebar analog zum modernen Settings-Search-Pattern:
+  - **`src/Utils/Search.lua`:** Substring- & geordnetes Fuzzy-Scoring (`48%–99%`), Escaping (`&`, `<`, `>`) und sicheres RichText-Highlighting mit `<b><font color="#..."><stroke ...>` (bewusst ohne nicht-unterstütztes `<mark>`).
+  - **Auto-Indexing (`Section.lua` + alle 7 `Elements/*.lua`):** `Section:AttachRow(rowFrame, meta)` registriert jedes Control (`Title`, `Description`, `Kind`) automatisch über `Window:RegisterSearchItem`.
+  - **Sidebar Search UI & Navigation (`Window.lua`):** `×`-Clear-Button + Fokus-Ring in `SidebarSearch`, dynamische `Search Results (N)`-Liste mit Bullet-Dot, Score %, Wrapping über `TextService:GetTextSize` (`Overlaps = 0`) sowie `Window:NavigateToSearchItem` (Tab-Wechsel + Quint-Out Smooth-Scroll + pulsierender `SearchRowHighlight`-Rahmen).
+- **Live-Verifikation (`L5ks8`):** `luau-lsp` `0` Issues (`TopLocals_Lib=3`, `TopLocals_Showcase=12`), Live-Tests mit `"sc"` (`11` Results, `Overlaps=0`), `"blur"` (Klick auf `Background Blur` `97%` → automatischer Sprung in `Appearance` + aktiver `SearchRowHighlight` Screenshot-verifiziert) und `×`-Clear-Button (`0` Konsolen-Fehler) · Doku: [[11_Global_Settings_Search_And_Highlight]].
+
 ---
 
 ---

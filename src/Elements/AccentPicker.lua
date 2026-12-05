@@ -144,7 +144,11 @@ function AccentPicker.New(section, cfg, flag)
 		Themes.SetAccent(defaultAccent)
 	end
 	render()
-	section:AttachRow(row)
+	section:AttachRow(row, {
+		Title = title,
+		Description = cfg.Description and tostring(cfg.Description) or "",
+		Kind = "AccentPicker",
+	})
 	return self
 end
 

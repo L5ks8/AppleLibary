@@ -145,7 +145,11 @@ function Checkbox.New(section, cfg, flag)
 	end)
 
 	render(false)
-	section:AttachRow(row)
+	section:AttachRow(row, {
+		Title = title,
+		Description = desc or "",
+		Kind = "Checkbox",
+	})
 	return self
 end
 

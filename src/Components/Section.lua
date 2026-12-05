@@ -91,6 +91,7 @@ function Section.New(tabObj, cfg)
 		Tab = tabObj,
 		Window = tabObj.Window,
 		Library = tabObj.Window.Library,
+		Title = title,
 		Wrapper = wrapper,
 		Container = card,
 		ListLayout = list,
@@ -117,7 +118,7 @@ function Section:_nextOrder()
 end
 
 -- Automatically inserts a 12px-inset 1px hairline divider before every flat row after row 1
-function Section:AttachRow(rowFrame)
+function Section:AttachRow(rowFrame, meta)
 	if self._rowCount > 0 then
 		local divHolder = InstanceUtil.Create("Frame", {
 			Name = "RowDividerHolder",
@@ -144,6 +145,16 @@ function Section:AttachRow(rowFrame)
 	self._rowCount += 1
 	rowFrame.LayoutOrder = self:_nextOrder()
 	rowFrame.Parent = self.Container
+	if type(meta) == "table" and meta.Title and self.Window and self.Window.RegisterSearchItem then
+		self.Window:RegisterSearchItem({
+			Title = tostring(meta.Title),
+			Description = meta.Description and tostring(meta.Description) or "",
+			Kind = meta.Kind or "Setting",
+			Tab = self.Tab,
+			Section = self,
+			Row = rowFrame,
+		})
+	end
 	self:UpdateLayout()
 	task.defer(function()
 		self:UpdateLayout()

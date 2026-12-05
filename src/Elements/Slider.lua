@@ -228,7 +228,11 @@ function Slider.New(section, cfg, flag)
 
 	render()
 	task.defer(render)
-	section:AttachRow(row)
+	section:AttachRow(row, {
+		Title = title,
+		Description = cfg.Description and tostring(cfg.Description) or "",
+		Kind = "Slider",
+	})
 	return self
 end
 

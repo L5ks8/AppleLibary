@@ -629,7 +629,11 @@ function Dropdown.New(section, cfg, flag)
 	end)
 
 	updateHeaderText()
-	section:AttachRow(row)
+	section:AttachRow(row, {
+		Title = title,
+		Description = desc or "",
+		Kind = "Dropdown",
+	})
 	return self
 end
 

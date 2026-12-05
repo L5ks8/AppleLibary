@@ -2,11 +2,13 @@
 -- Components/Window.lua: 1:1 macOS Sonoma / Sequoia System Settings Chrome (flush 215px sidebar, 52px unified titlebar)
 
 local Players = game:GetService("Players")
+local TextService = game:GetService("TextService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local InstanceUtil = require("Utils/Instance")
 local Icons = require("Utils/Icons")
+local SearchUtil = require("Utils/Search")
 local Themes = require("Themes/Themes")
 local GlassSurface = require("Glass/GlassSurface")
 local Spring = require("Motion/Spring")
@@ -217,13 +219,14 @@ function Window.New(lib, cfg)
 	local tabSearchBox = InstanceUtil.Create("TextBox", {
 		Name = "TabSearchBox",
 		Position = UDim2.new(0, 27, 0, 0),
-		Size = UDim2.new(1, -34, 1, 0),
+		Size = UDim2.new(1, -54, 1, 0),
 		BackgroundTransparency = 1,
 		Font = Enum.Font.Gotham,
 		PlaceholderText = "Search",
 		Text = "",
 		TextSize = 12,
 		TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd,
 		ClearTextOnFocus = false,
 		ZIndex = 14,
 		Parent = searchWrap,
@@ -232,6 +235,22 @@ function Window.New(lib, cfg)
 		TextColor3 = "TextPrimary",
 		PlaceholderColor3 = "TextMuted",
 	})
+
+	local clearSearchBtn = InstanceUtil.Create("TextButton", {
+		Name = "ClearSearchBtn",
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -5, 0.5, 0),
+		Size = UDim2.new(0, 18, 0, 18),
+		BackgroundTransparency = 1,
+		Text = "",
+		AutoButtonColor = false,
+		Visible = false,
+		ZIndex = 15,
+		Parent = searchWrap,
+	})
+	local clearIcon, clearParts = Icons.Close(clearSearchBtn, Themes.Get().TextMuted, 9, 16)
+	clearIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+	clearIcon.Position = UDim2.new(0.5, 0, 0.5, 0)
 
 	-- Clean Apple Account Row (44px H, zero border/box)
 	local profileBox = InstanceUtil.Create("Frame", {
@@ -306,6 +325,53 @@ function Window.New(lib, cfg)
 	local navLayout = InstanceUtil.AddListLayout(navList, 2, Enum.FillDirection.Vertical, Enum.SortOrder.LayoutOrder)
 	trove:Connect(navLayout:GetPropertyChangedSignal("AbsoluteContentSize"), function()
 		navList.CanvasSize = UDim2.new(0, 0, 0, navLayout.AbsoluteContentSize.Y + 12)
+	end)
+
+	-- Global Search Results Panel (replaces profile + tab nav while search query is active)
+	local searchResultsPanel = InstanceUtil.Create("Frame", {
+		Name = "SearchResultsPanel",
+		Position = UDim2.new(0, 0, 0, 86),
+		Size = UDim2.new(1, 0, 1, -94),
+		BackgroundTransparency = 1,
+		Visible = false,
+		ZIndex = 13,
+		Parent = sidebar,
+	})
+
+	local searchResultsHeader = InstanceUtil.Create("TextLabel", {
+		Name = "SearchResultsHeader",
+		Position = UDim2.new(0, 12, 0, 0),
+		Size = UDim2.new(1, -24, 0, 18),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamMedium,
+		Text = "Search Results (0)",
+		TextSize = 11,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		ZIndex = 14,
+		Parent = searchResultsPanel,
+	})
+	Themes.Bind(searchResultsHeader, { TextColor3 = "TextSecondary" })
+
+	local resultsList = InstanceUtil.Create("ScrollingFrame", {
+		Name = "SearchResultsList",
+		Position = UDim2.new(0, 0, 0, 22),
+		Size = UDim2.new(1, 0, 1, -22),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ScrollBarThickness = 3,
+		ScrollBarImageTransparency = 0.55,
+		CanvasSize = UDim2.new(0, 0, 0, 0),
+		AutomaticCanvasSize = Enum.AutomaticSize.None,
+		ScrollingDirection = Enum.ScrollingDirection.Y,
+		ZIndex = 14,
+		Parent = searchResultsPanel,
+	})
+	Themes.Bind(resultsList, { ScrollBarImageColor3 = "ScrollBar" })
+	InstanceUtil.AddPadding(resultsList, 4, 8, 10, 8)
+	local resultsLayout = InstanceUtil.AddListLayout(resultsList, 4, Enum.FillDirection.Vertical, Enum.SortOrder.LayoutOrder)
+	trove:Connect(resultsLayout:GetPropertyChangedSignal("AbsoluteContentSize"), function()
+		resultsList.CanvasSize = UDim2.new(0, 0, 0, resultsLayout.AbsoluteContentSize.Y + 14)
 	end)
 
 	-- Right Content Column
@@ -434,6 +500,10 @@ function Window.New(lib, cfg)
 		_history = {},
 		_historyIdx = 0,
 		_navigatingHistory = false,
+		_searchIndex = {},
+		_highlightToken = 0,
+		_activeHighlight = nil,
+		_refreshSearch = nil,
 	}, Window)
 
 	local function refreshHistoryButtons()
@@ -451,9 +521,235 @@ function Window.New(lib, cfg)
 	end
 	self._refreshHistory = refreshHistoryButtons
 
+	local function buildSearchResults()
+		for _, child in ipairs(resultsList:GetChildren()) do
+			if not child:IsA("UIListLayout") and not child:IsA("UIPadding") then
+				child:Destroy()
+			end
+		end
+
+		local query = SearchUtil.Trim(tabSearchBox.Text)
+		if query == "" then
+			clearSearchBtn.Visible = false
+			searchResultsPanel.Visible = false
+			profileBox.Visible = true
+			navList.Visible = true
+			return
+		end
+
+		clearSearchBtn.Visible = true
+		searchResultsPanel.Visible = true
+		profileBox.Visible = false
+		navList.Visible = false
+
+		local matches = {}
+		for idx, entry in ipairs(self._searchIndex) do
+			if entry.Row and entry.Row.Parent then
+				local tabTitle = entry.Tab and entry.Tab.Title or ""
+				local secTitle = entry.Section and entry.Section.Title or ""
+				local score = SearchUtil.Score(query, entry.Title, entry.Description, tabTitle, secTitle)
+				if score > 0 then
+					table.insert(matches, {
+						Score = score,
+						Order = idx,
+						Entry = entry,
+					})
+				end
+			end
+		end
+
+		table.sort(matches, function(a, b)
+			if a.Score ~= b.Score then
+				return a.Score > b.Score
+			end
+			return a.Order < b.Order
+		end)
+
+		searchResultsHeader.Text = string.format("Search Results (%d)", #matches)
+		resultsList.CanvasPosition = Vector2.new(0, 0)
+
+		local theme = Themes.Get()
+		if #matches == 0 then
+			local emptyLbl = InstanceUtil.Create("TextLabel", {
+				Name = "EmptyResults",
+				Size = UDim2.new(1, 0, 0, 36),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.Gotham,
+				Text = "No matching settings",
+				TextSize = 11.5,
+				TextColor3 = theme.TextMuted,
+				TextXAlignment = Enum.TextXAlignment.Center,
+				LayoutOrder = 1,
+				ZIndex = 15,
+				Parent = resultsList,
+			})
+			local _ = emptyLbl
+			return
+		end
+
+		local accentName = Themes.GetAccentName()
+		local hlHex, strokeHex, strokeThick
+		if accentName ~= "Graphite" then
+			hlHex = SearchUtil.ColorToHex(theme.Accent)
+			strokeHex = hlHex
+			strokeThick = "0.35"
+		elseif theme.IsLight then
+			hlHex = "#0A0A0C"
+			strokeHex = "#C2C2CC"
+			strokeThick = "0.9"
+		else
+			hlHex = "#FFFFFF"
+			strokeHex = "#787884"
+			strokeThick = "0.9"
+		end
+
+		local cardW = sidebarW - 16
+		local titleW = math.max(90, cardW - 62)
+		local descW = math.max(100, cardW - 34)
+
+		for i, item in ipairs(matches) do
+			local entry = item.Entry
+			local titleStr = tostring(entry.Title or "")
+			local descStr = tostring(entry.Description or "")
+			local hasDesc = descStr ~= ""
+
+			local tBounds = TextService:GetTextSize(titleStr, 12, Enum.Font.GothamBold, Vector2.new(titleW, 60))
+			local titleH = math.clamp(math.ceil(tBounds.Y) + 1, 15, 32)
+			local descH = 0
+			if hasDesc then
+				local dBounds = TextService:GetTextSize(descStr, 11, Enum.Font.Gotham, Vector2.new(descW, 48))
+				descH = math.clamp(math.ceil(dBounds.Y) + 1, 14, 28)
+			end
+
+			local footerY = 8 + titleH + (hasDesc and (3 + descH) or 0) + 4
+			local cardH = footerY + 14 + 8
+
+			local cardBtn = InstanceUtil.Create("TextButton", {
+				Name = "SearchResult_" .. tostring(i),
+				Size = UDim2.new(1, 0, 0, cardH),
+				BackgroundColor3 = theme.CardHover,
+				BackgroundTransparency = 1,
+				BorderSizePixel = 0,
+				AutoButtonColor = false,
+				Text = "",
+				LayoutOrder = i,
+				ZIndex = 15,
+				Parent = resultsList,
+			})
+			InstanceUtil.AddCorner(cardBtn, 6)
+
+			local dotOuter = InstanceUtil.Create("Frame", {
+				Name = "BulletOuter",
+				Position = UDim2.new(0, 6, 0, 9),
+				Size = UDim2.new(0, 14, 0, 14),
+				BackgroundColor3 = theme.ControlBg,
+				BackgroundTransparency = 0.15,
+				BorderSizePixel = 0,
+				ZIndex = 16,
+				Parent = cardBtn,
+			})
+			InstanceUtil.AddCorner(dotOuter, 7)
+
+			local dotInner = InstanceUtil.Create("Frame", {
+				Name = "BulletInner",
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.new(0.5, 0, 0.5, 0),
+				Size = UDim2.new(0, 5, 0, 5),
+				BackgroundColor3 = theme.TextPrimary,
+				BorderSizePixel = 0,
+				ZIndex = 17,
+				Parent = dotOuter,
+			})
+			InstanceUtil.AddCorner(dotInner, 3)
+
+			InstanceUtil.Create("TextLabel", {
+				Name = "ScoreLabel",
+				AnchorPoint = Vector2.new(1, 0),
+				Position = UDim2.new(1, -6, 0, 8),
+				Size = UDim2.new(0, 32, 0, 15),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.GothamMedium,
+				Text = tostring(item.Score) .. "%",
+				TextSize = 10,
+				TextColor3 = theme.TextMuted,
+				TextXAlignment = Enum.TextXAlignment.Right,
+				ZIndex = 16,
+				Parent = cardBtn,
+			})
+
+			InstanceUtil.Create("TextLabel", {
+				Name = "TitleLabel",
+				Position = UDim2.new(0, 26, 0, 8),
+				Size = UDim2.new(1, -62, 0, titleH),
+				BackgroundTransparency = 1,
+				RichText = true,
+				TextWrapped = true,
+				TextTruncate = Enum.TextTruncate.AtEnd,
+				Font = Enum.Font.GothamBold,
+				Text = SearchUtil.HighlightRichText(titleStr, query, hlHex, strokeHex, strokeThick),
+				TextSize = 12,
+				TextColor3 = theme.TextPrimary,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextYAlignment = Enum.TextYAlignment.Top,
+				ZIndex = 16,
+				Parent = cardBtn,
+			})
+
+			if hasDesc then
+				InstanceUtil.Create("TextLabel", {
+					Name = "DescLabel",
+					Position = UDim2.new(0, 26, 0, 8 + titleH + 3),
+					Size = UDim2.new(1, -34, 0, descH),
+					BackgroundTransparency = 1,
+					RichText = true,
+					TextWrapped = true,
+					TextTruncate = Enum.TextTruncate.AtEnd,
+					Font = Enum.Font.Gotham,
+					Text = SearchUtil.HighlightRichText(descStr, query, hlHex, strokeHex, strokeThick),
+					TextSize = 11,
+					TextColor3 = theme.TextSecondary,
+					TextXAlignment = Enum.TextXAlignment.Left,
+					TextYAlignment = Enum.TextYAlignment.Top,
+					ZIndex = 16,
+					Parent = cardBtn,
+				})
+			end
+
+			InstanceUtil.Create("TextLabel", {
+				Name = "CategoryLabel",
+				Position = UDim2.new(0, 26, 0, footerY),
+				Size = UDim2.new(1, -34, 0, 14),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.GothamMedium,
+				Text = entry.Tab and entry.Tab.Title or "",
+				TextSize = 10.5,
+				TextColor3 = theme.TextMuted,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextTruncate = Enum.TextTruncate.AtEnd,
+				ZIndex = 16,
+				Parent = cardBtn,
+			})
+
+			cardBtn.MouseEnter:Connect(function()
+				Spring.Tween(cardBtn, { BackgroundTransparency = 0.55 }, "Fast")
+			end)
+			cardBtn.MouseLeave:Connect(function()
+				Spring.Tween(cardBtn, { BackgroundTransparency = 1 }, "Fast")
+			end)
+			cardBtn.MouseButton1Click:Connect(function()
+				self:NavigateToSearchItem(entry)
+			end)
+		end
+	end
+	self._refreshSearch = buildSearchResults
+
 	trove:Add(Themes.OnChanged(function(theme)
 		Icons.SetColor(searchParts, theme.TextMuted)
+		Icons.SetColor(clearParts, theme.TextMuted)
 		refreshHistoryButtons()
+		if SearchUtil.Trim(tabSearchBox.Text) ~= "" then
+			buildSearchResults()
+		end
 	end))
 
 	trove:Connect(backBtn.MouseButton1Click, function()
@@ -476,12 +772,22 @@ function Window.New(lib, cfg)
 		end
 	end)
 
-	trove:Connect(tabSearchBox:GetPropertyChangedSignal("Text"), function()
-		local q = string.lower(tabSearchBox.Text)
-		for _, t in ipairs(self.Tabs) do
-			t.NavButton.Visible = (q == "") or (string.find(string.lower(t.Title), q, 1, true) ~= nil)
-		end
+	trove:Connect(tabSearchBox.Focused, function()
+		local t = Themes.Get()
+		local focusColor = (Themes.GetAccentName() ~= "Graphite") and t.Accent or t.TextSecondary
+		Spring.Tween(searchStroke, { Color = focusColor, Transparency = 0.25 }, "Fast")
 	end)
+
+	trove:Connect(tabSearchBox.FocusLost, function()
+		local t = Themes.Get()
+		Spring.Tween(searchStroke, { Color = t.Hairline, Transparency = 0.88 }, "Fast")
+	end)
+
+	trove:Connect(clearSearchBtn.MouseButton1Click, function()
+		tabSearchBox.Text = ""
+	end)
+
+	trove:Connect(tabSearchBox:GetPropertyChangedSignal("Text"), buildSearchResults)
 
 	-- Classic macOS Traffic Lights: Red=Close, Amber=Minimize, Green=Cycle Monochrome Theme
 	makeTrafficDot(topDotsBar, Color3.fromRGB(255, 95, 87), 18, function()
@@ -611,6 +917,130 @@ function Window:SelectTab(targetTab)
 	if self._refreshHistory then
 		self._refreshHistory()
 	end
+end
+
+function Window:RegisterSearchItem(entry)
+	if type(entry) ~= "table" or not entry.Title or not entry.Row then
+		return
+	end
+	table.insert(self._searchIndex, entry)
+	if self._refreshSearch and self.ScreenGui and self.ScreenGui.Parent then
+		local searchBox = self.ScreenGui:FindFirstChild("TabSearchBox", true)
+		if searchBox and SearchUtil.Trim(searchBox.Text) ~= "" then
+			task.defer(self._refreshSearch)
+		end
+	end
+end
+
+function Window:NavigateToSearchItem(entry)
+	if not entry or not entry.Tab or not entry.Row or not entry.Row.Parent then
+		return
+	end
+
+	self:SelectTab(entry.Tab)
+	if entry.Tab._syncCanvas then
+		entry.Tab:_syncCanvas()
+	end
+
+	local row = entry.Row
+	local page = entry.Tab.Page
+
+	self._highlightToken += 1
+	local token = self._highlightToken
+	if self._activeHighlight and self._activeHighlight.Parent then
+		self._activeHighlight:Destroy()
+		self._activeHighlight = nil
+	end
+
+	-- Calculate padding offsets so the highlight spans cleanly across the whole grouped row
+	local pad = row:FindFirstChildOfClass("UIPadding")
+	local padL = pad and pad.PaddingLeft.Offset or 0
+	local padR = pad and pad.PaddingRight.Offset or 0
+	local padT = pad and pad.PaddingTop.Offset or 0
+	local padB = pad and pad.PaddingBottom.Offset or 0
+
+	local theme = Themes.Get()
+	local accentName = Themes.GetAccentName()
+	local hlFill, hlStrokeColor
+	if accentName ~= "Graphite" then
+		hlFill = theme.Accent
+		hlStrokeColor = theme.Accent
+	elseif theme.IsLight then
+		hlFill = Color3.fromRGB(24, 24, 28)
+		hlStrokeColor = Color3.fromRGB(90, 90, 98)
+	else
+		hlFill = Color3.fromRGB(235, 235, 242)
+		hlStrokeColor = Color3.fromRGB(190, 190, 200)
+	end
+
+	local hl = InstanceUtil.Create("Frame", {
+		Name = "SearchRowHighlight",
+		Position = UDim2.new(0, -padL + 3, 0, -padT + 2),
+		Size = UDim2.new(1, padL + padR - 6, 1, padT + padB - 4),
+		BackgroundColor3 = hlFill,
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ZIndex = row.ZIndex,
+		Parent = row,
+	})
+	InstanceUtil.AddCorner(hl, 7)
+	local hlStroke = InstanceUtil.AddStroke(hl, hlStrokeColor, 1.5, 1)
+	self._activeHighlight = hl
+
+	local scrollInfo = TweenInfo.new(0.28, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+	local fadeInInfo = TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	local pulseInfo = TweenInfo.new(0.22, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+	local fadeOutInfo = TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+
+	Spring.Tween(hl, { BackgroundTransparency = 0.80 }, fadeInInfo)
+	Spring.Tween(hlStroke, { Transparency = 0.15 }, fadeInInfo)
+
+	task.spawn(function()
+		-- Yield a frame after Visible=true so AbsolutePosition reflects the newly visible ScrollingFrame
+		task.wait()
+		if token ~= self._highlightToken or not row.Parent or not page.Parent then
+			return
+		end
+		if entry.Tab._syncCanvas then
+			entry.Tab:_syncCanvas()
+		end
+		local relY = (row.AbsolutePosition.Y - page.AbsolutePosition.Y) + page.CanvasPosition.Y
+		local maxScroll = math.max(0, page.CanvasSize.Y.Offset - page.AbsoluteSize.Y)
+		local targetY = math.clamp(relY - math.floor(math.max(0, page.AbsoluteSize.Y - row.AbsoluteSize.Y) * 0.35), 0, maxScroll)
+		Spring.Tween(page, { CanvasPosition = Vector2.new(0, targetY) }, scrollInfo)
+
+		task.wait(0.26)
+		if token ~= self._highlightToken or not hl.Parent then
+			return
+		end
+		Spring.Tween(hl, { BackgroundTransparency = 0.72 }, pulseInfo)
+		Spring.Tween(hlStroke, { Transparency = 0.05 }, pulseInfo)
+
+		task.wait(0.24)
+		if token ~= self._highlightToken or not hl.Parent then
+			return
+		end
+		Spring.Tween(hl, { BackgroundTransparency = 0.82 }, pulseInfo)
+		Spring.Tween(hlStroke, { Transparency = 0.20 }, pulseInfo)
+
+		task.wait(1.30)
+		if token ~= self._highlightToken or not hl.Parent then
+			return
+		end
+		Spring.Tween(hl, { BackgroundTransparency = 1 }, fadeOutInfo)
+		local outTween = Spring.Tween(hlStroke, { Transparency = 1 }, fadeOutInfo)
+		if outTween then
+			outTween.Completed:Once(function()
+				if hl.Parent and token == self._highlightToken then
+					hl:Destroy()
+					self._activeHighlight = nil
+				end
+			end)
+		elseif hl.Parent then
+			hl:Destroy()
+			self._activeHighlight = nil
+		end
+	end)
 end
 
 function Window:SetTheme(themeName)

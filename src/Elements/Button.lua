@@ -122,7 +122,11 @@ function Button.New(section, cfg)
 		end
 	end)
 
-	section:AttachRow(row)
+	section:AttachRow(row, {
+		Title = title,
+		Description = desc or "",
+		Kind = "Button",
+	})
 
 	return setmetatable({
 		Instance = row,

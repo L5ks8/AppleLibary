@@ -11,6 +11,7 @@ MODULE_ORDER = [
     "Utils/Color",
     "Utils/Instance",
     "Utils/Icons",
+    "Utils/Search",
     "Core/Signal",
     "Core/Trove",
     "Core/Runtime",

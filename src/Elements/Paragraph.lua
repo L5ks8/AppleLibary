@@ -85,7 +85,11 @@ function Paragraph.New(section, cfg)
 		self:SetContent(newContent)
 	end
 
-	section:AttachRow(card)
+	section:AttachRow(card, {
+		Title = title,
+		Description = content or "",
+		Kind = "Paragraph",
+	})
 	recomputeHeight()
 	task.defer(recomputeHeight)
 

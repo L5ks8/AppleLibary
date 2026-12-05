@@ -7,7 +7,7 @@ A modular **macOS & visionOS Liquid Glass** UI library for Roblox Luau, designed
 ## Features
 
 - **MainFrame & Chrome (`Window`, `Tab`, `Section`):**
-  - Authentic 1:1 macOS Sonoma / Sequoia System Settings split-view (`740×500`, `12px` outer radius): flush `215px` translucent sidebar (`28px` rows, Search, Avatar profile), `52px` unified titlebar with working `< >` history buttons, and `1px` dividers
+  - Authentic 1:1 macOS Sonoma / Sequoia System Settings split-view (`740×500`, `12px` outer radius): flush `215px` translucent sidebar (`28px` rows, global **Search Results** with RichText match highlights, click-to-navigate + smooth scroll + target row highlight pulse, `×` clear button, Avatar profile), `52px` unified titlebar with working `< >` history buttons, and `1px` dividers
   - Signature macOS `GroupedFormStyle` sections (header outside above `10px` card, flat rows with `12px`-inset `1px` hairlines — zero nested boxes)
   - Smooth **Apple Scale-to-Pill** Minimize & Restore animations (`RightControl` or yellow traffic dot), native **`UIShadow`** Gaussian window/popover elevation, and optional background vibrancy blur / dim vignette
   - Dedicated top-level `OverlayLayer` (`ZIndex = 500+`) with inset-immune `NSMenu` placement

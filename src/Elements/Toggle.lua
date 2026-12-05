@@ -140,7 +140,11 @@ function Toggle.New(section, cfg, flag)
 	end)
 
 	render(false)
-	section:AttachRow(row)
+	section:AttachRow(row, {
+		Title = title,
+		Description = desc or "",
+		Kind = "Toggle",
+	})
 	return self
 end
 
