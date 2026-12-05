@@ -42,6 +42,13 @@ Dieser Bereich dient als lebendiges Logbuch für alle künftigen Design-Ideen, R
   - Floating Inset macOS 26 Sidebar mit Live-Tab-Suchleiste, iOS 26 Elongated Toggle (`52x28px`), Value-Badge auf `38-42px` Slidern, mehrschichtige Drop Shadows & `WorldBlur = false` Default.
 - **Verifikation:** Bounding-Box Audit über alle 4 Tabs (`Overlaps = 0`), Live-Screenshots via `roblox-mcp` (`Controls`, `Sliders`, geöffnetes `BigWithSearch`-Popover) & Vault-Update [[07_iOS26_Liquid_Glass_Overhaul]].
 
+### Eintrag #4 — Pure Monochrome MacBook Design (`MacBookDark`, `MacBookBlack`, `MacBookGrey`, `MacBookWhite`)
+- **Design-Umstellung:**
+  - Alle 4 Themes auf reine Graustufen/Schwarz/Weiß-Tokens ohne blaue, grüne, lila oder rote UI-Elemente umgestellt (`src/Themes/Themes.lua`).
+  - `Tab.lua` auf macOS-Finder-Pill umgestellt, `Section.lua` ohne farbige Dots, `Slider.lua` / `Toggle.lua` / `Checkbox.lua` / `Button.lua` / `Dropdown.lua` / `Notification.lua` rein monochrom mit erhöhter Glas-Transparenz.
+- **Hotfix bei Live-Theme-Switch:** `{ __mode = "k" }` in `Themes.lua` durch starke `bindings`-Table + `Themes.ClearBindings()` ersetzt, nachdem ein `MacBookWhite`-Screenshot zeigte, dass Luau GC einzelne Wrapper-Keys entfernt hatte. Erneut in `MacBookDark` & `MacBookWhite` per Screenshot verifiziert.
+- **Vault:** Neu angelegt [[08_MacBook_Monochrome_Design]].
+
 ---
 
 ## Vorlage für nächste Einträge (kopieren & ergänzen)

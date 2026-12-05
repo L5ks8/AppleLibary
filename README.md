@@ -21,8 +21,8 @@ A modular **macOS & visionOS Liquid Glass** UI library for Roblox Luau, designed
     - `Multi-Select Dropdown` (with and without searchbar, live selection summary)
   - **Buttons:** `Primary` (high-contrast white pill), `Accent`, `Secondary`, `Destructive`
   - **Paragraphs & Notifications:** Status/info cards and floating glass toast notifications with countdown progress bars
-- **4 Live Themes & Glass Quality Levels:**
-  - Themes: `AppleGlassDark`, `ObsidianGlass`, `AppleGlassLight`, `VisionOSFrost`
+- **4 Live Monochrome MacBook Themes & Glass Quality Levels:**
+  - Themes: `MacBookDark`, `MacBookBlack`, `MacBookGrey`, `MacBookWhite` (pure black, dark charcoal, light grey & crisp white frosted glass)
   - Quality: `High`, `Medium`, `Low`, `Off`
 
 ---

@@ -1,5 +1,5 @@
 --!nocheck
--- Elements/Toggle.lua: Apple iOS 26 elongated Liquid Glass pill switch (52x28 track, 28x22 thumb)
+-- Elements/Toggle.lua: Monochrome MacBook frosted pill switch (52x28 track, 28x22 thumb, zero blue/green)
 
 local InstanceUtil = require("Utils/Instance")
 local Themes = require("Themes/Themes")
@@ -60,7 +60,6 @@ function Toggle.New(section, cfg, flag)
 		Themes.Bind(descLbl, { TextColor3 = "TextMuted" })
 	end
 
-	-- Authentic iOS 26 proportions: 52x28 track, 28x22 elongated capsule thumb
 	local track = InstanceUtil.Create("Frame", {
 		Name = "SwitchTrack",
 		AnchorPoint = Vector2.new(1, 0.5),
@@ -71,7 +70,7 @@ function Toggle.New(section, cfg, flag)
 		Parent = row,
 	})
 	InstanceUtil.AddCorner(track, 999)
-	local trackStroke = InstanceUtil.AddStroke(track, Color3.new(1, 1, 1), 1, 0.80)
+	local trackStroke = InstanceUtil.AddStroke(track, Color3.new(1, 1, 1), 1, 0.78)
 	Themes.Bind(trackStroke, { Color = "SpecularStroke" })
 
 	local thumb = InstanceUtil.Create("Frame", {
@@ -84,9 +83,6 @@ function Toggle.New(section, cfg, flag)
 		Parent = track,
 	})
 	InstanceUtil.AddCorner(thumb, 999)
-	Themes.Bind(thumb, { BackgroundColor3 = "KnobColor" })
-	local thumbStroke = InstanceUtil.AddStroke(thumb, Color3.new(1, 1, 1), 1, 0.45)
-	Themes.Bind(thumbStroke, { Color = "SpecularStroke" })
 
 	local changedSignal = Signal.new()
 	local self = setmetatable({
@@ -99,13 +95,15 @@ function Toggle.New(section, cfg, flag)
 
 	local function render(animate)
 		local theme = Themes.Get()
-		local targetColor = self.Value and theme.Success or theme.ToggleOffBg
+		local targetColor = self.Value and theme.ToggleOnBg or theme.ToggleOffBg
+		local thumbColor = self.Value and theme.ToggleThumbOn or theme.ToggleThumbOff
 		local targetPos = self.Value and UDim2.new(0, 21, 0.5, 0) or UDim2.new(0, 3, 0.5, 0)
 		if animate then
 			Spring.Tween(track, { BackgroundColor3 = targetColor }, "Snappy")
-			Spring.Tween(thumb, { Position = targetPos }, "Bouncy")
+			Spring.Tween(thumb, { Position = targetPos, BackgroundColor3 = thumbColor }, "Bouncy")
 		else
 			track.BackgroundColor3 = targetColor
+			thumb.BackgroundColor3 = thumbColor
 			thumb.Position = targetPos
 		end
 	end

@@ -1,5 +1,5 @@
 --!nocheck
--- Elements/Dropdown.lua: iOS 26 Liquid Glass Small, Big, Searchable & Multi-Select Dropdown (100% inset-immune & overlap-free)
+-- Elements/Dropdown.lua: Monochrome MacBook Frosted Glass Small, Big, Searchable & Multi-Select Dropdown
 
 local InstanceUtil = require("Utils/Instance")
 local Icons = require("Utils/Icons")
@@ -79,7 +79,6 @@ function Dropdown.New(section, cfg, flag)
 		Themes.Bind(descLbl, { TextColor3 = "TextMuted" })
 	end
 
-	-- Fixed-width Value Pill on right so left text NEVER overlaps pill
 	local valuePill = InstanceUtil.Create("Frame", {
 		Name = "ValuePill",
 		AnchorPoint = Vector2.new(1, 0.5),
@@ -295,7 +294,6 @@ function Dropdown.New(section, cfg, flag)
 		local popH = math.max(60, searchH + multiBarH + listContentH + 20)
 		local popW = isBig and math.max(260, math.min(row.AbsoluteSize.X, 420)) or 236
 
-		-- Compute position strictly relative to overlay.AbsolutePosition (100% immune to IgnoreGuiInset)
 		local origin = overlay.AbsolutePosition
 		local overlaySize = overlay.AbsoluteSize
 		local rowPos = row.AbsolutePosition
@@ -315,7 +313,6 @@ function Dropdown.New(section, cfg, flag)
 			targetY = math.max(12, (rowPos.Y - origin.Y) - popH - 6)
 		end
 
-		-- Outer container holds layered drop shadow + clipped Liquid Glass popover
 		local popoverHolder = InstanceUtil.Create("Frame", {
 			Name = "DropdownPopoverHolder",
 			Position = UDim2.new(0, targetX, 0, targetY),
@@ -474,12 +471,17 @@ function Dropdown.New(section, cfg, flag)
 			end
 			for optName, entry in pairs(itemEntries) do
 				local selected = multi and (self.Value[optName] == true) or (self.Value == optName)
-				entry.Label.TextColor3 = selected and theme.Accent or theme.TextPrimary
-				entry.Button.BackgroundTransparency = selected and 0.14 or 0.55
+				entry.Label.TextColor3 = selected and theme.TextPrimary or theme.TextSecondary
+				entry.Label.Font = selected and Enum.Font.GothamBold or Enum.Font.GothamSemibold
+				entry.Button.BackgroundColor3 = selected and theme.ControlHover or theme.ControlBg
+				entry.Button.BackgroundTransparency = selected and 0.16 or 0.62
 				entry.CheckHolder.Visible = selected
 				if entry.Box then
 					entry.Box.BackgroundColor3 = selected and theme.Accent or theme.ToggleOffBg
 					entry.Box.BackgroundTransparency = selected and 0.04 or 0.45
+					Icons.SetColor(entry.CheckParts, theme.AccentInverse)
+				else
+					Icons.SetColor(entry.CheckParts, theme.Accent)
 				end
 			end
 		end
@@ -511,7 +513,7 @@ function Dropdown.New(section, cfg, flag)
 				Parent = itemBtn,
 			})
 
-			local checkHolder, boxFrame
+			local checkHolder, checkParts, boxFrame
 			if multi then
 				boxFrame = InstanceUtil.Create("Frame", {
 					AnchorPoint = Vector2.new(1, 0.5),
@@ -522,11 +524,11 @@ function Dropdown.New(section, cfg, flag)
 					Parent = itemBtn,
 				})
 				InstanceUtil.AddCorner(boxFrame, 5)
-				checkHolder = Icons.Checkmark(boxFrame, Color3.new(1, 1, 1), 11, 555)
+				checkHolder, checkParts = Icons.Checkmark(boxFrame, Themes.Get().AccentInverse, 11, 555)
 				checkHolder.AnchorPoint = Vector2.new(0.5, 0.5)
 				checkHolder.Position = UDim2.new(0.5, 0, 0.5, 0)
 			else
-				checkHolder = Icons.Checkmark(itemBtn, Themes.Get().Accent, 12, 554)
+				checkHolder, checkParts = Icons.Checkmark(itemBtn, Themes.Get().Accent, 12, 554)
 				checkHolder.AnchorPoint = Vector2.new(1, 0.5)
 				checkHolder.Position = UDim2.new(1, -10, 0.5, 0)
 			end
@@ -535,6 +537,7 @@ function Dropdown.New(section, cfg, flag)
 				Button = itemBtn,
 				Label = lbl,
 				CheckHolder = checkHolder,
+				CheckParts = checkParts,
 				Box = boxFrame,
 			}
 
@@ -542,7 +545,7 @@ function Dropdown.New(section, cfg, flag)
 				itemBtn.BackgroundColor3 = Themes.Get().ControlHover
 			end)
 			itemBtn.MouseLeave:Connect(function()
-				itemBtn.BackgroundColor3 = Themes.Get().ControlBg
+				refreshItems()
 			end)
 
 			itemBtn.MouseButton1Click:Connect(function()

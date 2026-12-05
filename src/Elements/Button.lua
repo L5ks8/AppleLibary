@@ -1,5 +1,5 @@
 --!nocheck
--- Elements/Button.lua: Apple iOS 26 pill CTA buttons & clean settings-row action pills
+-- Elements/Button.lua: Pure Monochrome MacBook Glass Pill CTA buttons & settings-row pills
 
 local InstanceUtil = require("Utils/Instance")
 local Icons = require("Utils/Icons")
@@ -39,22 +39,21 @@ function Button.New(section, cfg)
 			pillBtn.BackgroundTransparency = 0
 		elseif style == "Accent" then
 			InstanceUtil.AddCorner(pillBtn, 999)
-			Themes.Bind(pillBtn, { BackgroundColor3 = "Accent" })
-			pillBtn.BackgroundTransparency = 0.04
+			Themes.Bind(pillBtn, { BackgroundColor3 = "ElevatedPillBg" })
+			pillBtn.BackgroundTransparency = 0.16
+			local st = InstanceUtil.AddStroke(pillBtn, Color3.new(1, 1, 1), 1, 0.72)
+			Themes.Bind(st, { Color = "SpecularStroke" })
 		elseif style == "Destructive" then
 			InstanceUtil.AddCorner(pillBtn, 999)
-			Themes.Bind(pillBtn, { BackgroundColor3 = "Danger" })
-			pillBtn.BackgroundTransparency = 0.08
+			Themes.Bind(pillBtn, { BackgroundColor3 = "ControlBg" })
+			pillBtn.BackgroundTransparency = 0.24
+			local st = InstanceUtil.AddStroke(pillBtn, Color3.new(1, 1, 1), 1, 0.35)
+			Themes.Bind(st, { Color = "Accent" })
 		else
 			GlassSurface.Apply(pillBtn, { Role = "Control", Radius = 999 })
 		end
 
-		local textToken = "TextPrimary"
-		if style == "Primary" then
-			textToken = "PillPrimaryText"
-		elseif style == "Accent" or style == "Destructive" then
-			textToken = "KnobColor"
-		end
+		local textToken = style == "Primary" and "PillPrimaryText" or "TextPrimary"
 
 		local titleLbl = InstanceUtil.Create("TextLabel", {
 			Position = UDim2.new(0, 16, 0, 0),
@@ -106,7 +105,7 @@ function Button.New(section, cfg)
 		}, Button)
 	end
 
-	-- Settings-row layout with fixed right capsule button (zero overlap with description)
+	-- Settings-row layout with fixed right capsule button (strict monochrome)
 	local rowH = hasDesc and 56 or 44
 	local row = InstanceUtil.Create("Frame", {
 		Name = "ButtonRow_" .. title,
@@ -170,15 +169,15 @@ function Button.New(section, cfg)
 	if style == "Primary" then
 		Themes.Bind(actionPill, { BackgroundColor3 = "PillPrimaryBg", TextColor3 = "PillPrimaryText" })
 		actionPill.BackgroundTransparency = 0
-	elseif style == "Accent" then
-		Themes.Bind(actionPill, { BackgroundColor3 = "Accent", TextColor3 = "KnobColor" })
-		actionPill.BackgroundTransparency = 0.04
 	elseif style == "Destructive" then
-		Themes.Bind(actionPill, { BackgroundColor3 = "Danger", TextColor3 = "KnobColor" })
-		actionPill.BackgroundTransparency = 0.08
+		Themes.Bind(actionPill, { BackgroundColor3 = "ControlBg", TextColor3 = "TextPrimary" })
+		actionPill.BackgroundTransparency = 0.14
+		local st = InstanceUtil.AddStroke(actionPill, Color3.new(1, 1, 1), 1, 0.35)
+		Themes.Bind(st, { Color = "Accent" })
 	else
-		Themes.Bind(actionPill, { BackgroundColor3 = "CardHover", TextColor3 = "TextPrimary" })
-		local st = InstanceUtil.AddStroke(actionPill, Color3.new(1, 1, 1), 1, 0.80)
+		Themes.Bind(actionPill, { BackgroundColor3 = "ElevatedPillBg", TextColor3 = "TextPrimary" })
+		actionPill.BackgroundTransparency = 0.14
+		local st = InstanceUtil.AddStroke(actionPill, Color3.new(1, 1, 1), 1, 0.72)
 		Themes.Bind(st, { Color = "SpecularStroke" })
 	end
 

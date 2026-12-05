@@ -1,5 +1,5 @@
 --!nocheck
--- Elements/Slider.lua: Chunky Apple Control Center Liquid Glass capsule slider with inset fill & value badge
+-- Elements/Slider.lua: Chunky MacBook Control Center frosted monochrome glass capsule slider (no blue/color)
 
 local UserInputService = game:GetService("UserInputService")
 
@@ -39,7 +39,6 @@ function Slider.New(section, cfg, flag)
 	local suffix = cfg.Suffix and tostring(cfg.Suffix) or ""
 	local defaultVal = math.clamp(tonumber(cfg.Default) or minVal, minVal, maxVal)
 
-	-- Chunky 40px Apple Control Center capsule container
 	local barH = math.max(36, tonumber(cfg.Height) or 40)
 	local capsule = InstanceUtil.Create("Frame", {
 		Name = "Slider_" .. (flag or title),
@@ -51,7 +50,6 @@ function Slider.New(section, cfg, flag)
 	})
 	GlassSurface.Apply(capsule, { Role = "Control", Radius = 14 })
 
-	-- 2px inset clipped fill track so the colored capsule fill never pokes past the outer UIStroke
 	local fillTrack = InstanceUtil.Create("Frame", {
 		Name = "FillTrack",
 		Position = UDim2.new(0, 2, 0, 2),
@@ -63,6 +61,7 @@ function Slider.New(section, cfg, flag)
 	})
 	InstanceUtil.AddCorner(fillTrack, 12)
 
+	-- Monochrome translucent frosted fill bar
 	local fill = InstanceUtil.Create("Frame", {
 		Name = "CapsuleFill",
 		Size = UDim2.new(0, 0, 1, 0),
@@ -72,37 +71,33 @@ function Slider.New(section, cfg, flag)
 	})
 	InstanceUtil.AddCorner(fill, 12)
 	Themes.Bind(fill, {
-		BackgroundColor3 = "Accent",
+		BackgroundColor3 = "SliderFill",
+		BackgroundTransparency = "SliderFillTransparency",
 	})
-	fill.BackgroundTransparency = 0.16
 
 	local fillGrad = Instance.new("UIGradient")
-	fillGrad.Rotation = 0
-	fillGrad.Parent = fill
-	Themes.Bind(fillGrad, {
-		Color = function(theme)
-			return ColorSequence.new({
-				ColorSequenceKeypoint.new(0, theme.Accent),
-				ColorSequenceKeypoint.new(1, theme.AccentGradientEnd or theme.Accent),
-			})
-		end,
+	fillGrad.Rotation = 90
+	fillGrad.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.0),
+		NumberSequenceKeypoint.new(0.6, 0.14),
+		NumberSequenceKeypoint.new(1, 0.28),
 	})
+	fillGrad.Parent = fill
 
-	-- Crisp white handle bar indicator inside the leading edge of fill
+	-- Crisp monochrome leading edge indicator bar
 	local edgeHighlight = InstanceUtil.Create("Frame", {
 		Name = "LeadingEdge",
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -4, 0.5, 0),
-		Size = UDim2.new(0, 4, 0, 18),
-		BackgroundColor3 = Color3.new(1, 1, 1),
-		BackgroundTransparency = 0.25,
+		Size = UDim2.new(0, 3, 0, 20),
+		BackgroundTransparency = 0.12,
 		BorderSizePixel = 0,
 		ZIndex = 24,
 		Parent = fill,
 	})
 	InstanceUtil.AddCorner(edgeHighlight, 2)
+	Themes.Bind(edgeHighlight, { BackgroundColor3 = "SliderEdge" })
 
-	-- Strictly bounded left Title (never collides with right ValueBadge)
 	local titleLbl = InstanceUtil.Create("TextLabel", {
 		Position = UDim2.new(0, 14, 0, 0),
 		Size = UDim2.new(1, -108, 1, 0),
@@ -117,7 +112,6 @@ function Slider.New(section, cfg, flag)
 	})
 	Themes.Bind(titleLbl, { TextColor3 = "TextPrimary" })
 
-	-- Dedicated crisp dark glass value badge on right for always-high contrast
 	local valueBadge = InstanceUtil.Create("Frame", {
 		Name = "ValueBadge",
 		AnchorPoint = Vector2.new(1, 0.5),
@@ -143,7 +137,6 @@ function Slider.New(section, cfg, flag)
 	})
 	Themes.Bind(valueLbl, { TextColor3 = "TextPrimary" })
 
-	-- Transparent hit catcher across the full tall capsule
 	local hitArea = InstanceUtil.Create("TextButton", {
 		Name = "HitArea",
 		Size = UDim2.new(1, 0, 1, 0),
@@ -220,7 +213,7 @@ function Slider.New(section, cfg, flag)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 			sliding = true
 			section.Window.WindowDragLocked = true
-			fill.BackgroundTransparency = 0.06
+			fill.BackgroundTransparency = math.max(0.45, (Themes.Get().SliderFillTransparency or 0.72) - 0.12)
 			updateFromInput(input.Position.X)
 		end
 	end)
@@ -235,7 +228,7 @@ function Slider.New(section, cfg, flag)
 		if sliding and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
 			sliding = false
 			section.Window.WindowDragLocked = false
-			fill.BackgroundTransparency = 0.16
+			fill.BackgroundTransparency = Themes.Get().SliderFillTransparency or 0.72
 		end
 	end)
 

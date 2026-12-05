@@ -679,180 +679,208 @@ __MODULES["Motion/Spring"] = function(require)
 end
 
 __MODULES["Themes/Themes"] = function(require)
-	-- Themes/Themes.lua: Apple iOS 26 / macOS 26 Liquid Glass design tokens & reactive binding
+	-- Themes/Themes.lua: Pure Monochrome MacBook Frosted Glass Themes (Black, Dark Grey, Light Grey, White)
 
 	local Signal = require("Core/Signal")
 
 	local Themes = {}
 
 	local Definitions = {
-		AppleGlassDark = {
-			Name = "AppleGlassDark",
+		MacBookDark = {
+			Name = "MacBookDark",
 			IsLight = false,
-			WindowBg = Color3.fromRGB(20, 22, 30),
-			WindowTransparency = 0.10,
-			SidebarBg = Color3.fromRGB(28, 31, 42),
-			SidebarTransparency = 0.14,
-			CardBg = Color3.fromRGB(28, 32, 42),
-			CardTransparency = 0.22,
-			CardHover = Color3.fromRGB(38, 43, 56),
-			ControlBg = Color3.fromRGB(36, 40, 54),
-			ControlTransparency = 0.26,
-			ControlHover = Color3.fromRGB(48, 54, 72),
-			PopoverBg = Color3.fromRGB(26, 29, 39),
-			PopoverTransparency = 0.04,
-			ValuePillBg = Color3.fromRGB(20, 23, 31),
-			ValuePillTransparency = 0.16,
-			Hairline = Color3.fromRGB(54, 60, 78),
+			WindowBg = Color3.fromRGB(22, 22, 24),
+			WindowTransparency = 0.16,
+			SidebarBg = Color3.fromRGB(16, 16, 18),
+			SidebarTransparency = 0.20,
+			CardBg = Color3.fromRGB(32, 32, 34),
+			CardTransparency = 0.28,
+			CardHover = Color3.fromRGB(44, 44, 46),
+			ControlBg = Color3.fromRGB(42, 42, 45),
+			ControlTransparency = 0.32,
+			ControlHover = Color3.fromRGB(58, 58, 62),
+			PopoverBg = Color3.fromRGB(24, 24, 26),
+			PopoverTransparency = 0.08,
+			ValuePillBg = Color3.fromRGB(18, 18, 20),
+			ValuePillTransparency = 0.18,
+			Hairline = Color3.fromRGB(56, 56, 60),
 			SpecularStroke = Color3.fromRGB(255, 255, 255),
-			SpecularTransparency = 0.72,
-			SpecularTopTrans = 0.58,
-			SpecularMidTrans = 0.88,
-			SpecularBotTrans = 0.76,
-			Accent = Color3.fromRGB(0, 145, 255), -- iOS 26 Dark Blue (#0091FF)
-			AccentGradientEnd = Color3.fromRGB(56, 189, 248),
-			AccentSoft = Color3.fromRGB(24, 92, 165),
-			Success = Color3.fromRGB(48, 209, 88), -- iOS 26 Green (#30D158)
-			Purple = Color3.fromRGB(191, 90, 242),
-			Warning = Color3.fromRGB(255, 214, 10),
-			Danger = Color3.fromRGB(255, 66, 69), -- iOS 26 Red (#FF4245)
-			TextPrimary = Color3.fromRGB(245, 247, 252),
-			TextSecondary = Color3.fromRGB(180, 188, 206),
-			TextMuted = Color3.fromRGB(126, 134, 152),
-			PillPrimaryBg = Color3.fromRGB(245, 247, 252),
-			PillPrimaryText = Color3.fromRGB(16, 18, 25),
-			ToggleOffBg = Color3.fromRGB(64, 68, 82),
-			KnobColor = Color3.fromRGB(255, 255, 255),
-			ScrollBar = Color3.fromRGB(150, 160, 184),
-		},
-
-		ObsidianGlass = {
-			Name = "ObsidianGlass",
-			IsLight = false,
-			WindowBg = Color3.fromRGB(12, 14, 20),
-			WindowTransparency = 0.06,
-			SidebarBg = Color3.fromRGB(17, 20, 28),
-			SidebarTransparency = 0.08,
-			CardBg = Color3.fromRGB(20, 23, 32),
-			CardTransparency = 0.16,
-			CardHover = Color3.fromRGB(28, 32, 44),
-			ControlBg = Color3.fromRGB(25, 29, 40),
-			ControlTransparency = 0.18,
-			ControlHover = Color3.fromRGB(35, 40, 54),
-			PopoverBg = Color3.fromRGB(16, 18, 26),
-			PopoverTransparency = 0.03,
-			ValuePillBg = Color3.fromRGB(12, 14, 20),
-			ValuePillTransparency = 0.12,
-			Hairline = Color3.fromRGB(42, 48, 62),
-			SpecularStroke = Color3.fromRGB(255, 255, 255),
-			SpecularTransparency = 0.78,
-			SpecularTopTrans = 0.65,
+			SpecularTransparency = 0.80,
+			SpecularTopTrans = 0.68,
 			SpecularMidTrans = 0.90,
-			SpecularBotTrans = 0.80,
-			Accent = Color3.fromRGB(10, 132, 255),
-			AccentGradientEnd = Color3.fromRGB(90, 200, 250),
-			AccentSoft = Color3.fromRGB(20, 82, 165),
-			Success = Color3.fromRGB(48, 209, 88),
-			Purple = Color3.fromRGB(191, 90, 242),
-			Warning = Color3.fromRGB(255, 214, 10),
-			Danger = Color3.fromRGB(255, 69, 58),
-			TextPrimary = Color3.fromRGB(248, 249, 252),
-			TextSecondary = Color3.fromRGB(164, 173, 192),
-			TextMuted = Color3.fromRGB(104, 112, 130),
-			PillPrimaryBg = Color3.fromRGB(244, 246, 250),
-			PillPrimaryText = Color3.fromRGB(12, 14, 18),
-			ToggleOffBg = Color3.fromRGB(52, 56, 70),
-			KnobColor = Color3.fromRGB(255, 255, 255),
-			ScrollBar = Color3.fromRGB(126, 136, 158),
+			SpecularBotTrans = 0.82,
+			Accent = Color3.fromRGB(242, 242, 245),
+			AccentInverse = Color3.fromRGB(18, 18, 20),
+			ElevatedPillBg = Color3.fromRGB(66, 66, 70),
+			Success = Color3.fromRGB(235, 235, 240),
+			Purple = Color3.fromRGB(200, 200, 205),
+			Warning = Color3.fromRGB(210, 210, 215),
+			Danger = Color3.fromRGB(220, 220, 225),
+			ToggleOnBg = Color3.fromRGB(236, 236, 240),
+			ToggleOffBg = Color3.fromRGB(54, 54, 58),
+			ToggleThumbOn = Color3.fromRGB(20, 20, 22),
+			ToggleThumbOff = Color3.fromRGB(180, 180, 186),
+			SliderFill = Color3.fromRGB(245, 245, 248),
+			SliderFillTransparency = 0.72,
+			SliderEdge = Color3.fromRGB(255, 255, 255),
+			TextPrimary = Color3.fromRGB(245, 245, 247),
+			TextSecondary = Color3.fromRGB(176, 176, 182),
+			TextMuted = Color3.fromRGB(124, 124, 130),
+			PillPrimaryBg = Color3.fromRGB(245, 245, 247),
+			PillPrimaryText = Color3.fromRGB(16, 16, 18),
+			KnobColor = Color3.fromRGB(245, 245, 247),
+			ScrollBar = Color3.fromRGB(148, 148, 154),
 		},
 
-		AppleGlassLight = {
-			Name = "AppleGlassLight",
-			IsLight = true,
-			WindowBg = Color3.fromRGB(242, 244, 249),
+		MacBookBlack = {
+			Name = "MacBookBlack",
+			IsLight = false,
+			WindowBg = Color3.fromRGB(10, 10, 11),
 			WindowTransparency = 0.12,
-			SidebarBg = Color3.fromRGB(250, 251, 255),
+			SidebarBg = Color3.fromRGB(6, 6, 7),
+			SidebarTransparency = 0.14,
+			CardBg = Color3.fromRGB(18, 18, 20),
+			CardTransparency = 0.22,
+			CardHover = Color3.fromRGB(28, 28, 31),
+			ControlBg = Color3.fromRGB(26, 26, 28),
+			ControlTransparency = 0.26,
+			ControlHover = Color3.fromRGB(40, 40, 44),
+			PopoverBg = Color3.fromRGB(12, 12, 14),
+			PopoverTransparency = 0.06,
+			ValuePillBg = Color3.fromRGB(8, 8, 10),
+			ValuePillTransparency = 0.14,
+			Hairline = Color3.fromRGB(40, 40, 44),
+			SpecularStroke = Color3.fromRGB(255, 255, 255),
+			SpecularTransparency = 0.82,
+			SpecularTopTrans = 0.70,
+			SpecularMidTrans = 0.92,
+			SpecularBotTrans = 0.84,
+			Accent = Color3.fromRGB(255, 255, 255),
+			AccentInverse = Color3.fromRGB(10, 10, 12),
+			ElevatedPillBg = Color3.fromRGB(48, 48, 52),
+			Success = Color3.fromRGB(242, 242, 245),
+			Purple = Color3.fromRGB(210, 210, 214),
+			Warning = Color3.fromRGB(220, 220, 224),
+			Danger = Color3.fromRGB(230, 230, 234),
+			ToggleOnBg = Color3.fromRGB(245, 245, 248),
+			ToggleOffBg = Color3.fromRGB(38, 38, 42),
+			ToggleThumbOn = Color3.fromRGB(10, 10, 12),
+			ToggleThumbOff = Color3.fromRGB(165, 165, 172),
+			SliderFill = Color3.fromRGB(255, 255, 255),
+			SliderFillTransparency = 0.74,
+			SliderEdge = Color3.fromRGB(255, 255, 255),
+			TextPrimary = Color3.fromRGB(250, 250, 252),
+			TextSecondary = Color3.fromRGB(172, 172, 178),
+			TextMuted = Color3.fromRGB(115, 115, 122),
+			PillPrimaryBg = Color3.fromRGB(255, 255, 255),
+			PillPrimaryText = Color3.fromRGB(10, 10, 12),
+			KnobColor = Color3.fromRGB(255, 255, 255),
+			ScrollBar = Color3.fromRGB(132, 132, 138),
+		},
+
+		MacBookGrey = {
+			Name = "MacBookGrey",
+			IsLight = true,
+			WindowBg = Color3.fromRGB(216, 216, 220),
+			WindowTransparency = 0.16,
+			SidebarBg = Color3.fromRGB(202, 202, 207),
+			SidebarTransparency = 0.20,
+			CardBg = Color3.fromRGB(232, 232, 236),
+			CardTransparency = 0.22,
+			CardHover = Color3.fromRGB(220, 220, 225),
+			ControlBg = Color3.fromRGB(222, 222, 226),
+			ControlTransparency = 0.24,
+			ControlHover = Color3.fromRGB(206, 206, 212),
+			PopoverBg = Color3.fromRGB(236, 236, 240),
+			PopoverTransparency = 0.06,
+			ValuePillBg = Color3.fromRGB(244, 244, 247),
+			ValuePillTransparency = 0.14,
+			Hairline = Color3.fromRGB(176, 176, 182),
+			SpecularStroke = Color3.fromRGB(255, 255, 255),
+			SpecularTransparency = 0.42,
+			SpecularTopTrans = 0.22,
+			SpecularMidTrans = 0.72,
+			SpecularBotTrans = 0.50,
+			Accent = Color3.fromRGB(28, 28, 30),
+			AccentInverse = Color3.fromRGB(248, 248, 250),
+			ElevatedPillBg = Color3.fromRGB(188, 188, 194),
+			Success = Color3.fromRGB(36, 36, 40),
+			Purple = Color3.fromRGB(68, 68, 74),
+			Warning = Color3.fromRGB(58, 58, 64),
+			Danger = Color3.fromRGB(48, 48, 54),
+			ToggleOnBg = Color3.fromRGB(34, 34, 38),
+			ToggleOffBg = Color3.fromRGB(176, 176, 182),
+			ToggleThumbOn = Color3.fromRGB(250, 250, 252),
+			ToggleThumbOff = Color3.fromRGB(246, 246, 248),
+			SliderFill = Color3.fromRGB(36, 36, 40),
+			SliderFillTransparency = 0.78,
+			SliderEdge = Color3.fromRGB(28, 28, 30),
+			TextPrimary = Color3.fromRGB(20, 20, 22),
+			TextSecondary = Color3.fromRGB(74, 74, 80),
+			TextMuted = Color3.fromRGB(112, 112, 118),
+			PillPrimaryBg = Color3.fromRGB(24, 24, 26),
+			PillPrimaryText = Color3.fromRGB(248, 248, 250),
+			KnobColor = Color3.fromRGB(24, 24, 26),
+			ScrollBar = Color3.fromRGB(130, 130, 136),
+		},
+
+		MacBookWhite = {
+			Name = "MacBookWhite",
+			IsLight = true,
+			WindowBg = Color3.fromRGB(248, 248, 250),
+			WindowTransparency = 0.12,
+			SidebarBg = Color3.fromRGB(238, 238, 242),
 			SidebarTransparency = 0.16,
 			CardBg = Color3.fromRGB(255, 255, 255),
-			CardTransparency = 0.20,
-			CardHover = Color3.fromRGB(246, 248, 253),
-			ControlBg = Color3.fromRGB(234, 238, 246),
-			ControlTransparency = 0.18,
-			ControlHover = Color3.fromRGB(224, 229, 240),
-			PopoverBg = Color3.fromRGB(252, 253, 255),
+			CardTransparency = 0.14,
+			CardHover = Color3.fromRGB(244, 244, 247),
+			ControlBg = Color3.fromRGB(242, 242, 246),
+			ControlTransparency = 0.16,
+			ControlHover = Color3.fromRGB(228, 228, 233),
+			PopoverBg = Color3.fromRGB(252, 252, 254),
 			PopoverTransparency = 0.04,
 			ValuePillBg = Color3.fromRGB(255, 255, 255),
-			ValuePillTransparency = 0.12,
-			Hairline = Color3.fromRGB(205, 212, 226),
+			ValuePillTransparency = 0.08,
+			Hairline = Color3.fromRGB(214, 214, 220),
 			SpecularStroke = Color3.fromRGB(255, 255, 255),
-			SpecularTransparency = 0.25,
-			SpecularTopTrans = 0.08,
-			SpecularMidTrans = 0.72,
+			SpecularTransparency = 0.30,
+			SpecularTopTrans = 0.14,
+			SpecularMidTrans = 0.65,
 			SpecularBotTrans = 0.42,
-			Accent = Color3.fromRGB(0, 136, 255), -- iOS 26 Light Blue (#0088FF)
-			AccentGradientEnd = Color3.fromRGB(64, 168, 255),
-			AccentSoft = Color3.fromRGB(140, 196, 255),
-			Success = Color3.fromRGB(52, 199, 89),
-			Purple = Color3.fromRGB(175, 82, 222),
-			Warning = Color3.fromRGB(245, 166, 0),
-			Danger = Color3.fromRGB(255, 56, 60),
-			TextPrimary = Color3.fromRGB(24, 26, 34),
-			TextSecondary = Color3.fromRGB(82, 92, 112),
-			TextMuted = Color3.fromRGB(128, 138, 158),
-			PillPrimaryBg = Color3.fromRGB(22, 25, 34),
-			PillPrimaryText = Color3.fromRGB(250, 251, 255),
-			ToggleOffBg = Color3.fromRGB(196, 204, 220),
-			KnobColor = Color3.fromRGB(255, 255, 255),
-			ScrollBar = Color3.fromRGB(140, 150, 170),
-		},
-
-		VisionOSFrost = {
-			Name = "VisionOSFrost",
-			IsLight = false,
-			WindowBg = Color3.fromRGB(36, 41, 54),
-			WindowTransparency = 0.18,
-			SidebarBg = Color3.fromRGB(46, 52, 68),
-			SidebarTransparency = 0.20,
-			CardBg = Color3.fromRGB(48, 54, 72),
-			CardTransparency = 0.26,
-			CardHover = Color3.fromRGB(60, 68, 88),
-			ControlBg = Color3.fromRGB(54, 62, 82),
-			ControlTransparency = 0.28,
-			ControlHover = Color3.fromRGB(68, 76, 98),
-			PopoverBg = Color3.fromRGB(34, 39, 52),
-			PopoverTransparency = 0.06,
-			ValuePillBg = Color3.fromRGB(28, 32, 44),
-			ValuePillTransparency = 0.20,
-			Hairline = Color3.fromRGB(98, 110, 138),
-			SpecularStroke = Color3.fromRGB(255, 255, 255),
-			SpecularTransparency = 0.62,
-			SpecularTopTrans = 0.42,
-			SpecularMidTrans = 0.80,
-			SpecularBotTrans = 0.65,
-			Accent = Color3.fromRGB(90, 200, 255),
-			AccentGradientEnd = Color3.fromRGB(145, 225, 255),
-			AccentSoft = Color3.fromRGB(56, 140, 190),
-			Success = Color3.fromRGB(52, 211, 153),
-			Purple = Color3.fromRGB(192, 132, 252),
-			Warning = Color3.fromRGB(251, 191, 36),
-			Danger = Color3.fromRGB(248, 113, 113),
-			TextPrimary = Color3.fromRGB(250, 252, 255),
-			TextSecondary = Color3.fromRGB(194, 204, 224),
-			TextMuted = Color3.fromRGB(146, 158, 182),
-			PillPrimaryBg = Color3.fromRGB(246, 248, 252),
-			PillPrimaryText = Color3.fromRGB(18, 22, 30),
-			ToggleOffBg = Color3.fromRGB(82, 90, 112),
-			KnobColor = Color3.fromRGB(255, 255, 255),
-			ScrollBar = Color3.fromRGB(180, 192, 215),
+			Accent = Color3.fromRGB(22, 22, 24),
+			AccentInverse = Color3.fromRGB(255, 255, 255),
+			ElevatedPillBg = Color3.fromRGB(224, 224, 230),
+			Success = Color3.fromRGB(28, 28, 32),
+			Purple = Color3.fromRGB(60, 60, 66),
+			Warning = Color3.fromRGB(52, 52, 58),
+			Danger = Color3.fromRGB(40, 40, 46),
+			ToggleOnBg = Color3.fromRGB(24, 24, 26),
+			ToggleOffBg = Color3.fromRGB(198, 198, 204),
+			ToggleThumbOn = Color3.fromRGB(255, 255, 255),
+			ToggleThumbOff = Color3.fromRGB(255, 255, 255),
+			SliderFill = Color3.fromRGB(28, 28, 30),
+			SliderFillTransparency = 0.82,
+			SliderEdge = Color3.fromRGB(22, 22, 24),
+			TextPrimary = Color3.fromRGB(18, 18, 20),
+			TextSecondary = Color3.fromRGB(82, 82, 88),
+			TextMuted = Color3.fromRGB(128, 128, 134),
+			PillPrimaryBg = Color3.fromRGB(22, 22, 24),
+			PillPrimaryText = Color3.fromRGB(255, 255, 255),
+			KnobColor = Color3.fromRGB(22, 22, 24),
+			ScrollBar = Color3.fromRGB(148, 148, 154),
 		},
 	}
 
-	local currentName = "AppleGlassDark"
+	local currentName = "MacBookDark"
 	local changedSignal = Signal.new()
-	local bindings = setmetatable({}, { __mode = "k" })
+	local bindings = {}
+
+	function Themes.ClearBindings()
+		table.clear(bindings)
+	end
 
 	function Themes.Get(name)
-		return Definitions[name or currentName] or Definitions.AppleGlassDark
+		return Definitions[name or currentName] or Definitions.MacBookDark
 	end
 
 	function Themes.GetCurrentName()
@@ -860,7 +888,7 @@ __MODULES["Themes/Themes"] = function(require)
 	end
 
 	function Themes.GetThemeNames()
-		return { "AppleGlassDark", "ObsidianGlass", "AppleGlassLight", "VisionOSFrost" }
+		return { "MacBookDark", "MacBookBlack", "MacBookGrey", "MacBookWhite" }
 	end
 
 	function Themes.Bind(instance, propMap)
@@ -1147,16 +1175,8 @@ __MODULES["Components/Notification"] = function(require)
 		local title = tostring(cfg.Title or "Notification")
 		local desc = tostring(cfg.Content or cfg.Description or "")
 		local duration = tonumber(cfg.Duration) or 4
-		local kind = cfg.Type or "Info" -- "Info" | "Success" | "Warning" | "Danger"
 
 		local accentToken = "Accent"
-		if kind == "Success" then
-			accentToken = "Success"
-		elseif kind == "Warning" then
-			accentToken = "Warning"
-		elseif kind == "Danger" or kind == "Error" then
-			accentToken = "Danger"
-		end
 
 		local toastWrapper = InstanceUtil.Create("Frame", {
 			Name = "ToastWrapper",
@@ -1266,7 +1286,7 @@ __MODULES["Components/Notification"] = function(require)
 end
 
 __MODULES["Elements/Button"] = function(require)
-	-- Elements/Button.lua: Apple iOS 26 pill CTA buttons & clean settings-row action pills
+	-- Elements/Button.lua: Pure Monochrome MacBook Glass Pill CTA buttons & settings-row pills
 
 	local InstanceUtil = require("Utils/Instance")
 	local Icons = require("Utils/Icons")
@@ -1306,22 +1326,21 @@ __MODULES["Elements/Button"] = function(require)
 				pillBtn.BackgroundTransparency = 0
 			elseif style == "Accent" then
 				InstanceUtil.AddCorner(pillBtn, 999)
-				Themes.Bind(pillBtn, { BackgroundColor3 = "Accent" })
-				pillBtn.BackgroundTransparency = 0.04
+				Themes.Bind(pillBtn, { BackgroundColor3 = "ElevatedPillBg" })
+				pillBtn.BackgroundTransparency = 0.16
+				local st = InstanceUtil.AddStroke(pillBtn, Color3.new(1, 1, 1), 1, 0.72)
+				Themes.Bind(st, { Color = "SpecularStroke" })
 			elseif style == "Destructive" then
 				InstanceUtil.AddCorner(pillBtn, 999)
-				Themes.Bind(pillBtn, { BackgroundColor3 = "Danger" })
-				pillBtn.BackgroundTransparency = 0.08
+				Themes.Bind(pillBtn, { BackgroundColor3 = "ControlBg" })
+				pillBtn.BackgroundTransparency = 0.24
+				local st = InstanceUtil.AddStroke(pillBtn, Color3.new(1, 1, 1), 1, 0.35)
+				Themes.Bind(st, { Color = "Accent" })
 			else
 				GlassSurface.Apply(pillBtn, { Role = "Control", Radius = 999 })
 			end
 
-			local textToken = "TextPrimary"
-			if style == "Primary" then
-				textToken = "PillPrimaryText"
-			elseif style == "Accent" or style == "Destructive" then
-				textToken = "KnobColor"
-			end
+			local textToken = style == "Primary" and "PillPrimaryText" or "TextPrimary"
 
 			local titleLbl = InstanceUtil.Create("TextLabel", {
 				Position = UDim2.new(0, 16, 0, 0),
@@ -1373,7 +1392,7 @@ __MODULES["Elements/Button"] = function(require)
 			}, Button)
 		end
 
-		-- Settings-row layout with fixed right capsule button (zero overlap with description)
+		-- Settings-row layout with fixed right capsule button (strict monochrome)
 		local rowH = hasDesc and 56 or 44
 		local row = InstanceUtil.Create("Frame", {
 			Name = "ButtonRow_" .. title,
@@ -1437,15 +1456,15 @@ __MODULES["Elements/Button"] = function(require)
 		if style == "Primary" then
 			Themes.Bind(actionPill, { BackgroundColor3 = "PillPrimaryBg", TextColor3 = "PillPrimaryText" })
 			actionPill.BackgroundTransparency = 0
-		elseif style == "Accent" then
-			Themes.Bind(actionPill, { BackgroundColor3 = "Accent", TextColor3 = "KnobColor" })
-			actionPill.BackgroundTransparency = 0.04
 		elseif style == "Destructive" then
-			Themes.Bind(actionPill, { BackgroundColor3 = "Danger", TextColor3 = "KnobColor" })
-			actionPill.BackgroundTransparency = 0.08
+			Themes.Bind(actionPill, { BackgroundColor3 = "ControlBg", TextColor3 = "TextPrimary" })
+			actionPill.BackgroundTransparency = 0.14
+			local st = InstanceUtil.AddStroke(actionPill, Color3.new(1, 1, 1), 1, 0.35)
+			Themes.Bind(st, { Color = "Accent" })
 		else
-			Themes.Bind(actionPill, { BackgroundColor3 = "CardHover", TextColor3 = "TextPrimary" })
-			local st = InstanceUtil.AddStroke(actionPill, Color3.new(1, 1, 1), 1, 0.80)
+			Themes.Bind(actionPill, { BackgroundColor3 = "ElevatedPillBg", TextColor3 = "TextPrimary" })
+			actionPill.BackgroundTransparency = 0.14
+			local st = InstanceUtil.AddStroke(actionPill, Color3.new(1, 1, 1), 1, 0.72)
 			Themes.Bind(st, { Color = "SpecularStroke" })
 		end
 
@@ -1482,7 +1501,7 @@ __MODULES["Elements/Button"] = function(require)
 end
 
 __MODULES["Elements/Toggle"] = function(require)
-	-- Elements/Toggle.lua: Apple iOS 26 elongated Liquid Glass pill switch (52x28 track, 28x22 thumb)
+	-- Elements/Toggle.lua: Monochrome MacBook frosted pill switch (52x28 track, 28x22 thumb, zero blue/green)
 
 	local InstanceUtil = require("Utils/Instance")
 	local Themes = require("Themes/Themes")
@@ -1543,7 +1562,6 @@ __MODULES["Elements/Toggle"] = function(require)
 			Themes.Bind(descLbl, { TextColor3 = "TextMuted" })
 		end
 
-		-- Authentic iOS 26 proportions: 52x28 track, 28x22 elongated capsule thumb
 		local track = InstanceUtil.Create("Frame", {
 			Name = "SwitchTrack",
 			AnchorPoint = Vector2.new(1, 0.5),
@@ -1554,7 +1572,7 @@ __MODULES["Elements/Toggle"] = function(require)
 			Parent = row,
 		})
 		InstanceUtil.AddCorner(track, 999)
-		local trackStroke = InstanceUtil.AddStroke(track, Color3.new(1, 1, 1), 1, 0.80)
+		local trackStroke = InstanceUtil.AddStroke(track, Color3.new(1, 1, 1), 1, 0.78)
 		Themes.Bind(trackStroke, { Color = "SpecularStroke" })
 
 		local thumb = InstanceUtil.Create("Frame", {
@@ -1567,9 +1585,6 @@ __MODULES["Elements/Toggle"] = function(require)
 			Parent = track,
 		})
 		InstanceUtil.AddCorner(thumb, 999)
-		Themes.Bind(thumb, { BackgroundColor3 = "KnobColor" })
-		local thumbStroke = InstanceUtil.AddStroke(thumb, Color3.new(1, 1, 1), 1, 0.45)
-		Themes.Bind(thumbStroke, { Color = "SpecularStroke" })
 
 		local changedSignal = Signal.new()
 		local self = setmetatable({
@@ -1582,13 +1597,15 @@ __MODULES["Elements/Toggle"] = function(require)
 
 		local function render(animate)
 			local theme = Themes.Get()
-			local targetColor = self.Value and theme.Success or theme.ToggleOffBg
+			local targetColor = self.Value and theme.ToggleOnBg or theme.ToggleOffBg
+			local thumbColor = self.Value and theme.ToggleThumbOn or theme.ToggleThumbOff
 			local targetPos = self.Value and UDim2.new(0, 21, 0.5, 0) or UDim2.new(0, 3, 0.5, 0)
 			if animate then
 				Spring.Tween(track, { BackgroundColor3 = targetColor }, "Snappy")
-				Spring.Tween(thumb, { Position = targetPos }, "Bouncy")
+				Spring.Tween(thumb, { Position = targetPos, BackgroundColor3 = thumbColor }, "Bouncy")
 			else
 				track.BackgroundColor3 = targetColor
+				thumb.BackgroundColor3 = thumbColor
 				thumb.Position = targetPos
 			end
 		end
@@ -1634,7 +1651,7 @@ __MODULES["Elements/Toggle"] = function(require)
 end
 
 __MODULES["Elements/Checkbox"] = function(require)
-	-- Elements/Checkbox.lua: Rounded Apple glass checkbox with crisp pure-geometry Checkmark
+	-- Elements/Checkbox.lua: Monochrome MacBook frosted checkbox with contrasting Accent/AccentInverse checkmark
 
 	local InstanceUtil = require("Utils/Instance")
 	local Icons = require("Utils/Icons")
@@ -1708,7 +1725,7 @@ __MODULES["Elements/Checkbox"] = function(require)
 		InstanceUtil.AddCorner(box, 8)
 		local boxStroke = InstanceUtil.AddStroke(box, Color3.new(1, 1, 1), 1, 0.72)
 
-		local markIcon = Icons.Checkmark(box, Color3.new(1, 1, 1), 14, 24)
+		local markIcon, markParts = Icons.Checkmark(box, Themes.Get().AccentInverse, 14, 24)
 		markIcon.AnchorPoint = Vector2.new(0.5, 0.5)
 		markIcon.Position = UDim2.new(0.5, 0, 0.5, 0)
 		local markScale = InstanceUtil.Create("UIScale", { Scale = 1, Parent = markIcon })
@@ -1730,6 +1747,7 @@ __MODULES["Elements/Checkbox"] = function(require)
 			local strokeTrans = self.Value and 0.25 or 0.72
 			local targetScale = self.Value and 1 or 0
 			markIcon.Visible = self.Value
+			Icons.SetColor(markParts, theme.AccentInverse)
 
 			if animate then
 				Spring.Tween(box, { BackgroundColor3 = bgColor, BackgroundTransparency = bgTrans }, "Snappy")
@@ -1788,7 +1806,7 @@ __MODULES["Elements/Checkbox"] = function(require)
 end
 
 __MODULES["Elements/Slider"] = function(require)
-	-- Elements/Slider.lua: Chunky Apple Control Center Liquid Glass capsule slider with inset fill & value badge
+	-- Elements/Slider.lua: Chunky MacBook Control Center frosted monochrome glass capsule slider (no blue/color)
 
 	local UserInputService = game:GetService("UserInputService")
 
@@ -1828,7 +1846,6 @@ __MODULES["Elements/Slider"] = function(require)
 		local suffix = cfg.Suffix and tostring(cfg.Suffix) or ""
 		local defaultVal = math.clamp(tonumber(cfg.Default) or minVal, minVal, maxVal)
 
-		-- Chunky 40px Apple Control Center capsule container
 		local barH = math.max(36, tonumber(cfg.Height) or 40)
 		local capsule = InstanceUtil.Create("Frame", {
 			Name = "Slider_" .. (flag or title),
@@ -1840,7 +1857,6 @@ __MODULES["Elements/Slider"] = function(require)
 		})
 		GlassSurface.Apply(capsule, { Role = "Control", Radius = 14 })
 
-		-- 2px inset clipped fill track so the colored capsule fill never pokes past the outer UIStroke
 		local fillTrack = InstanceUtil.Create("Frame", {
 			Name = "FillTrack",
 			Position = UDim2.new(0, 2, 0, 2),
@@ -1852,6 +1868,7 @@ __MODULES["Elements/Slider"] = function(require)
 		})
 		InstanceUtil.AddCorner(fillTrack, 12)
 
+		-- Monochrome translucent frosted fill bar
 		local fill = InstanceUtil.Create("Frame", {
 			Name = "CapsuleFill",
 			Size = UDim2.new(0, 0, 1, 0),
@@ -1861,37 +1878,33 @@ __MODULES["Elements/Slider"] = function(require)
 		})
 		InstanceUtil.AddCorner(fill, 12)
 		Themes.Bind(fill, {
-			BackgroundColor3 = "Accent",
+			BackgroundColor3 = "SliderFill",
+			BackgroundTransparency = "SliderFillTransparency",
 		})
-		fill.BackgroundTransparency = 0.16
 
 		local fillGrad = Instance.new("UIGradient")
-		fillGrad.Rotation = 0
-		fillGrad.Parent = fill
-		Themes.Bind(fillGrad, {
-			Color = function(theme)
-				return ColorSequence.new({
-					ColorSequenceKeypoint.new(0, theme.Accent),
-					ColorSequenceKeypoint.new(1, theme.AccentGradientEnd or theme.Accent),
-				})
-			end,
+		fillGrad.Rotation = 90
+		fillGrad.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.0),
+			NumberSequenceKeypoint.new(0.6, 0.14),
+			NumberSequenceKeypoint.new(1, 0.28),
 		})
+		fillGrad.Parent = fill
 
-		-- Crisp white handle bar indicator inside the leading edge of fill
+		-- Crisp monochrome leading edge indicator bar
 		local edgeHighlight = InstanceUtil.Create("Frame", {
 			Name = "LeadingEdge",
 			AnchorPoint = Vector2.new(1, 0.5),
 			Position = UDim2.new(1, -4, 0.5, 0),
-			Size = UDim2.new(0, 4, 0, 18),
-			BackgroundColor3 = Color3.new(1, 1, 1),
-			BackgroundTransparency = 0.25,
+			Size = UDim2.new(0, 3, 0, 20),
+			BackgroundTransparency = 0.12,
 			BorderSizePixel = 0,
 			ZIndex = 24,
 			Parent = fill,
 		})
 		InstanceUtil.AddCorner(edgeHighlight, 2)
+		Themes.Bind(edgeHighlight, { BackgroundColor3 = "SliderEdge" })
 
-		-- Strictly bounded left Title (never collides with right ValueBadge)
 		local titleLbl = InstanceUtil.Create("TextLabel", {
 			Position = UDim2.new(0, 14, 0, 0),
 			Size = UDim2.new(1, -108, 1, 0),
@@ -1906,7 +1919,6 @@ __MODULES["Elements/Slider"] = function(require)
 		})
 		Themes.Bind(titleLbl, { TextColor3 = "TextPrimary" })
 
-		-- Dedicated crisp dark glass value badge on right for always-high contrast
 		local valueBadge = InstanceUtil.Create("Frame", {
 			Name = "ValueBadge",
 			AnchorPoint = Vector2.new(1, 0.5),
@@ -1932,7 +1944,6 @@ __MODULES["Elements/Slider"] = function(require)
 		})
 		Themes.Bind(valueLbl, { TextColor3 = "TextPrimary" })
 
-		-- Transparent hit catcher across the full tall capsule
 		local hitArea = InstanceUtil.Create("TextButton", {
 			Name = "HitArea",
 			Size = UDim2.new(1, 0, 1, 0),
@@ -2009,7 +2020,7 @@ __MODULES["Elements/Slider"] = function(require)
 			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 				sliding = true
 				section.Window.WindowDragLocked = true
-				fill.BackgroundTransparency = 0.06
+				fill.BackgroundTransparency = math.max(0.45, (Themes.Get().SliderFillTransparency or 0.72) - 0.12)
 				updateFromInput(input.Position.X)
 			end
 		end)
@@ -2024,7 +2035,7 @@ __MODULES["Elements/Slider"] = function(require)
 			if sliding and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
 				sliding = false
 				section.Window.WindowDragLocked = false
-				fill.BackgroundTransparency = 0.16
+				fill.BackgroundTransparency = Themes.Get().SliderFillTransparency or 0.72
 			end
 		end)
 
@@ -2036,7 +2047,7 @@ __MODULES["Elements/Slider"] = function(require)
 end
 
 __MODULES["Elements/Dropdown"] = function(require)
-	-- Elements/Dropdown.lua: iOS 26 Liquid Glass Small, Big, Searchable & Multi-Select Dropdown (100% inset-immune & overlap-free)
+	-- Elements/Dropdown.lua: Monochrome MacBook Frosted Glass Small, Big, Searchable & Multi-Select Dropdown
 
 	local InstanceUtil = require("Utils/Instance")
 	local Icons = require("Utils/Icons")
@@ -2116,7 +2127,6 @@ __MODULES["Elements/Dropdown"] = function(require)
 			Themes.Bind(descLbl, { TextColor3 = "TextMuted" })
 		end
 
-		-- Fixed-width Value Pill on right so left text NEVER overlaps pill
 		local valuePill = InstanceUtil.Create("Frame", {
 			Name = "ValuePill",
 			AnchorPoint = Vector2.new(1, 0.5),
@@ -2332,7 +2342,6 @@ __MODULES["Elements/Dropdown"] = function(require)
 			local popH = math.max(60, searchH + multiBarH + listContentH + 20)
 			local popW = isBig and math.max(260, math.min(row.AbsoluteSize.X, 420)) or 236
 
-			-- Compute position strictly relative to overlay.AbsolutePosition (100% immune to IgnoreGuiInset)
 			local origin = overlay.AbsolutePosition
 			local overlaySize = overlay.AbsoluteSize
 			local rowPos = row.AbsolutePosition
@@ -2352,7 +2361,6 @@ __MODULES["Elements/Dropdown"] = function(require)
 				targetY = math.max(12, (rowPos.Y - origin.Y) - popH - 6)
 			end
 
-			-- Outer container holds layered drop shadow + clipped Liquid Glass popover
 			local popoverHolder = InstanceUtil.Create("Frame", {
 				Name = "DropdownPopoverHolder",
 				Position = UDim2.new(0, targetX, 0, targetY),
@@ -2511,12 +2519,17 @@ __MODULES["Elements/Dropdown"] = function(require)
 				end
 				for optName, entry in pairs(itemEntries) do
 					local selected = multi and (self.Value[optName] == true) or (self.Value == optName)
-					entry.Label.TextColor3 = selected and theme.Accent or theme.TextPrimary
-					entry.Button.BackgroundTransparency = selected and 0.14 or 0.55
+					entry.Label.TextColor3 = selected and theme.TextPrimary or theme.TextSecondary
+					entry.Label.Font = selected and Enum.Font.GothamBold or Enum.Font.GothamSemibold
+					entry.Button.BackgroundColor3 = selected and theme.ControlHover or theme.ControlBg
+					entry.Button.BackgroundTransparency = selected and 0.16 or 0.62
 					entry.CheckHolder.Visible = selected
 					if entry.Box then
 						entry.Box.BackgroundColor3 = selected and theme.Accent or theme.ToggleOffBg
 						entry.Box.BackgroundTransparency = selected and 0.04 or 0.45
+						Icons.SetColor(entry.CheckParts, theme.AccentInverse)
+					else
+						Icons.SetColor(entry.CheckParts, theme.Accent)
 					end
 				end
 			end
@@ -2548,7 +2561,7 @@ __MODULES["Elements/Dropdown"] = function(require)
 					Parent = itemBtn,
 				})
 
-				local checkHolder, boxFrame
+				local checkHolder, checkParts, boxFrame
 				if multi then
 					boxFrame = InstanceUtil.Create("Frame", {
 						AnchorPoint = Vector2.new(1, 0.5),
@@ -2559,11 +2572,11 @@ __MODULES["Elements/Dropdown"] = function(require)
 						Parent = itemBtn,
 					})
 					InstanceUtil.AddCorner(boxFrame, 5)
-					checkHolder = Icons.Checkmark(boxFrame, Color3.new(1, 1, 1), 11, 555)
+					checkHolder, checkParts = Icons.Checkmark(boxFrame, Themes.Get().AccentInverse, 11, 555)
 					checkHolder.AnchorPoint = Vector2.new(0.5, 0.5)
 					checkHolder.Position = UDim2.new(0.5, 0, 0.5, 0)
 				else
-					checkHolder = Icons.Checkmark(itemBtn, Themes.Get().Accent, 12, 554)
+					checkHolder, checkParts = Icons.Checkmark(itemBtn, Themes.Get().Accent, 12, 554)
 					checkHolder.AnchorPoint = Vector2.new(1, 0.5)
 					checkHolder.Position = UDim2.new(1, -10, 0.5, 0)
 				end
@@ -2572,6 +2585,7 @@ __MODULES["Elements/Dropdown"] = function(require)
 					Button = itemBtn,
 					Label = lbl,
 					CheckHolder = checkHolder,
+					CheckParts = checkParts,
 					Box = boxFrame,
 				}
 
@@ -2579,7 +2593,7 @@ __MODULES["Elements/Dropdown"] = function(require)
 					itemBtn.BackgroundColor3 = Themes.Get().ControlHover
 				end)
 				itemBtn.MouseLeave:Connect(function()
-					itemBtn.BackgroundColor3 = Themes.Get().ControlBg
+					refreshItems()
 				end)
 
 				itemBtn.MouseButton1Click:Connect(function()
@@ -2786,37 +2800,26 @@ __MODULES["Components/Section"] = function(require)
 
 		local header = InstanceUtil.Create("Frame", {
 			Name = "SectionHeader",
-			Size = UDim2.new(1, 0, 0, 20),
+			Size = UDim2.new(1, 0, 0, 18),
 			BackgroundTransparency = 1,
 			LayoutOrder = 1,
 			ZIndex = 21,
 			Parent = card,
 		})
 
-		local accentDot = InstanceUtil.Create("Frame", {
-			Size = UDim2.new(0, 7, 0, 7),
-			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.new(0, 0, 0.5, 0),
-			BorderSizePixel = 0,
-			ZIndex = 22,
-			Parent = header,
-		})
-		InstanceUtil.AddCorner(accentDot, 4)
-		Themes.Bind(accentDot, { BackgroundColor3 = cfg.AccentToken or "Accent" })
-
 		local titleLbl = InstanceUtil.Create("TextLabel", {
-			Position = UDim2.new(0, 14, 0, 0),
-			Size = UDim2.new(1, -14, 1, 0),
+			Position = UDim2.new(0, 0, 0, 0),
+			Size = UDim2.new(1, 0, 1, 0),
 			BackgroundTransparency = 1,
 			Font = Enum.Font.GothamBold,
 			Text = title,
-			TextSize = 13,
+			TextSize = 12,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextTruncate = Enum.TextTruncate.AtEnd,
 			ZIndex = 22,
 			Parent = header,
 		})
-		Themes.Bind(titleLbl, { TextColor3 = "TextSecondary" })
+		Themes.Bind(titleLbl, { TextColor3 = "TextMuted" })
 
 		local divider = InstanceUtil.Create("Frame", {
 			Name = "Divider",
@@ -3009,26 +3012,13 @@ __MODULES["Components/Tab"] = function(require)
 		})
 		InstanceUtil.AddCorner(activePill, 10)
 		local pillStroke = InstanceUtil.AddStroke(activePill, Color3.new(1, 1, 1), 1, 1)
-		Themes.Bind(activePill, { BackgroundColor3 = "ControlBg" })
+		Themes.Bind(activePill, { BackgroundColor3 = "ControlHover" })
 		Themes.Bind(pillStroke, { Color = "SpecularStroke" })
-
-		local activeBar = InstanceUtil.Create("Frame", {
-			Name = "AccentBar",
-			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.new(0, 6, 0.5, 0),
-			Size = UDim2.new(0, 3, 0, 16),
-			BackgroundTransparency = 1,
-			BorderSizePixel = 0,
-			ZIndex = 15,
-			Parent = navButton,
-		})
-		InstanceUtil.AddCorner(activeBar, 2)
-		Themes.Bind(activeBar, { BackgroundColor3 = "Accent" })
 
 		local titleLabel = InstanceUtil.Create("TextLabel", {
 			Name = "TabLabel",
-			Position = UDim2.new(0, 16, 0, 0),
-			Size = UDim2.new(1, -24, 1, 0),
+			Position = UDim2.new(0, 12, 0, 0),
+			Size = UDim2.new(1, -20, 1, 0),
 			BackgroundTransparency = 1,
 			Font = Enum.Font.GothamSemibold,
 			Text = title,
@@ -3071,7 +3061,6 @@ __MODULES["Components/Tab"] = function(require)
 			NavButton = navButton,
 			ActivePill = activePill,
 			ActiveStroke = pillStroke,
-			ActiveBar = activeBar,
 			TitleLabel = titleLabel,
 			Page = page,
 			PageList = pageList,
@@ -3084,19 +3073,16 @@ __MODULES["Components/Tab"] = function(require)
 			local theme = Themes.Get()
 			if isSelected then
 				titleLabel.TextColor3 = theme.TextPrimary
-				activePill.BackgroundTransparency = 0.14
-				pillStroke.Transparency = 0.80
-				activeBar.BackgroundTransparency = 0
+				activePill.BackgroundTransparency = 0.24
+				pillStroke.Transparency = theme.IsLight and 0.35 or 0.72
 			elseif isHover then
 				titleLabel.TextColor3 = theme.TextPrimary
-				activePill.BackgroundTransparency = 0.55
-				pillStroke.Transparency = 0.92
-				activeBar.BackgroundTransparency = 1
+				activePill.BackgroundTransparency = 0.58
+				pillStroke.Transparency = 0.90
 			else
 				titleLabel.TextColor3 = theme.TextSecondary
 				activePill.BackgroundTransparency = 1
 				pillStroke.Transparency = 1
-				activeBar.BackgroundTransparency = 1
 			end
 		end
 
@@ -3515,14 +3501,14 @@ __MODULES["Components/Window"] = function(require)
 			Size = UDim2.new(1, 0, 0, 16),
 			BackgroundTransparency = 1,
 			Font = Enum.Font.GothamSemibold,
-			Text = "Apple iOS 26 Liquid Glass UI",
+			Text = "MacBook Frosted Glass UI",
 			TextSize = 12,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextTruncate = Enum.TextTruncate.AtEnd,
 			ZIndex = 16,
 			Parent = headerRegion,
 		})
-		Themes.Bind(pageSubLbl, { TextColor3 = "Accent" })
+		Themes.Bind(pageSubLbl, { TextColor3 = "TextSecondary" })
 
 		local contentRule = InstanceUtil.Create("Frame", {
 			Position = UDim2.new(0, 6, 0, 69),
@@ -3791,6 +3777,7 @@ __MODULES["Core/Init"] = function(require)
 	function AppleGlassUI:CreateWindow(cfg)
 		Runtime.StartNewSession()
 		table.clear(self.Options)
+		Themes.ClearBindings()
 
 		if cfg and cfg.Theme then
 			Themes.SetTheme(cfg.Theme)
@@ -3827,6 +3814,7 @@ __MODULES["Core/Init"] = function(require)
 	function AppleGlassUI:Unload()
 		GlassSurface.DestroyBackdropBlur()
 		Runtime.Unload()
+		Themes.ClearBindings()
 		table.clear(self.Options)
 	end
 

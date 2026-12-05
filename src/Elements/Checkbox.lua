@@ -1,5 +1,5 @@
 --!nocheck
--- Elements/Checkbox.lua: Rounded Apple glass checkbox with crisp pure-geometry Checkmark
+-- Elements/Checkbox.lua: Monochrome MacBook frosted checkbox with contrasting Accent/AccentInverse checkmark
 
 local InstanceUtil = require("Utils/Instance")
 local Icons = require("Utils/Icons")
@@ -73,7 +73,7 @@ function Checkbox.New(section, cfg, flag)
 	InstanceUtil.AddCorner(box, 8)
 	local boxStroke = InstanceUtil.AddStroke(box, Color3.new(1, 1, 1), 1, 0.72)
 
-	local markIcon = Icons.Checkmark(box, Color3.new(1, 1, 1), 14, 24)
+	local markIcon, markParts = Icons.Checkmark(box, Themes.Get().AccentInverse, 14, 24)
 	markIcon.AnchorPoint = Vector2.new(0.5, 0.5)
 	markIcon.Position = UDim2.new(0.5, 0, 0.5, 0)
 	local markScale = InstanceUtil.Create("UIScale", { Scale = 1, Parent = markIcon })
@@ -95,6 +95,7 @@ function Checkbox.New(section, cfg, flag)
 		local strokeTrans = self.Value and 0.25 or 0.72
 		local targetScale = self.Value and 1 or 0
 		markIcon.Visible = self.Value
+		Icons.SetColor(markParts, theme.AccentInverse)
 
 		if animate then
 			Spring.Tween(box, { BackgroundColor3 = bgColor, BackgroundTransparency = bgTrans }, "Snappy")

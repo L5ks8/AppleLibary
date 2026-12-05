@@ -51,16 +51,8 @@ function Notification.Notify(cfg)
 	local title = tostring(cfg.Title or "Notification")
 	local desc = tostring(cfg.Content or cfg.Description or "")
 	local duration = tonumber(cfg.Duration) or 4
-	local kind = cfg.Type or "Info" -- "Info" | "Success" | "Warning" | "Danger"
 
 	local accentToken = "Accent"
-	if kind == "Success" then
-		accentToken = "Success"
-	elseif kind == "Warning" then
-		accentToken = "Warning"
-	elseif kind == "Danger" or kind == "Error" then
-		accentToken = "Danger"
-	end
 
 	local toastWrapper = InstanceUtil.Create("Frame", {
 		Name = "ToastWrapper",

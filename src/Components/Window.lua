@@ -355,14 +355,14 @@ function Window.New(lib, cfg)
 		Size = UDim2.new(1, 0, 0, 16),
 		BackgroundTransparency = 1,
 		Font = Enum.Font.GothamSemibold,
-		Text = "Apple iOS 26 Liquid Glass UI",
+		Text = "MacBook Frosted Glass UI",
 		TextSize = 12,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		ZIndex = 16,
 		Parent = headerRegion,
 	})
-	Themes.Bind(pageSubLbl, { TextColor3 = "Accent" })
+	Themes.Bind(pageSubLbl, { TextColor3 = "TextSecondary" })
 
 	local contentRule = InstanceUtil.Create("Frame", {
 		Position = UDim2.new(0, 6, 0, 69),

@@ -41,37 +41,26 @@ function Section.New(tabObj, cfg)
 
 	local header = InstanceUtil.Create("Frame", {
 		Name = "SectionHeader",
-		Size = UDim2.new(1, 0, 0, 20),
+		Size = UDim2.new(1, 0, 0, 18),
 		BackgroundTransparency = 1,
 		LayoutOrder = 1,
 		ZIndex = 21,
 		Parent = card,
 	})
 
-	local accentDot = InstanceUtil.Create("Frame", {
-		Size = UDim2.new(0, 7, 0, 7),
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 0, 0.5, 0),
-		BorderSizePixel = 0,
-		ZIndex = 22,
-		Parent = header,
-	})
-	InstanceUtil.AddCorner(accentDot, 4)
-	Themes.Bind(accentDot, { BackgroundColor3 = cfg.AccentToken or "Accent" })
-
 	local titleLbl = InstanceUtil.Create("TextLabel", {
-		Position = UDim2.new(0, 14, 0, 0),
-		Size = UDim2.new(1, -14, 1, 0),
+		Position = UDim2.new(0, 0, 0, 0),
+		Size = UDim2.new(1, 0, 1, 0),
 		BackgroundTransparency = 1,
 		Font = Enum.Font.GothamBold,
 		Text = title,
-		TextSize = 13,
+		TextSize = 12,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		ZIndex = 22,
 		Parent = header,
 	})
-	Themes.Bind(titleLbl, { TextColor3 = "TextSecondary" })
+	Themes.Bind(titleLbl, { TextColor3 = "TextMuted" })
 
 	local divider = InstanceUtil.Create("Frame", {
 		Name = "Divider",

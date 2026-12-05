@@ -37,26 +37,13 @@ function Tab.New(windowObj, cfg)
 	})
 	InstanceUtil.AddCorner(activePill, 10)
 	local pillStroke = InstanceUtil.AddStroke(activePill, Color3.new(1, 1, 1), 1, 1)
-	Themes.Bind(activePill, { BackgroundColor3 = "ControlBg" })
+	Themes.Bind(activePill, { BackgroundColor3 = "ControlHover" })
 	Themes.Bind(pillStroke, { Color = "SpecularStroke" })
-
-	local activeBar = InstanceUtil.Create("Frame", {
-		Name = "AccentBar",
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 6, 0.5, 0),
-		Size = UDim2.new(0, 3, 0, 16),
-		BackgroundTransparency = 1,
-		BorderSizePixel = 0,
-		ZIndex = 15,
-		Parent = navButton,
-	})
-	InstanceUtil.AddCorner(activeBar, 2)
-	Themes.Bind(activeBar, { BackgroundColor3 = "Accent" })
 
 	local titleLabel = InstanceUtil.Create("TextLabel", {
 		Name = "TabLabel",
-		Position = UDim2.new(0, 16, 0, 0),
-		Size = UDim2.new(1, -24, 1, 0),
+		Position = UDim2.new(0, 12, 0, 0),
+		Size = UDim2.new(1, -20, 1, 0),
 		BackgroundTransparency = 1,
 		Font = Enum.Font.GothamSemibold,
 		Text = title,
@@ -99,7 +86,6 @@ function Tab.New(windowObj, cfg)
 		NavButton = navButton,
 		ActivePill = activePill,
 		ActiveStroke = pillStroke,
-		ActiveBar = activeBar,
 		TitleLabel = titleLabel,
 		Page = page,
 		PageList = pageList,
@@ -112,19 +98,16 @@ function Tab.New(windowObj, cfg)
 		local theme = Themes.Get()
 		if isSelected then
 			titleLabel.TextColor3 = theme.TextPrimary
-			activePill.BackgroundTransparency = 0.14
-			pillStroke.Transparency = 0.80
-			activeBar.BackgroundTransparency = 0
+			activePill.BackgroundTransparency = 0.24
+			pillStroke.Transparency = theme.IsLight and 0.35 or 0.72
 		elseif isHover then
 			titleLabel.TextColor3 = theme.TextPrimary
-			activePill.BackgroundTransparency = 0.55
-			pillStroke.Transparency = 0.92
-			activeBar.BackgroundTransparency = 1
+			activePill.BackgroundTransparency = 0.58
+			pillStroke.Transparency = 0.90
 		else
 			titleLabel.TextColor3 = theme.TextSecondary
 			activePill.BackgroundTransparency = 1
 			pillStroke.Transparency = 1
-			activeBar.BackgroundTransparency = 1
 		end
 	end
 

@@ -1,13 +1,13 @@
 --!nocheck
--- Examples/Showcase.lua: Complete Apple iOS 26 Liquid Glass showcase (overlap-free, all controls & dropdowns)
+-- Examples/Showcase.lua: Monochrome MacBook Frosted Glass Showcase (Black, Dark Grey, Light Grey, White)
 
 local Library = getgenv and getgenv().__APPLE_GLASS_LIB__ or _G.__APPLE_GLASS_LIB__
 assert(Library, "AppleGlassUI library not loaded")
 
 local Window = Library:CreateWindow({
-	Title = "Apple Glass UI",
-	Subtitle = "macOS & iOS 26 Liquid Glass",
-	Theme = "AppleGlassDark",
+	Title = "MacBook Glass UI",
+	Subtitle = "Monochrome macOS Frosted System",
+	Theme = "MacBookDark",
 	GlassQuality = "High",
 	WorldBlur = false,
 	Width = 860,
@@ -17,12 +17,11 @@ local Window = Library:CreateWindow({
 
 local ControlsTab = Window:AddTab({
 	Title = "Controls",
-	Subtitle = "iOS 26 Pill Buttons, Toggles & Checkboxes",
+	Subtitle = "Monochrome Pill Buttons, Toggles & Checkboxes",
 })
 
 local ButtonsSection = ControlsTab:AddSection({
-	Title = "Apple iOS 26 Buttons",
-	AccentToken = "Accent",
+	Title = "MacBook Glass Buttons",
 })
 
 ButtonsSection:AddButton({
@@ -32,22 +31,20 @@ ButtonsSection:AddButton({
 	Callback = function()
 		Library:Notify({
 			Title = "Primary Action",
-			Content = "Crisp white iOS pill button triggered.",
-			Type = "Success",
+			Content = "Monochrome MacBook primary pill triggered.",
 			Duration = 3,
 		})
 	end,
 })
 
 ButtonsSection:AddButton({
-	Title = "Accent Liquid Glass CTA",
+	Title = "Frosted Accent Pill",
 	Style = "Accent",
 	FullWidth = true,
 	Callback = function()
 		Library:Notify({
-			Title = "Accent Action",
-			Content = "System Blue Liquid Glass CTA pressed.",
-			Type = "Info",
+			Title = "Accent Pill",
+			Content = "Brushed graphite glass pill pressed.",
 			Duration = 2.5,
 		})
 	end,
@@ -55,29 +52,27 @@ ButtonsSection:AddButton({
 
 ButtonsSection:AddButton({
 	Title = "Sync Preset Configuration",
-	Description = "Settings-row layout with trailing capsule action pill",
+	Description = "Settings-row layout with trailing frosted capsule pill",
 	Style = "Secondary",
 	ActionText = "Sync",
 	Callback = function()
 		Library:Notify({
 			Title = "Synced",
 			Content = "Preset configuration refreshed.",
-			Type = "Info",
 			Duration = 2,
 		})
 	end,
 })
 
 ButtonsSection:AddButton({
-	Title = "Destructive Reset",
-	Description = "Reset active UI tokens back to defaults",
+	Title = "Reset Settings",
+	Description = "Restore active monochrome MacBook tokens to defaults",
 	Style = "Destructive",
 	ActionText = "Reset",
 	Callback = function()
 		Library:Notify({
 			Title = "Reset Action",
-			Content = "Destructive capsule triggered.",
-			Type = "Warning",
+			Content = "Monochrome outlined reset triggered.",
 			Duration = 2.5,
 		})
 	end,
@@ -85,12 +80,11 @@ ButtonsSection:AddButton({
 
 local SwitchesSection = ControlsTab:AddSection({
 	Title = "Toggles & Checkboxes",
-	AccentToken = "Success",
 })
 
 SwitchesSection:AddToggle("GlassAutoSync", {
-	Title = "iOS 26 Elongated Pill Switch",
-	Description = "Vibrant Apple Green track with elongated glass thumb",
+	Title = "Monochrome Pill Switch",
+	Description = "MacBook white/charcoal track with smooth spring thumb",
 	Default = true,
 	Callback = function(v)
 		print("[Showcase] GlassAutoSync =", v)
@@ -98,13 +92,13 @@ SwitchesSection:AddToggle("GlassAutoSync", {
 })
 
 SwitchesSection:AddToggle("CompactModeToggle", {
-	Title = "Background Acrylic Boost",
+	Title = "Vibrancy Boost",
 	Default = false,
 })
 
 SwitchesSection:AddCheckbox("SpecularBordersCheck", {
-	Title = "Diagonal Specular Rim Lighting",
-	Description = "Pure-geometry checkmark with spring bounce",
+	Title = "Specular 1px Rim Lighting",
+	Description = "Pure-geometry monochrome checkmark with spring bounce",
 	Default = true,
 	Callback = function(v)
 		print("[Showcase] SpecularBordersCheck =", v)
@@ -116,19 +110,18 @@ SwitchesSection:AddCheckbox("AutoSavePresetCheck", {
 	Default = false,
 })
 
--- Tab 2: Tall Chunky Apple Control Center Sliders
+-- Tab 2: Tall Chunky Control Center Monochrome Sliders
 local SlidersTab = Window:AddTab({
 	Title = "Sliders",
-	Subtitle = "Tall Control Center Liquid Glass Capsule Bars",
+	Subtitle = "Control Center Monochrome Frosted Capsule Bars",
 })
 
 local SlidersSection = SlidersTab:AddSection({
-	Title = "Chunky Liquid Glass Bar Sliders",
-	AccentToken = "Purple",
+	Title = "Control Center Glass Sliders",
 })
 
 SlidersSection:AddSlider("MasterOpacity", {
-	Title = "Glass Blur & Opacity",
+	Title = "Window Transparency & Frost",
 	Min = 0,
 	Max = 100,
 	Default = 72,
@@ -168,7 +161,6 @@ local DropdownsTab = Window:AddTab({
 
 local SmallDropdownSec = DropdownsTab:AddSection({
 	Title = "Small Dropdowns",
-	AccentToken = "Accent",
 })
 
 SmallDropdownSec:AddSmallDropdown("SmallNoSearch", {
@@ -193,12 +185,11 @@ SmallDropdownSec:AddSmallDropdown("SmallWithSearch", {
 
 local BigDropdownSec = DropdownsTab:AddSection({
 	Title = "Big & Multi-Select Dropdowns",
-	AccentToken = "Success",
 })
 
 BigDropdownSec:AddBigDropdown("BigNoSearch", {
 	Title = "Big Dropdown (No Search)",
-	Description = "Spacious header + tall iOS 26 popover rows",
+	Description = "Spacious header + tall frosted popover rows",
 	Searchable = false,
 	Values = { "High Performance", "Balanced Glass", "Battery Saver", "Ultra Frosted" },
 	Default = "Balanced Glass",
@@ -253,16 +244,15 @@ BigDropdownSec:AddMultiDropdown("MultiWithSearch", {
 -- Tab 4: Themes & Glass Quality
 local AppearanceTab = Window:AddTab({
 	Title = "Appearance",
-	Subtitle = "Live Apple Theme Presets & Backdrop Glass Engine",
+	Subtitle = "MacBook Monochrome Themes (Dark, Black, Grey, White)",
 })
 
 local ThemeSection = AppearanceTab:AddSection({
 	Title = "Theme & Quality",
-	AccentToken = "Warning",
 })
 
 ThemeSection:AddDropdown("ActiveThemePicker", {
-	Title = "Glass Theme Preset",
+	Title = "MacBook Theme Preset",
 	Size = "Big",
 	Searchable = false,
 	Values = Library.Themes.GetThemeNames(),
@@ -292,13 +282,12 @@ ThemeSection:AddToggle("WorldBlurToggle", {
 })
 
 ThemeSection:AddParagraph({
-	Title = "Apple iOS 26 Liquid Glass",
-	Content = "Drag window by header or sidebar dots, slide chunky 40px capsule bars smoothly, search tabs directly in the sidebar, and toggle UI with RightControl.",
+	Title = "MacBook Glass UI",
+	Content = "Pure monochrome macOS glass: MacBookDark, MacBookBlack, MacBookGrey & MacBookWhite. Drag window by header or sidebar dots, toggle anytime with RightControl.",
 })
 
 Library:Notify({
-	Title = "Apple Glass UI v2",
-	Content = "iOS 26 Liquid Glass overhaul loaded with zero overlap.",
-	Type = "Success",
+	Title = "MacBook Glass UI Ready",
+	Content = "Pure monochrome frosted glass theme active (MacBookDark).",
 	Duration = 4,
 })

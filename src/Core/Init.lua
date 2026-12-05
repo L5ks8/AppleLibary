@@ -17,6 +17,7 @@ local AppleGlassUI = {
 function AppleGlassUI:CreateWindow(cfg)
 	Runtime.StartNewSession()
 	table.clear(self.Options)
+	Themes.ClearBindings()
 
 	if cfg and cfg.Theme then
 		Themes.SetTheme(cfg.Theme)
@@ -53,6 +54,7 @@ end
 function AppleGlassUI:Unload()
 	GlassSurface.DestroyBackdropBlur()
 	Runtime.Unload()
+	Themes.ClearBindings()
 	table.clear(self.Options)
 end
 
