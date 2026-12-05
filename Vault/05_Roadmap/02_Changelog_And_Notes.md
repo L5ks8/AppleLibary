@@ -1,0 +1,55 @@
+---
+title: Changelog, Decisions & Expanding Ideas Log
+tags: [roadmap, changelog, notes, vault-log]
+---
+
+# 02 — Changelog & Ideen-Log (*„Der Rest kommt nach und nach“*)
+
+Zurück zu [[00_Home]] | Vorherig: [[01_Build_Phases]]
+
+Dieser Bereich dient als lebendiges Logbuch für alle künftigen Design-Ideen, Referenzen, Asset-IDs, Tweaks und Entscheidungen rund um unsere **Apple Glassy UI Library**.
+
+---
+
+## Eintrag #1 — 2026-12-05: Projektstart, GitHub-Benchmark & Vault-Aufbau
+
+- **GitHub-Recherche durchgeführt:**
+  - `dawid-scripts/Fluent`: Trennung in `src/Acrylic`, `src/Components`, `src/Elements`, `src/Themes`, `Addons/`, `Assets/`, `build/`.
+  - `Footagesus/WindUI`: `src/components`, `src/elements`, `src/themes`, `src/Icons/` Submodul + `default.project.json`.
+  - `deividcomsono/Obsidian`, `SiriusSoftwareLtd/Rayfield`, `biggaboy212/Maclib`: Root-/Single-File-Distribution für `loadstring` + `SaveManager`/`ThemeManager`.
+- **Ordner-Layout unter `Ui Libary/` erstellt:**
+  - `src/` (`Core`, `Glass`, `Motion`, `Components`, `Elements`, `Themes`, `Icons`, `Addons`, `Utils`)
+  - `Assets/` (`Textures`, `Icons`, `Fonts`)
+  - `Build/` (`Bundler`, `Scripts`)
+  - `Dist/`, `Examples/`, `Tests/`, `Vault/` (`01_Architecture` → `05_Roadmap`)
+- **Apple Glassy UI Vault angelegt (19 Dokumente):**
+  - Komplette Spezifikation für Glass-Engine, Specular `UIStroke`, 5 Themes, konzentrische Radien, Spring-Solver, macOS Window-Chrome, alle 14 Elemente, Overlays, Addons und Phase 0–7 Roadmap.
+
+### Eintrag #2 — Erste vollständige Apple Glassy UI Library Implementierung & Showcase
+- **Implementierte Module (`src/`):**
+  - Core & Foundation: `Utils/Color.lua`, `Utils/Instance.lua`, `Core/Signal.lua`, `Core/Trove.lua`, `Core/Runtime.lua`, `Motion/Spring.lua`, `Core/Init.lua`
+  - Glass & Layout: `Themes/Themes.lua` (4 Themes: `AppleGlassDark`, `ObsidianGlass`, `AppleGlassLight`, `VisionOSFrost`), `Glass/GlassSurface.lua`, `Components/Notification.lua`, `Components/Section.lua`, `Components/Tab.lua`, `Components/Window.lua`
+  - Elemente: `Button.lua`, `Toggle.lua`, `Checkbox.lua`, `Slider.lua` (`36px–40px` Control-Center Capsule Bars), `Dropdown.lua` (`Small`, `Big`, jeweils mit/ohne `Searchbar`, sowie `Multi-Select`), `Paragraph.lua`
+- **Build & Showcase:**
+  - `Build/Bundler/bundle.py` erzeugt `Dist/AppleGlassUI.lua` und `Dist/Showcase_Runnable.lua` (über `Examples/Showcase.lua`).
+  - Vault erweitert um [[06_Reference_Style_And_Tips]].
+
+---
+
+## Vorlage für nächste Einträge (kopieren & ergänzen)
+
+```markdown
+## Eintrag #X — YYYY-MM-DD: <Kurztitel>
+- **Idee / Entscheidung:** ...
+- **Betroffene Module:** [[...]]
+- **Asset-IDs / Werte / Screenshots:** ...
+- **Nächster Schritt:** ...
+```
+
+---
+
+## Parkplatz für kommende Ideen (Backlog)
+- [ ] Genaue Asset-IDs für Tileable Noise Grain Texture & Soft-Shadow 9-Slice PNG testen & in `Assets/Textures/` ablegen.
+- [ ] Icon-Atlas (SF-Symbols-Stil oder Lucide SVG→PNG Sheet) für `src/Icons/` festlegen.
+- [ ] Decide: Soll die Traffic-Light-Reihe auch einen optionalen `"Compact Sidebar"` Collapse-Button bekommen?
+- [ ] Decide: Optionaler `"Custom Background Image"` / Subtiler Wallpaper-Overlay im Window-Backdrop?
