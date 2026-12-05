@@ -24,19 +24,19 @@ Pointer.CURSORS = {
 	PointingHand = {
 		Image = "rbxassetid://97095486150721",
 		Fallback = "rbxthumb://type=Asset&id=86106734558721&w=150&h=150",
-		Size = Vector2.new(46, 46),
+		Size = Vector2.new(38, 38),
 		Anchor = Vector2.new(0.36, 0.16),
 	},
 	OpenHand = {
 		Image = "rbxassetid://115567332843280",
 		Fallback = "rbxthumb://type=Asset&id=130877802724091&w=150&h=150",
-		Size = Vector2.new(46, 46),
+		Size = Vector2.new(38, 38),
 		Anchor = Vector2.new(0.5, 0.5),
 	},
 	ClosedHand = {
 		Image = "rbxassetid://71670544754732",
 		Fallback = "rbxthumb://type=Asset&id=123522601687931&w=150&h=150",
-		Size = Vector2.new(44, 44),
+		Size = Vector2.new(36, 36),
 		Anchor = Vector2.new(0.5, 0.5),
 	},
 	IBeam = {
@@ -44,7 +44,7 @@ Pointer.CURSORS = {
 		Fallback = "rbxthumb://type=Asset&id=100269176032261&w=150&h=150",
 		LightImage = "rbxassetid://81535770602642",
 		LightFallback = "rbxthumb://type=Asset&id=107161185736754&w=150&h=150",
-		Size = Vector2.new(44, 44),
+		Size = Vector2.new(36, 36),
 		Anchor = Vector2.new(0.5, 0.5),
 	},
 	Crosshair = {
@@ -52,7 +52,7 @@ Pointer.CURSORS = {
 		Fallback = "rbxthumb://type=Asset&id=81344339903452&w=150&h=150",
 		LightImage = "rbxassetid://95462472020429",
 		LightFallback = "rbxthumb://type=Asset&id=75031354600767&w=150&h=150",
-		Size = Vector2.new(42, 42),
+		Size = Vector2.new(34, 34),
 		Anchor = Vector2.new(0.5, 0.5),
 	},
 	Disappearing = {
@@ -60,7 +60,7 @@ Pointer.CURSORS = {
 		Fallback = "rbxthumb://type=Asset&id=125509469256546&w=150&h=150",
 		LightImage = "rbxassetid://119837220039681",
 		LightFallback = "rbxthumb://type=Asset&id=94141545049837&w=150&h=150",
-		Size = Vector2.new(48, 48),
+		Size = Vector2.new(40, 40),
 		Anchor = Vector2.new(0.24, 0.15),
 	},
 }
@@ -187,7 +187,10 @@ local function applyVisualKind(kind)
 	if not cursorImg then
 		return
 	end
-	local spec = Pointer.CURSORS[kind] or Pointer.CURSORS.Default
+	local spec = Pointer.CURSORS[kind]
+	if not spec then
+		return
+	end
 	if activeKind ~= kind or activeIsLight ~= isLightTheme then
 		activeKind = kind
 		activeIsLight = isLightTheme
@@ -290,11 +293,11 @@ function Pointer.Init(screenGui, trove)
 
 	cursorImg = InstanceUtil.Create("ImageLabel", {
 		Name = "ApplePointerCursor",
-		Size = UDim2.fromOffset(46, 46),
-		AnchorPoint = Vector2.new(0.32, 0.24),
+		Size = UDim2.fromOffset(38, 38),
+		AnchorPoint = Vector2.new(0.36, 0.16),
 		Position = UDim2.fromOffset(-100, -100),
 		BackgroundTransparency = 1,
-		Image = Pointer.CURSORS.Default.Image,
+		Image = Pointer.CURSORS.PointingHand.Image,
 		ScaleType = Enum.ScaleType.Fit,
 		Visible = false,
 		Active = false,
@@ -347,6 +350,12 @@ function Pointer.Init(screenGui, trove)
 			return
 		end
 
+		local kind = resolveHoveredKind(mp)
+		if kind == "Default" or not Pointer.CURSORS[kind] then
+			restoreNativeCursor()
+			return
+		end
+
 		if not hidingNative then
 			local ok, cur = pcall(function()
 				return UserInputService.MouseIconEnabled
@@ -358,7 +367,6 @@ function Pointer.Init(screenGui, trove)
 			end)
 		end
 
-		local kind = resolveHoveredKind(mp)
 		applyVisualKind(kind)
 		cursorImg.Position = UDim2.fromOffset(gm.X + (activeGui.IgnoreGuiInset and 0 or -GuiService:GetGuiInset().X), gm.Y + (activeGui.IgnoreGuiInset and 0 or -GuiService:GetGuiInset().Y))
 		cursorImg.Visible = true
