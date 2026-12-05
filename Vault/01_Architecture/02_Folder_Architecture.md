@@ -17,20 +17,16 @@ Ui Libary/
 │   ├── Core/           # Init, Library-Registry, Lifecycle, Signals, Options/Flags
 │   ├── Glass/          # 3D Camera Acrylic, Noise-Grain, Specular Stroke, Quality-Fallback
 │   ├── Motion/         # Spring-Solver, Tween-Presets, Hover-Sheen, Scale-Feedback
-│   ├── Components/     # Window, Sidebar, Tab, Section, Split, ScrollView, Notification, Modal
-│   ├── Elements/       # 14 interaktive UI-Elemente (Button, Toggle, Slider, Dropdown, ...)
-│   ├── Themes/         # Design-Token Schemata (AppleGlassDark, Light, VisionOS, Graphite, Rose)
-│   ├── Icons/          # SF-Symbols-ähnliches / Lucide Icon-Mapping & Sprite-Lookup
-│   ├── Addons/         # SaveManager, ThemeManager, InterfaceManager
-│   └── Utils/          # SafeInstance-Builder, ColorMath, StringFuzzySearch, ConnectionTrove
-├── Assets/
-│   ├── Textures/       # Noise-Grain PNGs, Soft-Shadow 9-Slice Maps, Specular Gradients
-│   ├── Icons/          # Icon-Atlas Definitionen
-│   └── Fonts/          # Font-Mapping Konstanten & Fallbacks
+│   ├── Components/     # Window, Sidebar, Tab, Section (inkl. Split), Dialog, Notification
+│   ├── Elements/       # Button, Toggle, Checkbox, Slider, Stepper, Picker, Dropdown, Segmented, Input, Keybind, ColorPicker, Paragraph, AccentPicker
+│   ├── Themes/         # Design-Token Schemata (MacBookDark, MacBookBlack, MacBookGrey, MacBookWhite + Themes)
+│   ├── Addons/         # Optionale Manager (SaveManager, ThemeManager, InterfaceManager)
+│   └── Utils/          # Instance (+ CreateWheelSink), Color, Icons, Pointer (macOS @2x Cursors), Search
+├── Worker/             # Neutraler Cloudflare Worker CDN (glass-ui) mit gzip+base64 Chunks (lib_part1..4.js)
 ├── Build/
-│   ├── Bundler/        # Lua/Python Bundler-Logik für Single-File Output
-│   └── Scripts/        # Analyse-Tools (luau-lsp, Register-Limit Checker, Size Audit)
-├── Dist/               # Fertig gebündelte Output-Dateien (z.B. AppleGlassUI.lua)
+│   ├── Bundler/        # bundle.py (Single-File Dist + Worker-Chunks)
+│   └── Scripts/        # Analyse- & Deploy-Tools (deploy_worker.ps1)
+├── Dist/               # Fertig gebündelte Output-Dateien (AppleGlassUI.lua, Showcase_Runnable.lua)
 ├── Examples/           # Showcase- & Test-Scripts (Minimal, Hub-Example, BloxFruits-Demo)
 ├── Tests/              # Unit-Tests für Spring-Solver, ColorMath, Config-Serialization
 └── Vault/              # Vollständiges Obsidian-Wissensarchiv

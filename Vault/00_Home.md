@@ -84,6 +84,8 @@ flowchart TD
 - [[10_UIShadow_Minimize_Notifications_And_Accents]] — Native `UIShadow` Gauß-Schatten, Scale-to-Pill Minimize, macOS Notification Banners & Accent Colors (`Graphite`/`Blue`/`Green`/...)
 - [[11_Global_Settings_Search_And_Highlight]] — Globale Settings-Suche mit RichText-Highlighting, Score %, Auto-Tab-Navigation, Smooth Scroll & Row-Highlight-Pulse
 - [[12_Keybind_Input_Segmented_ColorPicker_And_Inline_Accessories]] — `Keybind`, `Input`, `Segmented`, `ColorPicker` + Inline-Kombinationen (`AddKeybind`/`AddInput`/`AddColorPicker`) in einer Row
+- [[13_Dialogs_Steppers_LinearSliders_Pickers_And_SplitLayouts]] — `Dialog`, `Stepper`, blaue `Linear`/`Capsule` Slider, `Date`/`Time`/`Wheel` Pickers (inkl. `WheelScrollSink` & Popover-Isolation) & `AddSplit`
+- [[14_Action_Notifications_LiveActivities_Snippets_And_Pointers]] — Apple HIG Notifications (max. 2 Buttons), `LiveActivity`, `Snippet`, `RequireSetting`/`NavigateTo`, Light-Mode Primary Button Fix & macOS `@2x` Pointers
 
 ### 03 — Komponenten & Spezifikationen
 - [[01_Window_And_Chrome]] — Traffic Lights, Translucency Sidebar, Toolbar, Drag/Resize & Mobile Pill

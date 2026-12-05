@@ -143,6 +143,71 @@ __MODULES["Utils/Instance"] = function(require)
 		return list
 	end
 
+	-- Invisible infinite-headroom ScrollingFrame sink: consumes MouseWheel (blocks Camera zoom + parent scrolling)
+	-- without visibly shifting children inside the returned content container.
+	function InstanceUtil.CreateWheelSink(parent, zIndex, name)
+		local REST_Y = 10000
+		local sink = InstanceUtil.Create("ScrollingFrame", {
+			Name = name or "WheelScrollSink",
+			Size = UDim2.new(1, 0, 1, 0),
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			ScrollBarThickness = 0,
+			ScrollBarImageTransparency = 1,
+			AutomaticCanvasSize = Enum.AutomaticSize.None,
+			ScrollingDirection = Enum.ScrollingDirection.Y,
+			ScrollingEnabled = true,
+			ElasticBehavior = Enum.ElasticBehavior.Never,
+			Selectable = false,
+			ZIndex = zIndex or 1,
+			Parent = parent,
+		})
+		-- Assign CanvasSize strictly before CanvasPosition (table pairs() order in Create would clamp CanvasPosition to 0).
+		sink.CanvasSize = UDim2.new(0, 0, 0, REST_Y * 2)
+		sink.CanvasPosition = Vector2.new(0, REST_Y)
+
+		local content = InstanceUtil.Create("Frame", {
+			Name = "SinkContent",
+			Position = UDim2.new(0, 0, 0, sink.CanvasPosition.Y),
+			Size = UDim2.new(1, 0, 0, math.max(1, sink.AbsoluteSize.Y)),
+			BackgroundTransparency = 1,
+			ZIndex = (zIndex or 1) + 1,
+			Parent = sink,
+		})
+
+		local resetting = false
+		local function recenterAndSync()
+			if not sink.Parent or not content.Parent or resetting then
+				return
+			end
+			resetting = true
+			content.Size = UDim2.new(1, 0, 0, math.max(1, sink.AbsoluteSize.Y))
+			if sink.CanvasPosition.Y ~= REST_Y then
+				sink.CanvasPosition = Vector2.new(0, REST_Y)
+			end
+			content.Position = UDim2.new(0, 0, 0, sink.CanvasPosition.Y)
+			resetting = false
+		end
+
+		sink:GetPropertyChangedSignal("AbsoluteSize"):Connect(recenterAndSync)
+		sink:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+			if resetting or not sink.Parent or not content.Parent then
+				return
+			end
+			local y = sink.CanvasPosition.Y
+			if y ~= REST_Y then
+				resetting = true
+				content.Position = UDim2.new(0, 0, 0, y)
+				sink.CanvasPosition = Vector2.new(0, REST_Y)
+				content.Position = UDim2.new(0, 0, 0, sink.CanvasPosition.Y)
+				resetting = false
+			end
+		end)
+		task.defer(recenterAndSync)
+
+		return sink, content
+	end
+
 	return InstanceUtil
 end
 
@@ -213,6 +278,7 @@ __MODULES["Utils/Icons"] = function(require)
 		holder.Rotation = -90
 		return holder, parts
 	end
+	Icons.ChevronRight = Icons.ArrowRight
 
 	function Icons.DoubleChevron(parent, color, size, zIndex)
 		local sz = size or 12
@@ -417,6 +483,121 @@ __MODULES["Utils/Icons"] = function(require)
 		return holder, { topKnob, dome, rim, clapper }
 	end
 
+	function Icons.Info(parent, color, size, zIndex)
+		local sz = size or 16
+		local holder = makeContainer(parent, "Icon_Info", sz, zIndex)
+		local z = (zIndex or 24) + 1
+		local c = color or Color3.new(1, 1, 1)
+		local ring = InstanceUtil.Create("Frame", {
+			Name = "Ring",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0.5, 0, 0.5, 0),
+			Size = UDim2.new(0, math.round(sz * 0.88), 0, math.round(sz * 0.88)),
+			BackgroundTransparency = 1,
+			ZIndex = z,
+			Parent = holder,
+		})
+		InstanceUtil.AddCorner(ring, 99)
+		local stroke = InstanceUtil.AddStroke(ring, c, math.max(1.5, sz * 0.11), 0)
+
+		local dot = InstanceUtil.Create("Frame", {
+			Name = "Dot",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0.5, 0, 0.29, 0),
+			Size = UDim2.new(0, math.max(2, math.round(sz * 0.14)), 0, math.max(2, math.round(sz * 0.14))),
+			BackgroundColor3 = c,
+			BorderSizePixel = 0,
+			ZIndex = z,
+			Parent = holder,
+		})
+		InstanceUtil.AddCorner(dot, 99)
+
+		local stem = InstanceUtil.Create("Frame", {
+			Name = "Stem",
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0.44, 0),
+			Size = UDim2.new(0, math.max(2, math.round(sz * 0.13)), 0, math.max(4, math.round(sz * 0.34))),
+			BackgroundColor3 = c,
+			BorderSizePixel = 0,
+			ZIndex = z,
+			Parent = holder,
+		})
+		InstanceUtil.AddCorner(stem, 99)
+
+		return holder, { stroke = stroke, dot = dot, stem = stem }
+	end
+
+	function Icons.Warning(parent, color, size, zIndex)
+		local sz = size or 16
+		local holder = makeContainer(parent, "Icon_Warning", sz, zIndex)
+		local z = (zIndex or 24) + 1
+		local c = color or Color3.new(1, 1, 1)
+		local ring = InstanceUtil.Create("Frame", {
+			Name = "Ring",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0.5, 0, 0.5, 0),
+			Size = UDim2.new(0, math.round(sz * 0.88), 0, math.round(sz * 0.88)),
+			BackgroundTransparency = 1,
+			ZIndex = z,
+			Parent = holder,
+		})
+		InstanceUtil.AddCorner(ring, 99)
+		local stroke = InstanceUtil.AddStroke(ring, c, math.max(1.5, sz * 0.11), 0)
+
+		local stem = InstanceUtil.Create("Frame", {
+			Name = "Stem",
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0.22, 0),
+			Size = UDim2.new(0, math.max(2, math.round(sz * 0.14)), 0, math.max(4, math.round(sz * 0.34))),
+			BackgroundColor3 = c,
+			BorderSizePixel = 0,
+			ZIndex = z,
+			Parent = holder,
+		})
+		InstanceUtil.AddCorner(stem, 99)
+
+		local dot = InstanceUtil.Create("Frame", {
+			Name = "Dot",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0.5, 0, 0.72, 0),
+			Size = UDim2.new(0, math.max(2, math.round(sz * 0.15)), 0, math.max(2, math.round(sz * 0.15))),
+			BackgroundColor3 = c,
+			BorderSizePixel = 0,
+			ZIndex = z,
+			Parent = holder,
+		})
+		InstanceUtil.AddCorner(dot, 99)
+
+		return holder, { stroke = stroke, stem = stem, dot = dot }
+	end
+
+	function Icons.Activity(parent, color, size, zIndex)
+		local sz = size or 16
+		local holder = makeContainer(parent, "Icon_Activity", sz, zIndex)
+		local z = (zIndex or 24) + 1
+		local c = color or Color3.new(1, 1, 1)
+		local barW = math.max(2, math.round(sz * 0.16))
+		local heights = { 0.44, 0.78, 0.56 }
+		local xs = { 0.24, 0.50, 0.76 }
+		local parts = {}
+		for i = 1, 3 do
+			local bar = InstanceUtil.Create("Frame", {
+				Name = "WaveBar_" .. i,
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.new(xs[i], 0, 0.5, 0),
+				Size = UDim2.new(0, barW, 0, math.max(4, math.round(sz * heights[i]))),
+				BackgroundColor3 = c,
+				BorderSizePixel = 0,
+				ZIndex = z,
+				Parent = holder,
+			})
+			InstanceUtil.AddCorner(bar, 99)
+			table.insert(parts, bar)
+		end
+		return holder, parts
+	end
+	Icons.Bolt = Icons.Activity
+
 	function Icons.SetColor(iconParts, color)
 		if type(iconParts) ~= "table" then
 			return
@@ -433,6 +614,357 @@ __MODULES["Utils/Icons"] = function(require)
 	end
 
 	return Icons
+end
+
+__MODULES["Utils/Pointer"] = function(require)
+	-- Utils/Pointer.lua: 1:1 Apple macOS Pointing Devices HIG Cursor System
+
+	local ContentProvider = game:GetService("ContentProvider")
+	local GuiService = game:GetService("GuiService")
+	local RunService = game:GetService("RunService")
+	local UserInputService = game:GetService("UserInputService")
+
+	local InstanceUtil = require("Utils/Instance")
+
+	local Pointer = {}
+
+	Pointer.Enabled = true
+
+	Pointer.CURSORS = {
+		Default = {
+			Image = "rbxassetid://103183511164183",
+			Fallback = "rbxthumb://type=Asset&id=132012847432794&w=150&h=150",
+			Size = Vector2.new(28, 28),
+			Anchor = Vector2.new(0.32, 0.24),
+		},
+		PointingHand = {
+			Image = "rbxassetid://97095486150721",
+			Fallback = "rbxthumb://type=Asset&id=86106734558721&w=150&h=150",
+			Size = Vector2.new(28, 28),
+			Anchor = Vector2.new(0.36, 0.16),
+		},
+		OpenHand = {
+			Image = "rbxassetid://115567332843280",
+			Fallback = "rbxthumb://type=Asset&id=130877802724091&w=150&h=150",
+			Size = Vector2.new(28, 28),
+			Anchor = Vector2.new(0.5, 0.5),
+		},
+		ClosedHand = {
+			Image = "rbxassetid://71670544754732",
+			Fallback = "rbxthumb://type=Asset&id=123522601687931&w=150&h=150",
+			Size = Vector2.new(26, 26),
+			Anchor = Vector2.new(0.5, 0.5),
+		},
+		IBeam = {
+			Image = "rbxassetid://81535770602642",
+			Fallback = "rbxthumb://type=Asset&id=107161185736754&w=150&h=150",
+			Size = Vector2.new(26, 26),
+			Anchor = Vector2.new(0.5, 0.5),
+		},
+		Crosshair = {
+			Image = "rbxassetid://95462472020429",
+			Fallback = "rbxthumb://type=Asset&id=75031354600767&w=150&h=150",
+			Size = Vector2.new(24, 24),
+			Anchor = Vector2.new(0.5, 0.5),
+		},
+		Disappearing = {
+			Image = "rbxassetid://119837220039681",
+			Fallback = "rbxthumb://type=Asset&id=94141545049837&w=150&h=150",
+			Size = Vector2.new(30, 30),
+			Anchor = Vector2.new(0.24, 0.15),
+		},
+	}
+
+	local bindings = setmetatable({}, { __mode = "k" })
+	local hovered = setmetatable({}, { __mode = "k" })
+	local surfaces = setmetatable({}, { __mode = "k" })
+
+	local activeGui = nil
+	local cursorImg = nil
+	local activeKind = nil
+	local dragKind = nil
+	local dragKey = nil
+	local hidingNative = false
+	local prevMouseIconEnabled = true
+
+	local function isAncestryVisible(inst)
+		local cur = inst
+		while cur do
+			if cur:IsA("ScreenGui") then
+				return cur.Enabled and cur.Parent ~= nil
+			elseif cur:IsA("GuiObject") then
+				if not cur.Visible then
+					return false
+				end
+			end
+			cur = cur.Parent
+		end
+		return false
+	end
+
+	local function screenToAbs(screenGui, gm)
+		if not screenGui then
+			return gm
+		end
+		local inset = screenGui.IgnoreGuiInset and Vector2.zero or GuiService:GetGuiInset()
+		return gm + screenGui.AbsolutePosition - inset
+	end
+
+	local function pointInObj(obj, mp)
+		if not obj or not obj.Parent then
+			return false
+		end
+		local ap = obj.AbsolutePosition
+		local as = obj.AbsoluteSize
+		if as.X <= 0 or as.Y <= 0 then
+			return false
+		end
+		return mp.X >= ap.X and mp.X <= ap.X + as.X and mp.Y >= ap.Y and mp.Y <= ap.Y + as.Y
+	end
+
+	local function getDepth(inst)
+		local d = 0
+		local cur = inst
+		while cur do
+			d += 1
+			cur = cur.Parent
+		end
+		return d
+	end
+
+	local function restoreNativeCursor()
+		if cursorImg then
+			cursorImg.Visible = false
+		end
+		if hidingNative then
+			hidingNative = false
+			pcall(function()
+				UserInputService.MouseIconEnabled = prevMouseIconEnabled ~= false
+			end)
+		end
+	end
+
+	function Pointer.SetEnabled(on)
+		Pointer.Enabled = on ~= false
+		if not Pointer.Enabled then
+			restoreNativeCursor()
+		end
+	end
+
+	function Pointer.RegisterSurface(guiObject, opts)
+		if typeof(guiObject) ~= "Instance" then
+			return
+		end
+		surfaces[guiObject] = opts or true
+		guiObject.Destroying:Connect(function()
+			surfaces[guiObject] = nil
+		end)
+	end
+
+	function Pointer.Bind(guiObject, kindOrFn)
+		if typeof(guiObject) ~= "Instance" or not guiObject:IsA("GuiObject") then
+			return
+		end
+		local hadBinding = bindings[guiObject] ~= nil
+		bindings[guiObject] = kindOrFn
+		if not hadBinding then
+			guiObject.MouseEnter:Connect(function()
+				hovered[guiObject] = true
+			end)
+			guiObject.MouseLeave:Connect(function()
+				hovered[guiObject] = nil
+			end)
+			guiObject.Destroying:Connect(function()
+				hovered[guiObject] = nil
+				bindings[guiObject] = nil
+			end)
+		end
+	end
+
+	function Pointer.SetDrag(key, kind)
+		if kind then
+			dragKey = key
+			dragKind = kind
+		elseif dragKey == key or key == nil then
+			dragKey = nil
+			dragKind = nil
+		end
+	end
+
+	local function applyVisualKind(kind)
+		if not cursorImg then
+			return
+		end
+		local spec = Pointer.CURSORS[kind] or Pointer.CURSORS.Default
+		if activeKind ~= kind then
+			activeKind = kind
+			cursorImg.Image = spec.Image
+			cursorImg.AnchorPoint = spec.Anchor
+			cursorImg.Size = UDim2.fromOffset(spec.Size.X, spec.Size.Y)
+			task.delay(0.5, function()
+				if cursorImg and activeKind == kind and not cursorImg.IsLoaded then
+					cursorImg.Image = spec.Fallback
+				end
+			end)
+		end
+	end
+
+	local function isOverAnySurface(mp)
+		if dragKind then
+			return true
+		end
+		for surf, opts in pairs(surfaces) do
+			if typeof(surf) == "Instance" and surf.Parent then
+				local checkActive = true
+				if type(opts) == "table" and type(opts.IsActive) == "function" then
+					checkActive = opts.IsActive()
+				end
+				if checkActive and isAncestryVisible(surf) then
+					if type(opts) == "table" and opts.CheckChildren then
+						for _, ch in ipairs(surf:GetChildren()) do
+							if ch:IsA("GuiObject") and ch.Visible and pointInObj(ch, mp) then
+								return true
+							end
+						end
+					elseif pointInObj(surf, mp) then
+						return true
+					end
+				end
+			else
+				surfaces[surf] = nil
+			end
+		end
+		return false
+	end
+
+	local function resolveHoveredKind(mp)
+		if dragKind then
+			return dragKind
+		end
+		local bestKind = nil
+		local bestZ = -math.huge
+		local bestDepth = -1
+		local bestArea = math.huge
+
+		for obj in pairs(hovered) do
+			local kindOrFn = bindings[obj]
+			if not kindOrFn or not obj.Parent or not isAncestryVisible(obj) or not pointInObj(obj, mp) then
+				hovered[obj] = nil
+			else
+				local resolved = type(kindOrFn) == "function" and kindOrFn(obj) or kindOrFn
+				if resolved then
+					local z = obj.ZIndex
+					local depth = getDepth(obj)
+					local as = obj.AbsoluteSize
+					local area = as.X * as.Y
+					if z > bestZ or (z == bestZ and (depth > bestDepth or (depth == bestDepth and area < bestArea))) then
+						bestZ = z
+						bestDepth = depth
+						bestArea = area
+						bestKind = resolved
+					end
+				end
+			end
+		end
+
+		return bestKind or "Default"
+	end
+
+	function Pointer.Init(screenGui, trove)
+		activeGui = screenGui
+		activeKind = nil
+		dragKey = nil
+		dragKind = nil
+		table.clear(hovered)
+
+		local layer = InstanceUtil.Create("Frame", {
+			Name = "ApplePointerLayer",
+			Size = UDim2.new(1, 0, 1, 0),
+			BackgroundTransparency = 1,
+			ClipsDescendants = false,
+			ZIndex = 9990,
+			Parent = screenGui,
+		})
+
+		cursorImg = InstanceUtil.Create("ImageLabel", {
+			Name = "ApplePointerCursor",
+			Size = UDim2.fromOffset(28, 28),
+			AnchorPoint = Vector2.new(0.32, 0.24),
+			Position = UDim2.fromOffset(-100, -100),
+			BackgroundTransparency = 1,
+			Image = Pointer.CURSORS.Default.Image,
+			ScaleType = Enum.ScaleType.Fit,
+			Visible = false,
+			Active = false,
+			ZIndex = 9999,
+			Parent = layer,
+		})
+
+		-- Preload all macOS pointer textures asynchronously for zero-flicker switching
+		task.spawn(function()
+			local preloadImgs = {}
+			for name, spec in pairs(Pointer.CURSORS) do
+				local img = Instance.new("ImageLabel")
+				img.Name = "Preload_" .. name
+				img.Size = UDim2.fromOffset(1, 1)
+				img.Position = UDim2.fromOffset(-20, -20)
+				img.BackgroundTransparency = 1
+				img.ImageTransparency = 1
+				img.Image = spec.Image
+				img.Parent = layer
+				table.insert(preloadImgs, img)
+			end
+			pcall(function()
+				ContentProvider:PreloadAsync(preloadImgs)
+			end)
+			for _, img in ipairs(preloadImgs) do
+				if img.Parent then
+					img:Destroy()
+				end
+			end
+		end)
+
+		local renderConn = RunService.RenderStepped:Connect(function()
+			if not activeGui or not activeGui.Parent or not Pointer.Enabled then
+				restoreNativeCursor()
+				return
+			end
+			if UserInputService.MouseBehavior ~= Enum.MouseBehavior.Default then
+				restoreNativeCursor()
+				return
+			end
+
+			local gm = UserInputService:GetMouseLocation()
+			local mp = screenToAbs(activeGui, gm)
+			if not isOverAnySurface(mp) then
+				restoreNativeCursor()
+				return
+			end
+
+			if not hidingNative then
+				local ok, cur = pcall(function()
+					return UserInputService.MouseIconEnabled
+				end)
+				prevMouseIconEnabled = ok and cur or true
+				hidingNative = true
+				pcall(function()
+					UserInputService.MouseIconEnabled = false
+				end)
+			end
+
+			local kind = resolveHoveredKind(mp)
+			applyVisualKind(kind)
+			cursorImg.Position = UDim2.fromOffset(gm.X + (activeGui.IgnoreGuiInset and 0 or -GuiService:GetGuiInset().X), gm.Y + (activeGui.IgnoreGuiInset and 0 or -GuiService:GetGuiInset().Y))
+			cursorImg.Visible = true
+		end)
+
+		if trove then
+			trove:Add(renderConn)
+			trove:Add(restoreNativeCursor)
+		end
+	end
+
+	return Pointer
 end
 
 __MODULES["Utils/Search"] = function(require)
@@ -1774,13 +2306,16 @@ __MODULES["Glass/GlassSurface"] = function(require)
 end
 
 __MODULES["Components/Notification"] = function(require)
-	-- Components/Notification.lua: 1:1 macOS Sonoma / Sequoia Top-Right Notification Banners
+	-- Components/Notification.lua: Apple HIG Notifications, Live Activities & Interactive Snippets for macOS
 
 	local GuiService = game:GetService("GuiService")
+	local RunService = game:GetService("RunService")
 	local TextService = game:GetService("TextService")
+	local UserInputService = game:GetService("UserInputService")
 
 	local InstanceUtil = require("Utils/Instance")
 	local Icons = require("Utils/Icons")
+	local Pointer = require("Utils/Pointer")
 	local Themes = require("Themes/Themes")
 	local GlassSurface = require("Glass/GlassSurface")
 	local Spring = require("Motion/Spring")
@@ -1790,7 +2325,7 @@ __MODULES["Components/Notification"] = function(require)
 	Notification.ProgressStyle = "None"
 	Notification.MaxVisible = 5
 
-	local WIDTH = 352
+	local WIDTH = 356
 	local EDGE = 18
 	local GAP = 10
 	local RADIUS = 16
@@ -1799,13 +2334,25 @@ __MODULES["Components/Notification"] = function(require)
 		SlideIn = TweenInfo.new(0.34, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
 		Pop = TweenInfo.new(0.30, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
 		SlideOut = TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+		Resize = TweenInfo.new(0.22, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
 		Collapse = TweenInfo.new(0.20, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+	}
+
+	local TONE_COLORS = {
+		Blue = Color3.fromRGB(10, 132, 255),
+		Accent = Color3.fromRGB(10, 132, 255),
+		Active = Color3.fromRGB(10, 132, 255),
+		Warning = Color3.fromRGB(255, 159, 10),
+		Success = Color3.fromRGB(48, 209, 88),
+		Destructive = Color3.fromRGB(255, 69, 58),
 	}
 
 	local container = nil
 	local rootTrove = nil
+	local boundWindow = nil
 	local orderCounter = 0
 	local active = {}
+	local byId = {}
 
 	local function topOffset()
 		local y = 0
@@ -1818,12 +2365,17 @@ __MODULES["Components/Notification"] = function(require)
 		return math.max(y, 58) + 12
 	end
 
+	function Notification.BindWindow(winObj)
+		boundWindow = winObj
+	end
+
 	function Notification.Init(overlayLayer, trove)
 		rootTrove = trove
 		if container and container.Parent then
 			container:Destroy()
 		end
 		table.clear(active)
+		table.clear(byId)
 
 		container = InstanceUtil.Create("Frame", {
 			Name = "NotificationStack",
@@ -1850,14 +2402,66 @@ __MODULES["Components/Notification"] = function(require)
 		end
 	end
 
-	local function measureBody(text)
-		if text == "" then
+	local function measureText(text, fontSize, font, maxW, maxH)
+		if not text or text == "" then
 			return 0
 		end
 		local ok, size = pcall(function()
-			return TextService:GetTextSize(text, 12, Enum.Font.Gotham, Vector2.new(WIDTH - 76, 120))
+			return TextService:GetTextSize(text, fontSize, font, Vector2.new(maxW, maxH))
 		end)
-		return math.clamp(ok and math.ceil(size.Y) or 18, 16, 68)
+		return ok and math.ceil(size.Y) or 18
+	end
+
+	local function formatElapsed(sec)
+		sec = math.max(0, math.floor(sec))
+		local h = math.floor(sec / 3600)
+		local m = math.floor((sec % 3600) / 60)
+		local s = sec % 60
+		if h > 0 then
+			return string.format("%d:%02d:%02d", h, m, s)
+		end
+		return string.format("%02d:%02d", m, s)
+	end
+
+	local function resolveIconConstructor(iconName)
+		local key = string.lower(tostring(iconName or "Bell"))
+		if key == "warning" or key == "alert" or key == "warn" then
+			return Icons.Warning, "Warning"
+		elseif key == "info" then
+			return Icons.Info, "Blue"
+		elseif key == "check" or key == "checkmark" or key == "success" then
+			return Icons.Checkmark, "Success"
+		elseif key == "activity" or key == "live" or key == "bolt" then
+			return Icons.Activity, "Blue"
+		elseif key == "search" then
+			return Icons.Search, nil
+		end
+		return Icons.Bell, nil
+	end
+
+	local function resolveToneColor(tone, theme)
+		if typeof(tone) == "Color3" then
+			return tone
+		end
+		if type(tone) == "string" then
+			if TONE_COLORS[tone] then
+				if (tone == "Blue" or tone == "Accent" or tone == "Active") and theme and theme.ToggleOnBg then
+					return theme.ToggleOnBg
+				end
+				return TONE_COLORS[tone]
+			end
+		end
+		return theme and theme.TextPrimary or Color3.fromRGB(238, 238, 240)
+	end
+
+	local function resolveWindow(winOverride)
+		if winOverride and type(winOverride.NavigateTo) == "function" then
+			return winOverride
+		end
+		if boundWindow and boundWindow.ScreenGui and boundWindow.ScreenGui.Parent then
+			return boundWindow
+		end
+		return winOverride or boundWindow
 	end
 
 	function Notification.Notify(cfg)
@@ -1866,20 +2470,60 @@ __MODULES["Components/Notification"] = function(require)
 		end
 
 		cfg = cfg or {}
-		local title = tostring(cfg.Title or "Notification")
-		local desc = tostring(cfg.Content or cfg.Description or "")
-		local duration = tonumber(cfg.Duration) or 4.5
-
-		local descH = measureBody(desc)
-		local cardH = math.clamp(38 + (descH > 0 and (descH + 4) or 0), 62, 108)
+		local notifId = cfg.Id ~= nil and tostring(cfg.Id) or nil
+		if notifId and byId[notifId] and not byId[notifId]._dismissed then
+			byId[notifId]:Update(cfg)
+			return byId[notifId]
+		end
 
 		orderCounter += 1
+
+		local state = {
+			Id = notifId,
+			Style = tostring(cfg.Style or (cfg.Live and "LiveActivity") or "Banner"),
+			Title = tostring(cfg.Title or "Notification"),
+			Subtitle = cfg.Subtitle and tostring(cfg.Subtitle) or nil,
+			Content = tostring(cfg.Content or cfg.Description or ""),
+			Icon = cfg.Icon or (cfg.Live and "Activity" or "Bell"),
+			IconColor = cfg.IconColor,
+			Timestamp = cfg.Timestamp ~= nil and tostring(cfg.Timestamp) or "now",
+			Trailing = cfg.Trailing and tostring(cfg.Trailing) or nil,
+			StatusText = cfg.StatusText and tostring(cfg.StatusText) or nil,
+			StatusTone = cfg.StatusTone or "Blue",
+			Progress = type(cfg.Progress) == "number" and math.clamp(cfg.Progress, 0, 1) or nil,
+			ProgressColor = cfg.ProgressColor,
+			ProgressLeft = cfg.ProgressLeft and tostring(cfg.ProgressLeft) or nil,
+			ProgressRight = cfg.ProgressRight and tostring(cfg.ProgressRight) or nil,
+			Timer = cfg.Timer == true,
+			StartClock = os.clock(),
+			Live = cfg.Live == true or cfg.Style == "LiveActivity",
+			Duration = cfg.Duration,
+			Navigate = cfg.Navigate or cfg.Target,
+			OnClick = cfg.OnClick,
+			DismissOnClick = cfg.DismissOnClick,
+			Buttons = type(cfg.Buttons) == "table" and cfg.Buttons or {},
+			Window = cfg.Window,
+		}
+
+		if state.Duration == nil then
+			if state.Live then
+				state.Duration = 0
+			elseif #state.Buttons > 0 then
+				state.Duration = 7.5
+			else
+				state.Duration = 4.5
+			end
+		elseif state.Duration == false then
+			state.Duration = 0
+		else
+			state.Duration = math.max(0, tonumber(state.Duration) or 0)
+		end
 
 		-- Standard Frame wrapper (never CanvasGroup Size=0, guaranteeing 100% GPU render + unclipped UIShadow)
 		local wrapper = InstanceUtil.Create("Frame", {
 			Name = "Toast",
 			LayoutOrder = -orderCounter,
-			Size = UDim2.new(1, 0, 0, cardH),
+			Size = UDim2.new(1, 0, 0, 64),
 			BackgroundTransparency = 1,
 			ClipsDescendants = false,
 			ZIndex = 701,
@@ -1889,28 +2533,30 @@ __MODULES["Components/Notification"] = function(require)
 		local card = InstanceUtil.Create("Frame", {
 			Name = "ToastCard",
 			Position = UDim2.new(1, 44, 0, 0),
-			Size = UDim2.new(1, 0, 0, cardH),
+			Size = UDim2.new(1, 0, 0, 64),
+			Active = true,
 			ZIndex = 702,
 			Parent = wrapper,
 		})
+		Pointer.RegisterSurface(card)
 		InstanceUtil.AddCorner(card, RADIUS)
 		Themes.Bind(card, {
 			BackgroundColor3 = "PopoverBg",
-			BackgroundTransparency = "PopoverTransparency",
 		})
-		local stroke = InstanceUtil.AddStroke(card, Color3.new(1, 1, 1), 1, 0.72)
+		card.BackgroundTransparency = 0.04
+		local stroke = InstanceUtil.AddStroke(card, Color3.new(1, 1, 1), 1, 0.52)
 		Themes.Bind(stroke, { Color = "Hairline" })
-		GlassSurface.AddShadow(card, { Blur = 20, OffsetY = 6, Transparency = 0.60, LightTransparency = 0.78 })
+		GlassSurface.AddShadow(card, { Blur = 22, OffsetY = 8, Transparency = 0.42, LightTransparency = 0.72 })
 
 		local cardScale = InstanceUtil.Create("UIScale", { Scale = 0.95, Parent = card })
 
-		-- Leading 36x36 Squircle App Icon Badge (Radius = 9)
+		-- Leading 36x36 Squircle App Icon Badge anchored top-left (Apple HIG Notifications & Dynamic Island style)
 		local iconBadge = InstanceUtil.Create("Frame", {
 			Name = "AppIconBadge",
-			Position = UDim2.new(0, 12, 0.5, -18),
+			Position = UDim2.new(0, 12, 0, 12),
 			Size = UDim2.new(0, 36, 0, 36),
 			BorderSizePixel = 0,
-			ZIndex = 703,
+			ZIndex = 704,
 			Parent = card,
 		})
 		InstanceUtil.AddCorner(iconBadge, 9)
@@ -1918,28 +2564,51 @@ __MODULES["Components/Notification"] = function(require)
 			BackgroundColor3 = "ControlBg",
 			BackgroundTransparency = "ControlTransparency",
 		})
-		local badgeStroke = InstanceUtil.AddStroke(iconBadge, Color3.new(1, 1, 1), 1, 0.74)
+		local badgeStroke = InstanceUtil.AddStroke(iconBadge, Color3.new(1, 1, 1), 1, 0.68)
 		Themes.Bind(badgeStroke, { Color = "Hairline" })
 
-		local bellIcon, bellParts = Icons.Bell(iconBadge, Themes.Get().TextPrimary, 16, 704)
-		bellIcon.AnchorPoint = Vector2.new(0.5, 0.5)
-		bellIcon.Position = UDim2.new(0.5, 0, 0.5, 0)
+		local activeIconHolder, activeIconParts = nil, nil
+		local function rebuildIcon()
+			if activeIconHolder and activeIconHolder.Parent then
+				activeIconHolder:Destroy()
+			end
+			local ctor = resolveIconConstructor(state.Icon)
+			local theme = Themes.Get()
+			local color = typeof(state.IconColor) == "Color3" and state.IconColor or theme.TextPrimary
+			activeIconHolder, activeIconParts = ctor(iconBadge, color, 17, 705)
+			activeIconHolder.AnchorPoint = Vector2.new(0.5, 0.5)
+			activeIconHolder.Position = UDim2.new(0.5, 0, 0.5, 0)
+		end
+		rebuildIcon()
 
-		local themeConn = Themes.OnChanged(function(theme)
-			Icons.SetColor(bellParts, theme.TextPrimary)
-		end)
+		-- Header: Subtitle (optional App/Tab context) + Title + Trailing Badge/Timestamp + Hover Close
+		local subLbl = InstanceUtil.Create("TextLabel", {
+			Name = "SubtitleLabel",
+			Position = UDim2.new(0, 58, 0, 10),
+			Size = UDim2.new(1, -138, 0, 13),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.GothamMedium,
+			Text = "",
+			TextSize = 10.5,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			Visible = false,
+			ZIndex = 704,
+			Parent = card,
+		})
+		Themes.Bind(subLbl, { TextColor3 = "TextSecondary" })
 
-		-- Title (13px Bold) + "now" timestamp top-right + wrapped Content
 		local titleLbl = InstanceUtil.Create("TextLabel", {
+			Name = "TitleLabel",
 			Position = UDim2.new(0, 58, 0, 11),
-			Size = UDim2.new(1, -106, 0, 17),
+			Size = UDim2.new(1, -138, 0, 17),
 			BackgroundTransparency = 1,
 			Font = Enum.Font.GothamBold,
-			Text = title,
+			Text = state.Title,
 			TextSize = 13,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextTruncate = Enum.TextTruncate.AtEnd,
-			ZIndex = 703,
+			ZIndex = 704,
 			Parent = card,
 		})
 		Themes.Bind(titleLbl, { TextColor3 = "TextPrimary" })
@@ -1948,13 +2617,13 @@ __MODULES["Components/Notification"] = function(require)
 			Name = "Timestamp",
 			AnchorPoint = Vector2.new(1, 0),
 			Position = UDim2.new(1, -14, 0, 12),
-			Size = UDim2.new(0, 36, 0, 14),
+			Size = UDim2.new(0, 68, 0, 14),
 			BackgroundTransparency = 1,
 			Font = Enum.Font.Gotham,
-			Text = "now",
+			Text = state.Timestamp,
 			TextSize = 11,
 			TextXAlignment = Enum.TextXAlignment.Right,
-			ZIndex = 703,
+			ZIndex = 704,
 			Parent = card,
 		})
 		Themes.Bind(timeLbl, { TextColor3 = "TextMuted" })
@@ -1969,39 +2638,109 @@ __MODULES["Components/Notification"] = function(require)
 			Text = "",
 			AutoButtonColor = false,
 			Visible = false,
-			ZIndex = 712,
+			ZIndex = 720,
 			Parent = card,
 		})
+		Pointer.Bind(closeBtn, "PointingHand")
 		InstanceUtil.AddCorner(closeBtn, 9)
 		Themes.Bind(closeBtn, { BackgroundColor3 = "ControlHover" })
 
-		local closeIcon, closeParts = Icons.Close(closeBtn, Themes.Get().TextPrimary, 8, 713)
+		local closeIcon, closeParts = Icons.Close(closeBtn, Themes.Get().TextPrimary, 8, 721)
 		closeIcon.AnchorPoint = Vector2.new(0.5, 0.5)
 		closeIcon.Position = UDim2.new(0.5, 0, 0.5, 0)
 
-		local themeCloseConn = Themes.OnChanged(function(theme)
-			Icons.SetColor(closeParts, theme.TextPrimary)
-		end)
+		local descLbl = InstanceUtil.Create("TextLabel", {
+			Name = "BodyLabel",
+			Position = UDim2.new(0, 58, 0, 30),
+			Size = UDim2.new(1, -72, 0, 18),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.Gotham,
+			Text = state.Content,
+			TextSize = 12,
+			TextWrapped = true,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			Visible = false,
+			ZIndex = 704,
+			Parent = card,
+		})
+		Themes.Bind(descLbl, { TextColor3 = "TextSecondary" })
 
-		if descH > 0 then
-			local descLbl = InstanceUtil.Create("TextLabel", {
-				Position = UDim2.new(0, 58, 0, 30),
-				Size = UDim2.new(1, -72, 0, descH),
-				BackgroundTransparency = 1,
-				Font = Enum.Font.Gotham,
-				Text = desc,
-				TextSize = 12,
-				TextWrapped = true,
-				TextTruncate = Enum.TextTruncate.AtEnd,
-				TextXAlignment = Enum.TextXAlignment.Left,
-				TextYAlignment = Enum.TextYAlignment.Top,
-				ZIndex = 703,
-				Parent = card,
-			})
-			Themes.Bind(descLbl, { TextColor3 = "TextSecondary" })
-		end
+		-- Live Activity Progress Container (track + animated fill + optional left/right captions)
+		local progressHolder = InstanceUtil.Create("Frame", {
+			Name = "ProgressHolder",
+			Position = UDim2.new(0, 12, 0, 0),
+			Size = UDim2.new(1, -24, 0, 22),
+			BackgroundTransparency = 1,
+			Visible = false,
+			ZIndex = 704,
+			Parent = card,
+		})
 
-		-- Optional subtle hover detector / click-to-dismiss
+		local progressTrack = InstanceUtil.Create("Frame", {
+			Name = "ProgressTrack",
+			Position = UDim2.new(0, 0, 0, 0),
+			Size = UDim2.new(1, 0, 0, 5),
+			BorderSizePixel = 0,
+			ZIndex = 705,
+			Parent = progressHolder,
+		})
+		InstanceUtil.AddCorner(progressTrack, 99)
+		Themes.Bind(progressTrack, { BackgroundColor3 = "SliderTrackBg" })
+
+		local progressFill = InstanceUtil.Create("Frame", {
+			Name = "ProgressFill",
+			Size = UDim2.new(0, 0, 1, 0),
+			BorderSizePixel = 0,
+			ZIndex = 706,
+			Parent = progressTrack,
+		})
+		InstanceUtil.AddCorner(progressFill, 99)
+
+		local progLeftLbl = InstanceUtil.Create("TextLabel", {
+			Name = "ProgressLeftLabel",
+			Position = UDim2.new(0, 0, 0, 8),
+			Size = UDim2.new(0.65, 0, 0, 13),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.Gotham,
+			Text = "",
+			TextSize = 10.5,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			ZIndex = 705,
+			Parent = progressHolder,
+		})
+		Themes.Bind(progLeftLbl, { TextColor3 = "TextMuted" })
+
+		local progRightLbl = InstanceUtil.Create("TextLabel", {
+			Name = "ProgressRightLabel",
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, 0, 0, 8),
+			Size = UDim2.new(0.35, 0, 0, 13),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.GothamMedium,
+			Text = "",
+			TextSize = 10.5,
+			TextXAlignment = Enum.TextXAlignment.Right,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			ZIndex = 705,
+			Parent = progressHolder,
+		})
+		Themes.Bind(progRightLbl, { TextColor3 = "TextSecondary" })
+
+		-- Action Buttons Container (Apple HIG: 1-2 buttons side-by-side, 3-4 buttons in 2x2 grid)
+		local actionsHolder = InstanceUtil.Create("Frame", {
+			Name = "ActionsRow",
+			Position = UDim2.new(0, 12, 0, 0),
+			Size = UDim2.new(1, -24, 0, 0),
+			BackgroundTransparency = 1,
+			Visible = false,
+			ZIndex = 716,
+			Parent = card,
+		})
+
+		-- Card-wide background click area sits ABOVE static labels (704) and BELOW CloseButton (720) & ActionButtons (716)
 		local hit = InstanceUtil.Create("TextButton", {
 			Name = "BannerHitArea",
 			Size = UDim2.new(1, 0, 1, 0),
@@ -2012,23 +2751,31 @@ __MODULES["Components/Notification"] = function(require)
 			Parent = card,
 		})
 
-		Spring.Tween(card, { Position = UDim2.new(0, 0, 0, 0) }, MOTION.SlideIn)
-		Spring.Tween(cardScale, { Scale = 1 }, MOTION.Pop)
-
-		local handle = {}
-		local dismissed = false
+		local handle = {
+			_dismissed = false,
+		}
 		local hovered = false
-		local remaining = duration
+		local remaining = state.Duration
+
+		local function refreshTrailingText()
+			if state.Timer then
+				timeLbl.Text = formatElapsed(os.clock() - state.StartClock)
+			else
+				timeLbl.Text = state.Timestamp
+			end
+			timeLbl.Visible = not hovered
+			titleLbl.Size = UDim2.new(1, -106, 0, 17)
+			subLbl.Size = UDim2.new(1, -106, 0, 13)
+		end
 
 		local function dismiss()
-			if dismissed then
+			if handle._dismissed then
 				return
 			end
-			dismissed = true
-			pcall(function()
-				themeConn:Disconnect()
-				themeCloseConn:Disconnect()
-			end)
+			handle._dismissed = true
+			if state.Id and byId[state.Id] == handle then
+				byId[state.Id] = nil
+			end
 			local idx = table.find(active, handle)
 			if idx then
 				table.remove(active, idx)
@@ -2053,33 +2800,399 @@ __MODULES["Components/Notification"] = function(require)
 		end
 		handle.Dismiss = dismiss
 
+		local actionBtnStyleUpdaters = {}
+		local syncHover = nil
+
+		local function applyTheme(theme)
+			theme = theme or Themes.Get()
+			local iconColor = typeof(state.IconColor) == "Color3" and state.IconColor or theme.TextPrimary
+			Icons.SetColor(activeIconParts, iconColor)
+			Icons.SetColor(closeParts, theme.TextPrimary)
+			progressFill.BackgroundColor3 = resolveToneColor(state.ProgressColor or "Blue", theme)
+			for _, fn in ipairs(actionBtnStyleUpdaters) do
+				fn(theme)
+			end
+		end
+
+		local function buildButtons(animateHeight)
+			for _, child in ipairs(actionsHolder:GetChildren()) do
+				child:Destroy()
+			end
+			table.clear(actionBtnStyleUpdaters)
+
+			local btns = state.Buttons or {}
+			local count = math.min(#btns, 2) -- Always max 2 side-by-side buttons per notification
+			if count == 0 then
+				actionsHolder.Visible = false
+				actionsHolder.Size = UDim2.new(1, -24, 0, 0)
+				return 0
+			end
+
+			local btnH = 28
+			local gap = 6
+			local rows = 1
+			local totalH = btnH
+			actionsHolder.Visible = true
+			actionsHolder.Size = UDim2.new(1, -24, 0, totalH)
+
+			for i = 1, count do
+				local bCfg = btns[i]
+				if type(bCfg) == "string" then
+					bCfg = { Title = bCfg }
+				end
+				local labelText = tostring(bCfg.Title or bCfg.Text or "Action")
+				local bStyle = tostring(bCfg.Style or "Default")
+
+				local colsInRow
+				local colIdx
+				local rowIdx
+				if count <= 2 then
+					colsInRow = count
+					colIdx = i - 1
+					rowIdx = 0
+				else
+					rowIdx = (i <= 2) and 0 or 1
+					colsInRow = (rowIdx == 0) and 2 or (count - 2)
+					colIdx = (rowIdx == 0) and (i - 1) or (i - 3)
+				end
+
+				local widthScale = 1 / colsInRow
+				local gapPx = gap * (colsInRow - 1) / colsInRow
+				local leftGapOffset = colIdx * (gap / colsInRow)
+
+				local btn = InstanceUtil.Create("TextButton", {
+					Name = "NotifAction_" .. i,
+					Position = UDim2.new(colIdx * widthScale, leftGapOffset, 0, rowIdx * (btnH + gap)),
+					Size = UDim2.new(widthScale, -gapPx, 0, btnH),
+					AutoButtonColor = false,
+					BorderSizePixel = 0,
+					Font = (bStyle == "Primary" or bStyle == "Accent" or bStyle == "Destructive") and Enum.Font.GothamSemibold or Enum.Font.GothamMedium,
+					Text = labelText,
+					TextSize = 12,
+					TextTruncate = Enum.TextTruncate.AtEnd,
+					ZIndex = 718,
+					Parent = actionsHolder,
+				})
+				Pointer.Bind(btn, "PointingHand")
+				InstanceUtil.AddCorner(btn, 8)
+				local btnStroke = InstanceUtil.AddStroke(btn, Color3.new(1, 1, 1), 1, 0.72)
+
+				local function styleBtn(theme, isOver)
+					theme = theme or Themes.Get()
+					if bStyle == "Primary" or bStyle == "Accent" then
+						local accent = theme.ToggleOnBg or TONE_COLORS.Blue
+						btn.BackgroundColor3 = isOver and accent:Lerp(Color3.new(1, 1, 1), 0.14) or accent
+						btn.BackgroundTransparency = 0
+						btn.TextColor3 = Color3.new(1, 1, 1)
+						btnStroke.Transparency = 1
+					elseif bStyle == "Destructive" then
+						btn.BackgroundColor3 = isOver and theme.ControlHover or theme.ControlBg
+						btn.BackgroundTransparency = isOver and 0.04 or 0.16
+						btn.TextColor3 = TONE_COLORS.Destructive
+						btnStroke.Color = theme.Hairline
+						btnStroke.Transparency = 0.65
+					else
+						btn.BackgroundColor3 = isOver and theme.ControlHover or theme.ControlBg
+						btn.BackgroundTransparency = isOver and 0.04 or 0.14
+						btn.TextColor3 = theme.TextPrimary
+						btnStroke.Color = theme.Hairline
+						btnStroke.Transparency = 0.65
+					end
+				end
+
+				styleBtn(Themes.Get(), false)
+				table.insert(actionBtnStyleUpdaters, function(theme)
+					styleBtn(theme, false)
+				end)
+
+				btn.MouseEnter:Connect(function()
+					hovered = true
+					styleBtn(Themes.Get(), true)
+				end)
+				btn.MouseLeave:Connect(function()
+					styleBtn(Themes.Get(), false)
+					if syncHover then syncHover() end
+				end)
+
+				btn.MouseButton1Click:Connect(function()
+					local win = resolveWindow(state.Window)
+					if bCfg.Enable then
+						local targetFlag = type(bCfg.Enable) == "table" and bCfg.Enable.Flag or bCfg.Enable
+						local targetVal = type(bCfg.Enable) == "table" and bCfg.Enable.Value
+						if targetVal == nil then targetVal = true end
+						local opts = win and win.Library and win.Library.Options
+						local ctrl = opts and opts[targetFlag]
+						if ctrl then
+							if type(ctrl.SetEnabled) == "function" then
+								ctrl:SetEnabled(targetVal)
+							elseif type(ctrl.SetValue) == "function" then
+								ctrl:SetValue(targetVal)
+							end
+						end
+					end
+					if bCfg.Navigate or bCfg.Target or bCfg.Tab then
+						if win and type(win.NavigateTo) == "function" then
+							win:NavigateTo(bCfg.Navigate or bCfg.Target or bCfg.Tab)
+						end
+					end
+					if type(bCfg.Callback) == "function" then
+						task.spawn(bCfg.Callback, handle, btn)
+					end
+					if bCfg.Dismiss ~= false and not bCfg.KeepOpen then
+						dismiss()
+					end
+				end)
+			end
+
+			return totalH
+		end
+
+		local function layoutCard(animate)
+			local hasSub = state.Subtitle ~= nil and state.Subtitle ~= ""
+			subLbl.Visible = hasSub
+			subLbl.Text = state.Subtitle or ""
+			if hasSub then
+				subLbl.Position = UDim2.new(0, 58, 0, 10)
+				titleLbl.Position = UDim2.new(0, 58, 0, 23)
+			else
+				titleLbl.Position = UDim2.new(0, 58, 0, 12)
+			end
+			titleLbl.Text = state.Title
+
+			local headerBottomY = hasSub and 42 or 31
+			local cursorY = math.max(headerBottomY, 34)
+
+			if state.Content ~= "" then
+				local bodyH = math.clamp(measureText(state.Content, 12, Enum.Font.Gotham, WIDTH - 72, 130), 16, 110)
+				descLbl.Position = UDim2.new(0, 58, 0, cursorY)
+				descLbl.Size = UDim2.new(1, -72, 0, bodyH)
+				descLbl.Text = state.Content
+				descLbl.Visible = true
+				cursorY += bodyH + 8
+			else
+				descLbl.Visible = false
+			end
+
+			-- Ensure content starts below the 36x36 leading icon (12 + 36 = 48 + 8 = 56) before full-width blocks
+			cursorY = math.max(cursorY, 56)
+
+			if state.Progress ~= nil then
+				local hasCaps = (state.ProgressLeft and state.ProgressLeft ~= "") or (state.ProgressRight and state.ProgressRight ~= "")
+				local progH = hasCaps and 22 or 8
+				progressHolder.Position = UDim2.new(0, 12, 0, cursorY)
+				progressHolder.Size = UDim2.new(1, -24, 0, progH)
+				progressHolder.Visible = true
+				progLeftLbl.Text = state.ProgressLeft or ""
+				progRightLbl.Text = state.ProgressRight or string.format("%d%%", math.round(state.Progress * 100))
+				progLeftLbl.Visible = hasCaps
+				progRightLbl.Visible = hasCaps
+				Spring.Tween(progressFill, { Size = UDim2.new(math.clamp(state.Progress, 0, 1), 0, 1, 0) }, "Snappy")
+				cursorY += progH + 8
+			else
+				progressHolder.Visible = false
+			end
+
+			local btnTotalH = buildButtons(animate)
+			if btnTotalH > 0 then
+				actionsHolder.Position = UDim2.new(0, 12, 0, cursorY)
+				cursorY += btnTotalH + 10
+			else
+				cursorY += 2
+			end
+
+			local targetH = math.clamp(cursorY + 2, 62, 340) -- Apple Snippets HIG max concise height <= 340pt
+			refreshTrailingText()
+			applyTheme(Themes.Get())
+
+			if animate and wrapper.Parent then
+				Spring.Tween(wrapper, { Size = UDim2.new(1, 0, 0, targetH) }, MOTION.Resize)
+				Spring.Tween(card, { Size = UDim2.new(1, 0, 0, targetH) }, MOTION.Resize)
+			else
+				wrapper.Size = UDim2.new(1, 0, 0, targetH)
+				card.Size = UDim2.new(1, 0, 0, targetH)
+			end
+		end
+
+		layoutCard(false)
+
+		local themeConn = Themes.OnChanged(function(theme)
+			applyTheme(theme)
+		end)
+
+		local oldDismiss = handle.Dismiss
+		handle.Dismiss = function()
+			pcall(function()
+				themeConn:Disconnect()
+			end)
+			oldDismiss()
+		end
+
+		function handle:Update(patch)
+			if handle._dismissed or type(patch) ~= "table" then
+				return handle
+			end
+			if patch.Title ~= nil then state.Title = tostring(patch.Title) end
+			if patch.Subtitle ~= nil then state.Subtitle = patch.Subtitle ~= "" and tostring(patch.Subtitle) or nil end
+			if patch.Content ~= nil or patch.Description ~= nil then
+				state.Content = tostring(patch.Content or patch.Description or "")
+			end
+			if patch.Icon ~= nil then
+				state.Icon = patch.Icon
+				state.IconColor = patch.IconColor
+				rebuildIcon()
+			elseif patch.IconColor ~= nil then
+				state.IconColor = patch.IconColor
+			end
+			if patch.Trailing ~= nil then state.Trailing = patch.Trailing ~= "" and tostring(patch.Trailing) or nil end
+			if patch.Timestamp ~= nil then state.Timestamp = tostring(patch.Timestamp) end
+			if patch.StatusText ~= nil then state.StatusText = patch.StatusText ~= "" and tostring(patch.StatusText) or nil end
+			if patch.StatusTone ~= nil then state.StatusTone = patch.StatusTone end
+			if patch.Progress ~= nil then
+				state.Progress = patch.Progress ~= false and math.clamp(tonumber(patch.Progress) or 0, 0, 1) or nil
+			end
+			if patch.ProgressColor ~= nil then state.ProgressColor = patch.ProgressColor end
+			if patch.ProgressLeft ~= nil then state.ProgressLeft = patch.ProgressLeft ~= "" and tostring(patch.ProgressLeft) or nil end
+			if patch.ProgressRight ~= nil then state.ProgressRight = patch.ProgressRight ~= "" and tostring(patch.ProgressRight) or nil end
+			if patch.Timer ~= nil then state.Timer = patch.Timer == true end
+			if patch.Buttons ~= nil then state.Buttons = type(patch.Buttons) == "table" and patch.Buttons or {} end
+			if patch.Duration ~= nil then
+				state.Duration = patch.Duration == false and 0 or math.max(0, tonumber(patch.Duration) or 0)
+				remaining = state.Duration
+			end
+			if patch.Navigate ~= nil or patch.Target ~= nil then
+				state.Navigate = patch.Navigate or patch.Target
+			end
+			layoutCard(true)
+			return handle
+		end
+
+		function handle:SetProgress(value, trailingOrRight)
+			local patch = { Progress = value }
+			if trailingOrRight ~= nil then
+				if state.ProgressLeft then
+					patch.ProgressRight = tostring(trailingOrRight)
+				else
+					patch.Trailing = tostring(trailingOrRight)
+				end
+			end
+			return handle:Update(patch)
+		end
+
+		function handle:SetStatus(text, tone)
+			return handle:Update({ StatusText = text, StatusTone = tone or "Blue" })
+		end
+
+		function handle:End(finalCfg)
+			if handle._dismissed then return end
+			local patch = type(finalCfg) == "table" and table.clone(finalCfg) or {}
+			patch.Timer = false
+			if patch.Icon == nil then patch.Icon = "Check" end
+			if patch.Trailing == nil then patch.Trailing = "Done" end
+			if patch.StatusTone == nil then patch.StatusTone = "Success" end
+			if patch.Duration == nil then patch.Duration = 2.4 end
+			handle:Update(patch)
+			return handle
+		end
+
+		Spring.Tween(card, { Position = UDim2.new(0, 0, 0, 0) }, MOTION.SlideIn)
+		Spring.Tween(cardScale, { Scale = 1 }, MOTION.Pop)
+
+		syncHover = function()
+			if handle._dismissed then return end
+			local mp = UserInputService:GetMouseLocation()
+			local win = resolveWindow(state.Window)
+			local winGui = win and win.ScreenGui
+			if winGui then
+				local inset = winGui.IgnoreGuiInset and Vector2.zero or GuiService:GetGuiInset()
+				mp = mp + winGui.AbsolutePosition - inset
+			end
+			local ap, as = card.AbsolutePosition, card.AbsoluteSize
+			local inside = (mp.X >= ap.X and mp.X <= ap.X + as.X and mp.Y >= ap.Y and mp.Y <= ap.Y + as.Y)
+			hovered = inside
+			closeBtn.Visible = inside
+			refreshTrailingText()
+		end
+
+		card.MouseEnter:Connect(function()
+			hovered = true
+			closeBtn.Visible = true
+			refreshTrailingText()
+		end)
+		card.MouseLeave:Connect(syncHover)
 		hit.MouseEnter:Connect(function()
 			hovered = true
-			timeLbl.Visible = false
+			closeBtn.Visible = true
+			refreshTrailingText()
+		end)
+		hit.MouseLeave:Connect(syncHover)
+		closeBtn.MouseEnter:Connect(function()
+			hovered = true
 			closeBtn.Visible = true
 		end)
-		hit.MouseLeave:Connect(function()
-			hovered = false
-			closeBtn.Visible = false
-			timeLbl.Visible = true
+		closeBtn.MouseButton1Click:Connect(function()
+			handle.Dismiss()
 		end)
-		closeBtn.MouseButton1Click:Connect(dismiss)
-		hit.MouseButton1Click:Connect(dismiss)
 
+		hit.MouseButton1Click:Connect(function()
+			if type(state.OnClick) == "function" then
+				task.spawn(state.OnClick, handle)
+			end
+			if state.Navigate then
+				local win = resolveWindow(state.Window)
+				if win and type(win.NavigateTo) == "function" then
+					win:NavigateTo(state.Navigate)
+				end
+				if state.DismissOnClick ~= false and not state.Live then
+					handle.Dismiss()
+				end
+			elseif state.DismissOnClick ~= false and not state.Live and #state.Buttons == 0 then
+				handle.Dismiss()
+			end
+		end)
+
+		if notifId then
+			byId[notifId] = handle
+		end
 		table.insert(active, handle)
 		while #active > Notification.MaxVisible do
-			active[1].Dismiss()
+			local oldest = active[1]
+			if oldest == handle then
+				break
+			end
+			-- Prefer evicting non-Live notifications first so persistent Live Activities stay visible
+			local evictTarget = oldest
+			if oldest.Live then
+				for _, item in ipairs(active) do
+					if item ~= handle and not item.Live then
+						evictTarget = item
+						break
+					end
+				end
+			end
+			evictTarget.Dismiss()
+			if evictTarget == oldest and #active > Notification.MaxVisible then
+				break
+			end
 		end
+		handle.Live = state.Live
 
 		task.spawn(function()
 			local last = os.clock()
-			while not dismissed and wrapper.Parent do
+			local lastSec = -1
+			while not handle._dismissed and wrapper.Parent do
 				task.wait(0.1)
 				local now = os.clock()
-				if not hovered then
+				if state.Timer then
+					local sec = math.floor(now - state.StartClock)
+					if sec ~= lastSec then
+						lastSec = sec
+						refreshTrailingText()
+					end
+				end
+				if not hovered and state.Duration > 0 then
 					remaining -= (now - last)
 					if remaining <= 0 then
-						dismiss()
+						handle.Dismiss()
 						break
 					end
 				end
@@ -2090,7 +3203,588 @@ __MODULES["Components/Notification"] = function(require)
 		return handle
 	end
 
+	function Notification.LiveActivity(cfg)
+		cfg = type(cfg) == "table" and table.clone(cfg) or {}
+		cfg.Style = "LiveActivity"
+		cfg.Live = true
+		if cfg.Duration == nil then
+			cfg.Duration = 0
+		end
+		if cfg.Timer == nil then
+			cfg.Timer = true
+		end
+		return Notification.Notify(cfg)
+	end
+
+	function Notification.Snippet(cfg)
+		cfg = type(cfg) == "table" and table.clone(cfg) or {}
+		cfg.Style = "Snippet"
+		return Notification.Notify(cfg)
+	end
+
 	return Notification
+end
+
+__MODULES["Components/Dialog"] = function(require)
+	-- Components/Dialog.lua: 1:1 macOS Sonoma / Sequoia Modal Confirmation Sheet inside Window.MainFrame
+
+	local TextService = game:GetService("TextService")
+	local UserInputService = game:GetService("UserInputService")
+
+	local InstanceUtil = require("Utils/Instance")
+	local Pointer = require("Utils/Pointer")
+	local Themes = require("Themes/Themes")
+	local GlassSurface = require("Glass/GlassSurface")
+	local Spring = require("Motion/Spring")
+
+	local Dialog = {}
+	Dialog.__index = Dialog
+
+	local COLORS = {
+		DestructiveDark = Color3.fromRGB(255, 69, 58),
+		DestructiveLight = Color3.fromRGB(255, 59, 48),
+		DestructiveHoverDark = Color3.fromRGB(255, 92, 82),
+		DestructiveHoverLight = Color3.fromRGB(232, 46, 36),
+		Warning = Color3.fromRGB(255, 159, 10),
+		Success = Color3.fromRGB(48, 209, 88),
+		AccentBlue = Color3.fromRGB(10, 132, 255),
+		AccentBlueHover = Color3.fromRGB(40, 152, 255),
+	}
+
+	local function buildBadgeGlyph(badge, kind, baseColor)
+		local z = 232
+		if kind == "Success" then
+			local shortArm = InstanceUtil.Create("Frame", {
+				Name = "CheckShort",
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.new(0.5, -5, 0.5, 2),
+				Size = UDim2.new(0, 8, 0, 2.4),
+				BackgroundColor3 = baseColor,
+				BorderSizePixel = 0,
+				Rotation = 45,
+				ZIndex = z,
+				Parent = badge,
+			})
+			InstanceUtil.AddCorner(shortArm, 2)
+
+			local longArm = InstanceUtil.Create("Frame", {
+				Name = "CheckLong",
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.new(0.5, 2, 0.5, -1),
+				Size = UDim2.new(0, 14, 0, 2.4),
+				BackgroundColor3 = baseColor,
+				BorderSizePixel = 0,
+				Rotation = -45,
+				ZIndex = z,
+				Parent = badge,
+			})
+			InstanceUtil.AddCorner(longArm, 2)
+			return { shortArm, longArm }
+		elseif kind == "Destructive" or kind == "Warning" then
+			local stem = InstanceUtil.Create("Frame", {
+				Name = "ExclaimStem",
+				AnchorPoint = Vector2.new(0.5, 0),
+				Position = UDim2.new(0.5, 0, 0, 11),
+				Size = UDim2.new(0, 2.6, 0, 13),
+				BackgroundColor3 = baseColor,
+				BorderSizePixel = 0,
+				ZIndex = z,
+				Parent = badge,
+			})
+			InstanceUtil.AddCorner(stem, 2)
+
+			local dot = InstanceUtil.Create("Frame", {
+				Name = "ExclaimDot",
+				AnchorPoint = Vector2.new(0.5, 0),
+				Position = UDim2.new(0.5, 0, 0, 28),
+				Size = UDim2.new(0, 3, 0, 3),
+				BackgroundColor3 = baseColor,
+				BorderSizePixel = 0,
+				ZIndex = z,
+				Parent = badge,
+			})
+			InstanceUtil.AddCorner(dot, 99)
+			return { stem, dot }
+		else
+			local dot = InstanceUtil.Create("Frame", {
+				Name = "InfoDot",
+				AnchorPoint = Vector2.new(0.5, 0),
+				Position = UDim2.new(0.5, 0, 0, 11),
+				Size = UDim2.new(0, 3, 0, 3),
+				BackgroundColor3 = baseColor,
+				BorderSizePixel = 0,
+				ZIndex = z,
+				Parent = badge,
+			})
+			InstanceUtil.AddCorner(dot, 99)
+
+			local stem = InstanceUtil.Create("Frame", {
+				Name = "InfoStem",
+				AnchorPoint = Vector2.new(0.5, 0),
+				Position = UDim2.new(0.5, 0, 0, 18),
+				Size = UDim2.new(0, 2.6, 0, 13),
+				BackgroundColor3 = baseColor,
+				BorderSizePixel = 0,
+				ZIndex = z,
+				Parent = badge,
+			})
+			InstanceUtil.AddCorner(stem, 2)
+			return { dot, stem }
+		end
+	end
+
+	local function normalizeButtons(cfg)
+		if type(cfg.Buttons) == "table" and #cfg.Buttons > 0 then
+			return cfg.Buttons
+		end
+
+		local list = {}
+		if cfg.CancelText ~= false then
+			table.insert(list, {
+				Title = tostring(cfg.CancelText or "Cancel"),
+				Style = "Secondary",
+				IsCancel = true,
+				Callback = cfg.OnCancel,
+			})
+		end
+
+		local primaryStyle = cfg.Style
+		if not primaryStyle then
+			primaryStyle = (cfg.Destructive == true) and "Destructive" or "Primary"
+		end
+
+		table.insert(list, {
+			Title = tostring(cfg.ConfirmText or cfg.PrimaryText or (primaryStyle == "Destructive" and "Delete" or "Confirm")),
+			Style = primaryStyle,
+			IsConfirm = true,
+			Callback = cfg.OnConfirm or cfg.Callback,
+		})
+		return list
+	end
+
+	function Dialog.Show(window, cfg)
+		if not (window and window.MainFrame and window.MainFrame.Parent) then
+			return nil
+		end
+		cfg = cfg or {}
+
+		if window.CloseDialog then
+			window:CloseDialog(true)
+		end
+		if window.CloseActivePopover then
+			window:CloseActivePopover()
+		end
+
+		local title = tostring(cfg.Title or "Confirm Action")
+		local content = tostring(cfg.Content or cfg.Description or cfg.Message or "")
+		local dismissOnBackdrop = cfg.DismissOnBackdrop == true
+		local dismissOnEscape = cfg.DismissOnEscape ~= false
+
+		local buttonsCfg = normalizeButtons(cfg)
+		local hasDestructive = cfg.Destructive == true or cfg.Style == "Destructive"
+		if not hasDestructive then
+			for _, b in ipairs(buttonsCfg) do
+				if b.Style == "Destructive" then
+					hasDestructive = true
+					break
+				end
+			end
+		end
+
+		local iconKind = cfg.Icon
+		if iconKind == nil then
+			iconKind = hasDestructive and "Destructive" or "Info"
+		end
+
+		local mainSize = window.MainFrame.AbsoluteSize
+		local winW = math.max(mainSize.X, 520)
+		local cardW = math.clamp(tonumber(cfg.Width) or 316, 260, winW - 48)
+		local textAreaW = cardW - 44
+
+		local titleBounds = TextService:GetTextSize(title, 15, Enum.Font.GothamBold, Vector2.new(textAreaW, 80))
+		local titleH = math.clamp(math.ceil(titleBounds.Y), 20, 44)
+
+		local bodyH = 0
+		if content ~= "" then
+			local bodyBounds = TextService:GetTextSize(content, 12, Enum.Font.Gotham, Vector2.new(textAreaW, 180))
+			bodyH = math.clamp(math.ceil(bodyBounds.Y), 16, 128)
+		end
+
+		local stackedButtons = #buttonsCfg > 2 or cfg.StackButtons == true
+		local btnH = 28
+		local btnGap = 8
+		local buttonsAreaH = stackedButtons and (#buttonsCfg * btnH + (#buttonsCfg - 1) * btnGap) or btnH
+
+		-- Top padding (22) + Badge (42) + gap (12) + Title + (gap 6 + Body) + gap (18) + Buttons + bottom padding (20)
+		local cardH = 22 + 42 + 12 + titleH + (bodyH > 0 and (6 + bodyH) or 0) + 18 + buttonsAreaH + 20
+
+		-- Full-window Modal Scrim (clips to rounded CanvasGroup, blocks clicks underneath)
+		local modalLayer = InstanceUtil.Create("TextButton", {
+			Name = "ModalDialogLayer",
+			Size = UDim2.new(1, 0, 1, 0),
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			Text = "",
+			AutoButtonColor = false,
+			Active = true,
+			ZIndex = 220,
+			Parent = window.MainFrame,
+		})
+
+		local scrim = InstanceUtil.Create("Frame", {
+			Name = "BackdropScrim",
+			Size = UDim2.new(1, 0, 1, 0),
+			BackgroundColor3 = Themes.Get().IsLight and Color3.fromRGB(225, 228, 236) or Color3.fromRGB(6, 6, 8),
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			ZIndex = 221,
+			Parent = modalLayer,
+		})
+		InstanceUtil.Create("UIGradient", {
+			Rotation = 120,
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+				ColorSequenceKeypoint.new(0.5, Color3.fromRGB(220, 224, 232)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(190, 195, 206)),
+			}),
+			Parent = scrim,
+		})
+
+		local card = InstanceUtil.Create("Frame", {
+			Name = "DialogSheet",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0.5, 0, 0.5, -14),
+			Size = UDim2.new(0, cardW, 0, cardH),
+			BorderSizePixel = 0,
+			ZIndex = 225,
+			Parent = modalLayer,
+		})
+		GlassSurface.Apply(card, {
+			Role = "Popover",
+			Radius = 14,
+			SurfaceSheen = true,
+		})
+		GlassSurface.AddShadow(card, {
+			Blur = 32,
+			OffsetY = 10,
+			Transparency = 0.42,
+			LightTransparency = 0.66,
+		})
+
+		local cardScale = InstanceUtil.Create("UIScale", {
+			Scale = 0.93,
+			Parent = card,
+		})
+
+		-- Absorb clicks on card so backdrop tap handler doesn't trigger
+		local cardBlocker = InstanceUtil.Create("TextButton", {
+			Name = "CardBlocker",
+			Size = UDim2.new(1, 0, 1, 0),
+			BackgroundTransparency = 1,
+			Text = "",
+			AutoButtonColor = false,
+			ZIndex = 225,
+			Parent = card,
+		})
+		cardBlocker.Active = true
+
+		-- Top 42x42 macOS Icon Badge
+		local badge = InstanceUtil.Create("Frame", {
+			Name = "AlertIconBadge",
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0, 22),
+			Size = UDim2.new(0, 42, 0, 42),
+			BorderSizePixel = 0,
+			ZIndex = 230,
+			Parent = card,
+		})
+		InstanceUtil.AddCorner(badge, 11)
+		local badgeStroke = InstanceUtil.AddStroke(badge, Color3.new(1, 1, 1), 1, 0.72)
+
+		local function resolveAccent(theme)
+			if iconKind == "Destructive" then
+				return theme.IsLight and COLORS.DestructiveLight or COLORS.DestructiveDark
+			elseif iconKind == "Warning" then
+				return COLORS.Warning
+			elseif iconKind == "Success" then
+				return COLORS.Success
+			else
+				return COLORS.AccentBlue
+			end
+		end
+
+		local glyphParts = buildBadgeGlyph(badge, iconKind, resolveAccent(Themes.Get()))
+
+		local yCursor = 22 + 42 + 12
+		local titleLbl = InstanceUtil.Create("TextLabel", {
+			Name = "DialogTitle",
+			Position = UDim2.new(0, 22, 0, yCursor),
+			Size = UDim2.new(1, -44, 0, titleH),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.GothamBold,
+			Text = title,
+			TextSize = 15,
+			TextWrapped = true,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			ZIndex = 230,
+			Parent = card,
+		})
+		Themes.Bind(titleLbl, { TextColor3 = "TextPrimary" })
+		yCursor += titleH
+
+		if bodyH > 0 then
+			yCursor += 6
+			local bodyLbl = InstanceUtil.Create("TextLabel", {
+				Name = "DialogContent",
+				Position = UDim2.new(0, 22, 0, yCursor),
+				Size = UDim2.new(1, -44, 0, bodyH),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.Gotham,
+				Text = content,
+				TextSize = 12,
+				TextWrapped = true,
+				TextXAlignment = Enum.TextXAlignment.Center,
+				TextYAlignment = Enum.TextYAlignment.Top,
+				ZIndex = 230,
+				Parent = card,
+			})
+			Themes.Bind(bodyLbl, { TextColor3 = "TextSecondary" })
+			yCursor += bodyH
+		end
+
+		yCursor += 18
+		local btnBar = InstanceUtil.Create("Frame", {
+			Name = "ButtonsBar",
+			Position = UDim2.new(0, 22, 0, yCursor),
+			Size = UDim2.new(1, -44, 0, buttonsAreaH),
+			BackgroundTransparency = 1,
+			ZIndex = 230,
+			Parent = card,
+		})
+
+		local closed = false
+		local escConn = nil
+		local themeConn = nil
+
+		local function refreshColors()
+			local theme = Themes.Get()
+			scrim.BackgroundColor3 = theme.IsLight and Color3.fromRGB(220, 224, 232) or Color3.fromRGB(6, 6, 8)
+			local accent = resolveAccent(theme)
+			badge.BackgroundColor3 = accent
+			badge.BackgroundTransparency = theme.IsLight and 0.86 or 0.82
+			badgeStroke.Color = accent
+			badgeStroke.Transparency = 0.62
+			for _, p in ipairs(glyphParts) do
+				p.BackgroundColor3 = accent
+			end
+		end
+
+		local self = setmetatable({
+			Instance = modalLayer,
+			Card = card,
+			Closed = false,
+		}, Dialog)
+
+		function self:Close(immediate)
+			if closed then
+				return
+			end
+			closed = true
+			self.Closed = true
+			if window._activeDialog == self then
+				window._activeDialog = nil
+			end
+			if escConn then
+				escConn:Disconnect()
+				escConn = nil
+			end
+			if themeConn then
+				themeConn:Disconnect()
+				themeConn = nil
+			end
+
+			if immediate or not modalLayer.Parent then
+				if modalLayer.Parent then
+					modalLayer:Destroy()
+				end
+				return
+			end
+
+			Spring.Tween(scrim, { BackgroundTransparency = 1 }, "Fast")
+			Spring.Tween(cardScale, { Scale = 0.94 }, "Fast")
+			local out = Spring.Tween(card, { Position = UDim2.new(0.5, 0, 0.5, 10) }, "Fast")
+			if out then
+				out.Completed:Once(function()
+					if modalLayer.Parent then
+						modalLayer:Destroy()
+					end
+				end)
+			else
+				modalLayer:Destroy()
+			end
+		end
+
+		local function findCancelCallback()
+			for _, b in ipairs(buttonsCfg) do
+				if b.IsCancel or b.Style == "Secondary" then
+					return b.Callback
+				end
+			end
+			return cfg.OnCancel
+		end
+
+		local barInnerW = cardW - 44
+		local sideBtnW = (barInnerW - (btnGap * (#buttonsCfg - 1))) / math.max(#buttonsCfg, 1)
+
+		for i, bCfg in ipairs(buttonsCfg) do
+			local bStyle = bCfg.Style or "Secondary"
+			local btn = InstanceUtil.Create("TextButton", {
+				Name = "DialogBtn_" .. tostring(i),
+				Position = stackedButtons
+					and UDim2.new(0, 0, 0, (i - 1) * (btnH + btnGap))
+					or UDim2.new(0, (i - 1) * (sideBtnW + btnGap), 0, 0),
+				Size = stackedButtons
+					and UDim2.new(1, 0, 0, btnH)
+					or UDim2.new(0, sideBtnW, 0, btnH),
+				BorderSizePixel = 0,
+				AutoButtonColor = false,
+				Font = Enum.Font.GothamSemibold,
+				Text = tostring(bCfg.Title or "OK"),
+				TextSize = 12.5,
+				TextTruncate = Enum.TextTruncate.AtEnd,
+				ZIndex = 232,
+				Parent = btnBar,
+			})
+			Pointer.Bind(btn, "PointingHand")
+			InstanceUtil.AddCorner(btn, 7)
+
+			if bStyle == "Destructive" then
+				Themes.Bind(btn, {
+					BackgroundColor3 = function(t)
+						return t.IsLight and COLORS.DestructiveLight or COLORS.DestructiveDark
+					end,
+					TextColor3 = function()
+						return Color3.new(1, 1, 1)
+					end,
+				})
+				btn.BackgroundTransparency = 0
+			elseif bStyle == "Accent" or bStyle == "Primary" then
+				Themes.Bind(btn, { BackgroundColor3 = "ToggleOnBg" })
+				btn.TextColor3 = Color3.new(1, 1, 1)
+				btn.BackgroundTransparency = 0
+			else
+				Themes.Bind(btn, {
+					BackgroundColor3 = "ControlBg",
+					BackgroundTransparency = "ControlTransparency",
+					TextColor3 = "TextPrimary",
+				})
+				local st = InstanceUtil.AddStroke(btn, Color3.new(1, 1, 1), 1, 0.72)
+				Themes.Bind(st, { Color = "Hairline" })
+			end
+
+			btn.MouseEnter:Connect(function()
+				local theme = Themes.Get()
+				if bStyle == "Destructive" then
+					Spring.Tween(btn, {
+						BackgroundColor3 = theme.IsLight and COLORS.DestructiveHoverLight or COLORS.DestructiveHoverDark,
+					}, "Fast")
+				elseif bStyle == "Accent" or bStyle == "Primary" then
+					Spring.Tween(btn, { BackgroundColor3 = theme.ToggleOnBg:Lerp(Color3.new(1, 1, 1), 0.14) }, "Fast")
+				elseif bStyle == "Secondary" then
+					Spring.Tween(btn, { BackgroundColor3 = theme.ControlHover }, "Fast")
+				else
+					Spring.Tween(btn, { BackgroundTransparency = 0.14 }, "Fast")
+				end
+			end)
+
+			btn.MouseLeave:Connect(function()
+				local theme = Themes.Get()
+				if bStyle == "Destructive" then
+					Spring.Tween(btn, {
+						BackgroundColor3 = theme.IsLight and COLORS.DestructiveLight or COLORS.DestructiveDark,
+					}, "Fast")
+				elseif bStyle == "Accent" or bStyle == "Primary" then
+					Spring.Tween(btn, { BackgroundColor3 = theme.ToggleOnBg }, "Fast")
+				elseif bStyle == "Secondary" then
+					Spring.Tween(btn, { BackgroundColor3 = theme.ControlBg }, "Fast")
+				else
+					Spring.Tween(btn, { BackgroundTransparency = 0 }, "Fast")
+				end
+			end)
+
+			btn.MouseButton1Click:Connect(function()
+				if closed then
+					return
+				end
+				self:Close(false)
+				if type(bCfg.Callback) == "function" then
+					task.spawn(bCfg.Callback)
+				end
+			end)
+		end
+
+		-- Backdrop tap: dismiss if allowed, or play subtle macOS attention pulse
+		modalLayer.MouseButton1Click:Connect(function()
+			if closed then
+				return
+			end
+			if dismissOnBackdrop then
+				self:Close(false)
+				local onCancel = findCancelCallback()
+				if type(onCancel) == "function" then
+					task.spawn(onCancel)
+				end
+			else
+				Spring.Tween(cardScale, { Scale = 1.02 }, "Fast")
+				task.delay(0.09, function()
+					if not closed and cardScale.Parent then
+						Spring.Tween(cardScale, { Scale = 1 }, "Snappy")
+					end
+				end)
+			end
+		end)
+
+		escConn = UserInputService.InputBegan:Connect(function(input, gpe)
+			if not gpe and dismissOnEscape and input.KeyCode == Enum.KeyCode.Escape and not closed then
+				self:Close(false)
+				local onCancel = findCancelCallback()
+				if type(onCancel) == "function" then
+					task.spawn(onCancel)
+				end
+			end
+		end)
+
+		themeConn = Themes.OnChanged(refreshColors)
+		modalLayer.Destroying:Connect(function()
+			closed = true
+			self.Closed = true
+			if window._activeDialog == self then
+				window._activeDialog = nil
+			end
+			if escConn then
+				escConn:Disconnect()
+				escConn = nil
+			end
+			if themeConn then
+				themeConn:Disconnect()
+				themeConn = nil
+			end
+		end)
+		refreshColors()
+
+		window._activeDialog = self
+
+		-- Animate Sheet in
+		local targetScrimTrans = Themes.Get().IsLight and 0.34 or 0.44
+		Spring.Tween(scrim, { BackgroundTransparency = targetScrimTrans }, "Snappy")
+		Spring.Tween(cardScale, { Scale = 1 }, "Bouncy")
+		Spring.Tween(card, { Position = UDim2.new(0.5, 0, 0.5, 0) }, "Snappy")
+
+		return self
+	end
+
+	return Dialog
 end
 
 __MODULES["Elements/Keybind"] = function(require)
@@ -2101,6 +3795,7 @@ __MODULES["Elements/Keybind"] = function(require)
 
 	local InstanceUtil = require("Utils/Instance")
 	local Icons = require("Utils/Icons")
+	local Pointer = require("Utils/Pointer")
 	local Themes = require("Themes/Themes")
 	local GlassSurface = require("Glass/GlassSurface")
 	local Spring = require("Motion/Spring")
@@ -2191,6 +3886,7 @@ __MODULES["Elements/Keybind"] = function(require)
 			ZIndex = 24,
 			Parent = parent,
 		})
+		Pointer.Bind(pill, "PointingHand")
 		InstanceUtil.AddCorner(pill, 6)
 		Themes.Bind(pill, {
 			BackgroundColor3 = "ControlBg",
@@ -2319,6 +4015,7 @@ __MODULES["Elements/Keybind"] = function(require)
 				ZIndex = 548,
 				Parent = overlay,
 			})
+			Pointer.RegisterSurface(holder)
 			activePopover = holder
 
 			local pop = InstanceUtil.Create("Frame", {
@@ -2355,6 +4052,7 @@ __MODULES["Elements/Keybind"] = function(require)
 					ZIndex = 552,
 					Parent = pop,
 				})
+				Pointer.Bind(btn, "PointingHand")
 				InstanceUtil.AddCorner(btn, 5)
 
 				if selected then
@@ -2633,6 +4331,7 @@ __MODULES["Elements/Input"] = function(require)
 
 	local InstanceUtil = require("Utils/Instance")
 	local Icons = require("Utils/Icons")
+	local Pointer = require("Utils/Pointer")
 	local Themes = require("Themes/Themes")
 	local Spring = require("Motion/Spring")
 	local Signal = require("Core/Signal")
@@ -2706,6 +4405,7 @@ __MODULES["Elements/Input"] = function(require)
 			ZIndex = 24,
 			Parent = wrap,
 		})
+		Pointer.Bind(box, "IBeam")
 		Themes.Bind(box, {
 			TextColor3 = "TextPrimary",
 			PlaceholderColor3 = "TextMuted",
@@ -2723,6 +4423,7 @@ __MODULES["Elements/Input"] = function(require)
 			ZIndex = 25,
 			Parent = wrap,
 		})
+		Pointer.Bind(clearBtn, "PointingHand")
 		local cIcon, cParts = Icons.Close(clearBtn, Themes.Get().TextMuted, 8, 26)
 		cIcon.AnchorPoint = Vector2.new(0.5, 0.5)
 		cIcon.Position = UDim2.new(0.5, 0, 0.5, 0)
@@ -2900,6 +4601,7 @@ __MODULES["Elements/ColorPicker"] = function(require)
 	local UserInputService = game:GetService("UserInputService")
 
 	local InstanceUtil = require("Utils/Instance")
+	local Pointer = require("Utils/Pointer")
 	local Themes = require("Themes/Themes")
 	local GlassSurface = require("Glass/GlassSurface")
 	local Spring = require("Motion/Spring")
@@ -2953,6 +4655,7 @@ __MODULES["Elements/ColorPicker"] = function(require)
 			ZIndex = 24,
 			Parent = parent,
 		})
+		Pointer.Bind(trigger, "PointingHand")
 
 		local hexLabel = nil
 		if not inline then
@@ -3093,6 +4796,7 @@ __MODULES["Elements/ColorPicker"] = function(require)
 				ZIndex = 548,
 				Parent = overlay,
 			})
+			Pointer.RegisterSurface(holder)
 			activePopover = holder
 
 			local pop = InstanceUtil.Create("Frame", {
@@ -3128,6 +4832,7 @@ __MODULES["Elements/ColorPicker"] = function(require)
 				ZIndex = 552,
 				Parent = pop,
 			})
+			Pointer.Bind(svFrame, "Crosshair")
 			InstanceUtil.AddCorner(svFrame, 6)
 			InstanceUtil.AddStroke(svFrame, theme.Hairline, 1, 0.65)
 
@@ -3184,6 +4889,7 @@ __MODULES["Elements/ColorPicker"] = function(require)
 				ZIndex = 552,
 				Parent = pop,
 			})
+			Pointer.Bind(hueBar, "OpenHand")
 			InstanceUtil.AddCorner(hueBar, 7)
 			InstanceUtil.Create("UIGradient", {
 				Color = ColorSequence.new({
@@ -3223,6 +4929,7 @@ __MODULES["Elements/ColorPicker"] = function(require)
 					ZIndex = 552,
 					Parent = pop,
 				})
+				Pointer.Bind(alphaBar, "OpenHand")
 				InstanceUtil.AddCorner(alphaBar, 7)
 				alphaFill = InstanceUtil.Create("Frame", {
 					Size = UDim2.new(1, 0, 1, 0),
@@ -3293,6 +5000,7 @@ __MODULES["Elements/ColorPicker"] = function(require)
 				ZIndex = 553,
 				Parent = hexBoxWrap,
 			})
+			Pointer.Bind(hexBox, "IBeam")
 
 			if showAlpha then
 				alphaPctLbl = InstanceUtil.Create("TextLabel", {
@@ -3487,6 +5195,7 @@ __MODULES["Elements/Segmented"] = function(require)
 	local TextService = game:GetService("TextService")
 
 	local InstanceUtil = require("Utils/Instance")
+	local Pointer = require("Utils/Pointer")
 	local Themes = require("Themes/Themes")
 	local Spring = require("Motion/Spring")
 	local Signal = require("Core/Signal")
@@ -3643,6 +5352,7 @@ __MODULES["Elements/Segmented"] = function(require)
 				ZIndex = 25,
 				Parent = track,
 			})
+			Pointer.Bind(btn, "PointingHand")
 			buttons[i] = btn
 
 			btn.MouseButton1Click:Connect(function()
@@ -3708,6 +5418,7 @@ __MODULES["Elements/Button"] = function(require)
 	local TextService = game:GetService("TextService")
 
 	local InstanceUtil = require("Utils/Instance")
+	local Pointer = require("Utils/Pointer")
 	local Themes = require("Themes/Themes")
 	local Spring = require("Motion/Spring")
 	local KeybindElement = require("Elements/Keybind")
@@ -3802,10 +5513,12 @@ __MODULES["Elements/Button"] = function(require)
 			ZIndex = 24,
 			Parent = rightControls,
 		})
+		Pointer.Bind(pushBtn, "PointingHand")
 		InstanceUtil.AddCorner(pushBtn, 6)
 
-		if style == "Primary" then
-			Themes.Bind(pushBtn, { BackgroundColor3 = "PillPrimaryBg", TextColor3 = "PillPrimaryText" })
+		if style == "Primary" or style == "Accent" then
+			Themes.Bind(pushBtn, { BackgroundColor3 = "ToggleOnBg" })
+			pushBtn.TextColor3 = Color3.new(1, 1, 1)
 			pushBtn.BackgroundTransparency = 0
 		elseif style == "Destructive" then
 			Themes.Bind(pushBtn, { BackgroundColor3 = "ControlBg", TextColor3 = "TextPrimary" })
@@ -3836,7 +5549,7 @@ __MODULES["Elements/Button"] = function(require)
 			Spring.Tween(pushBtn, { BackgroundTransparency = math.min(0.4, prevTrans + 0.14) }, "Fast")
 			task.delay(0.09, function()
 				if pushBtn.Parent then
-					local target = style == "Primary" and 0 or (style == "Destructive" and 0.08 or Themes.Get().ControlTransparency)
+					local target = (style == "Primary" or style == "Accent" or style == "Destructive") and (style == "Destructive" and 0.08 or 0) or Themes.Get().ControlTransparency
 					Spring.Tween(pushBtn, { BackgroundTransparency = target }, "Fast")
 				end
 			end)
@@ -3851,13 +5564,19 @@ __MODULES["Elements/Button"] = function(require)
 
 		local trove = section.Window.Trove
 		trove:Connect(pushBtn.MouseEnter, function()
-			if style ~= "Primary" then
-				Spring.Tween(pushBtn, { BackgroundColor3 = Themes.Get().ControlHover }, "Fast")
+			local t = Themes.Get()
+			if style == "Primary" or style == "Accent" then
+				Spring.Tween(pushBtn, { BackgroundColor3 = t.ToggleOnBg:Lerp(Color3.new(1, 1, 1), 0.14) }, "Fast")
+			else
+				Spring.Tween(pushBtn, { BackgroundColor3 = t.ControlHover }, "Fast")
 			end
 		end)
 		trove:Connect(pushBtn.MouseLeave, function()
-			if style ~= "Primary" then
-				Spring.Tween(pushBtn, { BackgroundColor3 = Themes.Get().ControlBg }, "Fast")
+			local t = Themes.Get()
+			if style == "Primary" or style == "Accent" then
+				Spring.Tween(pushBtn, { BackgroundColor3 = t.ToggleOnBg }, "Fast")
+			else
+				Spring.Tween(pushBtn, { BackgroundColor3 = t.ControlBg }, "Fast")
 			end
 		end)
 		trove:Connect(pushBtn.MouseButton1Click, triggerAction)
@@ -3948,6 +5667,7 @@ __MODULES["Elements/Toggle"] = function(require)
 	-- Elements/Toggle.lua: 1:1 macOS System Settings flat grouped row with native 38x22 NSSwitch
 
 	local InstanceUtil = require("Utils/Instance")
+	local Pointer = require("Utils/Pointer")
 	local Themes = require("Themes/Themes")
 	local Spring = require("Motion/Spring")
 	local Signal = require("Core/Signal")
@@ -3974,6 +5694,7 @@ __MODULES["Elements/Toggle"] = function(require)
 			Text = "",
 			ZIndex = 22,
 		})
+		Pointer.Bind(row, "PointingHand")
 		InstanceUtil.AddPadding(row, 8, 12, 8, 12)
 
 		local titleLbl = InstanceUtil.Create("TextLabel", {
@@ -4200,6 +5921,7 @@ __MODULES["Elements/Checkbox"] = function(require)
 
 	local InstanceUtil = require("Utils/Instance")
 	local Icons = require("Utils/Icons")
+	local Pointer = require("Utils/Pointer")
 	local Themes = require("Themes/Themes")
 	local Spring = require("Motion/Spring")
 	local Signal = require("Core/Signal")
@@ -4226,6 +5948,7 @@ __MODULES["Elements/Checkbox"] = function(require)
 			Text = "",
 			ZIndex = 22,
 		})
+		Pointer.Bind(row, "PointingHand")
 		InstanceUtil.AddPadding(row, 8, 12, 8, 12)
 
 		local titleLbl = InstanceUtil.Create("TextLabel", {
@@ -4451,18 +6174,20 @@ __MODULES["Elements/Checkbox"] = function(require)
 end
 
 __MODULES["Elements/Slider"] = function(require)
-	-- Elements/Slider.lua: 1:1 MacBook Control Center Capsule Slider inside a clean flat macOS grouped row
+	-- Elements/Slider.lua: Native macOS Monochrome Linear (plain/ticked) & Control Center Capsule sliders
 
 	local UserInputService = game:GetService("UserInputService")
 
 	local InstanceUtil = require("Utils/Instance")
+	local Pointer = require("Utils/Pointer")
 	local Themes = require("Themes/Themes")
+	local Spring = require("Motion/Spring")
 	local Signal = require("Core/Signal")
 
 	local Slider = {}
 	Slider.__index = Slider
 
-	local function roundStep(val, rounding)
+	local function roundPrecision(val, rounding)
 		if not rounding or rounding <= 0 then
 			return math.round(val)
 		end
@@ -4480,30 +6205,66 @@ __MODULES["Elements/Slider"] = function(require)
 	function Slider.New(section, cfg, flag)
 		cfg = cfg or {}
 		local title = tostring(cfg.Title or cfg.Name or "Slider")
+		local desc = cfg.Description and tostring(cfg.Description) or nil
+		local hasDesc = desc ~= nil and desc ~= ""
+
 		local minVal = tonumber(cfg.Min) or 0
 		local maxVal = tonumber(cfg.Max) or 100
 		if maxVal <= minVal then
 			maxVal = minVal + 1
 		end
+
+		local style = (cfg.Style == "Capsule") and "Capsule" or "Linear"
+		local ticks = tonumber(cfg.Ticks)
+		local tickMarks = cfg.TickMarks == true or (ticks ~= nil and ticks >= 2)
+		local stepVal = tonumber(cfg.Step)
 		local rounding = tonumber(cfg.Rounding) or 0
 		local suffix = cfg.Suffix and tostring(cfg.Suffix) or ""
+
+		if tickMarks and not ticks then
+			if stepVal and stepVal > 0 then
+				ticks = math.clamp(math.round((maxVal - minVal) / stepVal) + 1, 2, 13)
+			else
+				ticks = 9
+			end
+		end
+
+		local snapToTicks = cfg.SnapToTicks == true or (tickMarks and stepVal ~= nil)
+		if not stepVal and snapToTicks and ticks and ticks >= 2 then
+			stepVal = (maxVal - minVal) / (ticks - 1)
+		end
+
 		local defaultVal = math.clamp(tonumber(cfg.Default) or minVal, minVal, maxVal)
 
+		local function normalizeValue(raw)
+			local v = math.clamp(tonumber(raw) or minVal, minVal, maxVal)
+			if stepVal and stepVal > 0 then
+				v = minVal + math.round((v - minVal) / stepVal) * stepVal
+				v = math.clamp(v, minVal, maxVal)
+			end
+			return math.clamp(roundPrecision(v, rounding), minVal, maxVal)
+		end
+
 		local trackH = math.clamp(tonumber(cfg.Height) or 26, 22, 34)
-		local rowH = 38 + trackH
+		local rowH
+		if style == "Capsule" then
+			rowH = (hasDesc and 52 or 38) + trackH
+		else
+			local sliderAreaH = tickMarks and 26 or 18
+			rowH = (hasDesc and 42 or 28) + sliderAreaH
+		end
 
 		local row = InstanceUtil.Create("Frame", {
-			Name = "Slider_" .. (flag or title),
+			Name = "Slider_" .. tostring(flag or title),
 			Size = UDim2.new(1, 0, 0, rowH),
 			BackgroundTransparency = 1,
 			ZIndex = 22,
 		})
-		InstanceUtil.AddPadding(row, 10, 12, 10, 12)
+		InstanceUtil.AddPadding(row, 8, 12, 8, 12)
 
-		-- Clean top row: 13px Label left + clean 12px Value readout right (zero extra boxes)
 		local titleLbl = InstanceUtil.Create("TextLabel", {
 			Position = UDim2.new(0, 0, 0, 0),
-			Size = UDim2.new(1, -86, 0, 18),
+			Size = UDim2.new(1, -72, 0, 18),
 			BackgroundTransparency = 1,
 			Font = Enum.Font.GothamMedium,
 			Text = title,
@@ -4515,13 +6276,29 @@ __MODULES["Elements/Slider"] = function(require)
 		})
 		Themes.Bind(titleLbl, { TextColor3 = "TextPrimary" })
 
+		if hasDesc then
+			local descLbl = InstanceUtil.Create("TextLabel", {
+				Position = UDim2.new(0, 0, 0, 18),
+				Size = UDim2.new(1, -72, 0, 14),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.Gotham,
+				Text = desc,
+				TextSize = 11,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextTruncate = Enum.TextTruncate.AtEnd,
+				ZIndex = 23,
+				Parent = row,
+			})
+			Themes.Bind(descLbl, { TextColor3 = "TextMuted" })
+		end
+
 		local valueLbl = InstanceUtil.Create("TextLabel", {
 			AnchorPoint = Vector2.new(1, 0),
 			Position = UDim2.new(1, 0, 0, 0),
-			Size = UDim2.new(0, 80, 0, 18),
+			Size = UDim2.new(0, 68, 0, 18),
 			BackgroundTransparency = 1,
 			Font = Enum.Font.GothamSemibold,
-			Text = formatNum(defaultVal, rounding) .. suffix,
+			Text = "",
 			TextSize = 12,
 			TextXAlignment = Enum.TextXAlignment.Right,
 			ZIndex = 23,
@@ -4529,102 +6306,33 @@ __MODULES["Elements/Slider"] = function(require)
 		})
 		Themes.Bind(valueLbl, { TextColor3 = "TextSecondary" })
 
-		-- Authentic MacBook Control Center wide Capsule Track (26px tall, zero thin lines)
-		local capsule = InstanceUtil.Create("Frame", {
-			Name = "ControlCenterCapsule",
-			Position = UDim2.new(0, 0, 0, 22),
-			Size = UDim2.new(1, 0, 0, trackH),
-			ClipsDescendants = true,
-			ZIndex = 23,
-			Parent = row,
-		})
-		InstanceUtil.AddCorner(capsule, 999)
-		Themes.Bind(capsule, {
-			BackgroundColor3 = "SliderTrackBg",
-			BackgroundTransparency = 0.25,
-		})
-		local capStroke = InstanceUtil.AddStroke(capsule, Color3.new(1, 1, 1), 1, 0.72)
-		Themes.Bind(capStroke, { Color = "Hairline" })
-
-		local fillTrack = InstanceUtil.Create("Frame", {
-			Name = "FillTrack",
-			Position = UDim2.new(0, 2, 0, 2),
-			Size = UDim2.new(1, -4, 1, -4),
-			BackgroundTransparency = 1,
-			ClipsDescendants = true,
-			ZIndex = 24,
-			Parent = capsule,
-		})
-		InstanceUtil.AddCorner(fillTrack, 999)
-
-		local fill = InstanceUtil.Create("Frame", {
-			Name = "CapsuleFill",
-			Size = UDim2.new(0, trackH - 4, 1, 0),
-			BorderSizePixel = 0,
-			ZIndex = 24,
-			Parent = fillTrack,
-		})
-		InstanceUtil.AddCorner(fill, 999)
-		Themes.Bind(fill, {
-			BackgroundColor3 = "SliderFill",
-			BackgroundTransparency = "SliderFillTransparency",
-		})
-
-		local knobSize = trackH - 4
-		local knob = InstanceUtil.Create("Frame", {
-			Name = "SliderKnob",
-			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.new(1, 0, 0.5, 0),
-			Size = UDim2.new(0, knobSize, 0, knobSize),
-			BorderSizePixel = 0,
-			ZIndex = 25,
-			Parent = fill,
-		})
-		InstanceUtil.AddCorner(knob, 999)
-		Themes.Bind(knob, { BackgroundColor3 = "KnobColor" })
-		InstanceUtil.AddStroke(knob, Color3.new(0, 0, 0), 1, 0.84)
-
-		local hitArea = InstanceUtil.Create("TextButton", {
-			Name = "HitArea",
-			Size = UDim2.new(1, 0, 1, 0),
-			BackgroundTransparency = 1,
-			Text = "",
-			AutoButtonColor = false,
-			ZIndex = 26,
-			Parent = capsule,
-		})
-
 		local changedSignal = Signal.new()
 		local self = setmetatable({
 			Flag = flag,
 			Min = minVal,
 			Max = maxVal,
+			Step = stepVal,
 			Rounding = rounding,
 			Suffix = suffix,
-			Value = roundStep(defaultVal, rounding),
+			Style = style,
+			Value = normalizeValue(defaultVal),
 			Callback = cfg.Callback,
 			Changed = changedSignal,
 			Instance = row,
 		}, Slider)
 
-		local function render()
-			local alpha = math.clamp((self.Value - minVal) / (maxVal - minVal), 0, 1)
-			local trackW = fillTrack.AbsoluteSize.X
-			valueLbl.Text = formatNum(self.Value, rounding) .. suffix
-			if trackW > knobSize then
-				local pxW = knobSize + alpha * (trackW - knobSize)
-				fill.Size = UDim2.new(0, math.round(pxW), 1, 0)
-			else
-				fill.Size = UDim2.new(math.max(0.08, alpha), 0, 1, 0)
-			end
-		end
+		local trove = section.Window.Trove
+		trove:Add(changedSignal)
+
+		local renderFn
 
 		function self:SetValue(newVal, silent)
-			local clamped = math.clamp(tonumber(newVal) or minVal, minVal, maxVal)
-			local stepped = math.clamp(roundStep(clamped, rounding), minVal, maxVal)
-			local changed = stepped ~= self.Value
+			local stepped = normalizeValue(newVal)
+			local changed = math.abs(stepped - self.Value) > 1e-9
 			self.Value = stepped
-			render()
+			if renderFn then
+				renderFn()
+			end
 			if changed and not silent then
 				changedSignal:Fire(self.Value)
 				if type(self.Callback) == "function" then
@@ -4641,48 +6349,273 @@ __MODULES["Elements/Slider"] = function(require)
 			return changedSignal:Connect(fn)
 		end
 
-		local function updateFromInput(posX)
-			local absPos = capsule.AbsolutePosition.X + (knobSize * 0.5)
-			local usableW = capsule.AbsoluteSize.X - knobSize
-			if usableW <= 1 then
-				return
-			end
-			local alpha = math.clamp((posX - absPos) / usableW, 0, 1)
-			local raw = minVal + (maxVal - minVal) * alpha
-			self:SetValue(raw, false)
+		local function attachDrag(hitTarget, computeAlphaFn)
+			local sliding = false
+			Pointer.Bind(hitTarget, function()
+				return sliding and "ClosedHand" or "OpenHand"
+			end)
+			trove:Connect(hitTarget.InputBegan, function(input)
+				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+					sliding = true
+					Pointer.SetDrag(hitTarget, "ClosedHand")
+					section.Window.WindowDragLocked = true
+					local alpha = computeAlphaFn(input.Position.X)
+					if alpha ~= nil then
+						self:SetValue(minVal + (maxVal - minVal) * alpha, false)
+					end
+				end
+			end)
+			trove:Connect(UserInputService.InputChanged, function(input)
+				if sliding and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+					local alpha = computeAlphaFn(input.Position.X)
+					if alpha ~= nil then
+						self:SetValue(minVal + (maxVal - minVal) * alpha, false)
+					end
+				end
+			end)
+			trove:Connect(UserInputService.InputEnded, function(input)
+				if sliding and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
+					sliding = false
+					Pointer.SetDrag(hitTarget, nil)
+					section.Window.WindowDragLocked = false
+				end
+			end)
 		end
 
-		local sliding = false
-		local trove = section.Window.Trove
-		trove:Add(changedSignal)
-		trove:Connect(fillTrack:GetPropertyChangedSignal("AbsoluteSize"), render)
+		if style == "Capsule" then
+			local capsuleTop = hasDesc and 36 or 22
+			local capsule = InstanceUtil.Create("Frame", {
+				Name = "ControlCenterCapsule",
+				Position = UDim2.new(0, 0, 0, capsuleTop),
+				Size = UDim2.new(1, 0, 0, trackH),
+				ClipsDescendants = true,
+				ZIndex = 23,
+				Parent = row,
+			})
+			InstanceUtil.AddCorner(capsule, 999)
+			Themes.Bind(capsule, { BackgroundColor3 = "SliderTrackBg", BackgroundTransparency = 0.25 })
+			local capStroke = InstanceUtil.AddStroke(capsule, Color3.new(1, 1, 1), 1, 0.72)
+			Themes.Bind(capStroke, { Color = "Hairline" })
 
-		trove:Connect(hitArea.InputBegan, function(input)
-			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-				sliding = true
-				section.Window.WindowDragLocked = true
-				updateFromInput(input.Position.X)
+			local fillTrack = InstanceUtil.Create("Frame", {
+				Name = "FillTrack",
+				Position = UDim2.new(0, 2, 0, 2),
+				Size = UDim2.new(1, -4, 1, -4),
+				BackgroundTransparency = 1,
+				ClipsDescendants = true,
+				ZIndex = 24,
+				Parent = capsule,
+			})
+			InstanceUtil.AddCorner(fillTrack, 999)
+
+			local fill = InstanceUtil.Create("Frame", {
+				Name = "CapsuleFill",
+				Size = UDim2.new(0, trackH - 4, 1, 0),
+				BorderSizePixel = 0,
+				ZIndex = 24,
+				Parent = fillTrack,
+			})
+			InstanceUtil.AddCorner(fill, 999)
+			fill.BackgroundTransparency = 0
+			Themes.Bind(fill, {
+				BackgroundColor3 = function(t)
+					return t.IsLight and Color3.fromRGB(0, 122, 255) or Color3.fromRGB(10, 132, 255)
+				end,
+			})
+
+			local knobSize = trackH - 4
+			local knob = InstanceUtil.Create("Frame", {
+				Name = "SliderKnob",
+				AnchorPoint = Vector2.new(1, 0.5),
+				Position = UDim2.new(1, 0, 0.5, 0),
+				Size = UDim2.new(0, knobSize, 0, knobSize),
+				BorderSizePixel = 0,
+				ZIndex = 25,
+				Parent = fill,
+			})
+			InstanceUtil.AddCorner(knob, 999)
+			Themes.Bind(knob, { BackgroundColor3 = "KnobColor" })
+			InstanceUtil.AddStroke(knob, Color3.new(0, 0, 0), 1, 0.84)
+
+			local hitArea = InstanceUtil.Create("TextButton", {
+				Name = "HitArea",
+				Size = UDim2.new(1, 0, 1, 0),
+				BackgroundTransparency = 1,
+				Text = "",
+				AutoButtonColor = false,
+				ZIndex = 26,
+				Parent = capsule,
+			})
+
+			renderFn = function()
+				local alpha = math.clamp((self.Value - minVal) / (maxVal - minVal), 0, 1)
+				local trackW = fillTrack.AbsoluteSize.X
+				valueLbl.Text = formatNum(self.Value, rounding) .. suffix
+				if trackW > knobSize then
+					fill.Size = UDim2.new(0, math.round(knobSize + alpha * (trackW - knobSize)), 1, 0)
+				else
+					fill.Size = UDim2.new(math.max(0.08, alpha), 0, 1, 0)
+				end
 			end
-		end)
 
-		trove:Connect(UserInputService.InputChanged, function(input)
-			if sliding and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-				updateFromInput(input.Position.X)
+			trove:Connect(fillTrack:GetPropertyChangedSignal("AbsoluteSize"), renderFn)
+			attachDrag(hitArea, function(posX)
+				local absPos = capsule.AbsolutePosition.X + (knobSize * 0.5)
+				local usableW = capsule.AbsoluteSize.X - knobSize
+				if usableW <= 1 then return nil end
+				return math.clamp((posX - absPos) / usableW, 0, 1)
+			end)
+		else
+			-- Monochrome Native macOS Linear Slider (plain or with tick marks)
+			local areaTop = hasDesc and 34 or 20
+			local areaH = tickMarks and 25 or 18
+			local sliderArea = InstanceUtil.Create("Frame", {
+				Name = "LinearSliderArea",
+				Position = UDim2.new(0, 0, 0, areaTop),
+				Size = UDim2.new(1, 0, 0, areaH),
+				BackgroundTransparency = 1,
+				ZIndex = 23,
+				Parent = row,
+			})
+
+			local knobW, knobH = 18, 14
+			local padX = knobW * 0.5
+			local trackCenterY = 8
+
+			local track = InstanceUtil.Create("Frame", {
+				Name = "LinearTrack",
+				AnchorPoint = Vector2.new(0, 0.5),
+				Position = UDim2.new(0, 0, 0, trackCenterY),
+				Size = UDim2.new(1, 0, 0, 4),
+				ClipsDescendants = true,
+				BorderSizePixel = 0,
+				ZIndex = 24,
+				Parent = sliderArea,
+			})
+			InstanceUtil.AddCorner(track, 999)
+			Themes.Bind(track, { BackgroundColor3 = "SliderTrackBg", BackgroundTransparency = 0.22 })
+
+			local fill = InstanceUtil.Create("Frame", {
+				Name = "LinearFill",
+				Size = UDim2.new(0.5, 0, 1, 0),
+				BorderSizePixel = 0,
+				ZIndex = 25,
+				Parent = track,
+			})
+			InstanceUtil.AddCorner(fill, 999)
+			fill.BackgroundTransparency = 0
+			Themes.Bind(fill, {
+				BackgroundColor3 = function(t)
+					return t.IsLight and Color3.fromRGB(0, 122, 255) or Color3.fromRGB(10, 132, 255)
+				end,
+			})
+
+			local knob = InstanceUtil.Create("Frame", {
+				Name = "LinearKnob",
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.new(0.5, 0, 0, trackCenterY),
+				Size = UDim2.new(0, knobW, 0, knobH),
+				BorderSizePixel = 0,
+				ZIndex = 27,
+				Parent = sliderArea,
+			})
+			InstanceUtil.AddCorner(knob, 999)
+			Themes.Bind(knob, { BackgroundColor3 = "KnobColor" })
+			InstanceUtil.AddStroke(knob, Color3.new(0, 0, 0), 1, 0.82)
+			InstanceUtil.Create("UIGradient", {
+				Rotation = 90,
+				Color = ColorSequence.new({
+					ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+					ColorSequenceKeypoint.new(1, Color3.fromRGB(224, 226, 232)),
+				}),
+				Parent = knob,
+			})
+			local knobScale = InstanceUtil.Create("UIScale", { Scale = 1, Parent = knob })
+
+			local tickDots = {}
+			if tickMarks then
+				local tickCount = math.max(ticks or 9, 2)
+				local tickRail = InstanceUtil.Create("Frame", {
+					Name = "TickRail",
+					Position = UDim2.new(0, padX, 0, 18),
+					Size = UDim2.new(1, -knobW, 0, 4),
+					BackgroundTransparency = 1,
+					ZIndex = 24,
+					Parent = sliderArea,
+				})
+				for i = 1, tickCount do
+					local a = (i - 1) / (tickCount - 1)
+					local dot = InstanceUtil.Create("Frame", {
+						Name = "Tick_" .. i,
+						AnchorPoint = Vector2.new(0.5, 0.5),
+						Position = UDim2.new(a, 0, 0.5, 0),
+						Size = UDim2.new(0, 2.5, 0, 2.5),
+						BorderSizePixel = 0,
+						ZIndex = 24,
+						Parent = tickRail,
+					})
+					InstanceUtil.AddCorner(dot, 99)
+					tickDots[i] = { frame = dot, alpha = a }
+				end
 			end
-		end)
 
-		trove:Connect(UserInputService.InputEnded, function(input)
-			if sliding and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
-				sliding = false
-				section.Window.WindowDragLocked = false
+			local hitArea = InstanceUtil.Create("TextButton", {
+				Name = "HitArea",
+				Size = UDim2.new(1, 0, 1, 0),
+				BackgroundTransparency = 1,
+				Text = "",
+				AutoButtonColor = false,
+				ZIndex = 28,
+				Parent = sliderArea,
+			})
+
+			renderFn = function()
+				local theme = Themes.Get()
+				local alpha = math.clamp((self.Value - minVal) / (maxVal - minVal), 0, 1)
+				local totalW = sliderArea.AbsoluteSize.X
+				local usableW = math.max(totalW - knobW, 1)
+				local centerX = padX + alpha * usableW
+
+				valueLbl.Text = formatNum(self.Value, rounding) .. suffix
+				if typeof(cfg.Color) == "Color3" then
+					fill.BackgroundColor3 = cfg.Color
+				elseif cfg.Color == "Monochrome" then
+					fill.BackgroundColor3 = theme.SliderFill
+				else
+					fill.BackgroundColor3 = theme.IsLight and Color3.fromRGB(0, 122, 255) or Color3.fromRGB(10, 132, 255)
+				end
+				fill.Size = UDim2.new(0, math.max(math.round(centerX), 5), 1, 0)
+				knob.Position = UDim2.new(0, math.round(centerX), 0, trackCenterY)
+
+				for _, item in ipairs(tickDots) do
+					local passed = item.alpha <= alpha + 0.001
+					item.frame.BackgroundColor3 = passed and theme.TextSecondary or theme.TextMuted
+					item.frame.BackgroundTransparency = passed and 0.15 or 0.45
+				end
 			end
-		end)
 
-		render()
-		task.defer(render)
+			trove:Connect(hitArea.MouseEnter, function()
+				Spring.Tween(knobScale, { Scale = 1.08 }, "Fast")
+			end)
+			trove:Connect(hitArea.MouseLeave, function()
+				Spring.Tween(knobScale, { Scale = 1 }, "Fast")
+			end)
+			trove:Connect(sliderArea:GetPropertyChangedSignal("AbsoluteSize"), renderFn)
+
+			attachDrag(hitArea, function(posX)
+				local usableW = sliderArea.AbsoluteSize.X - knobW
+				if usableW <= 1 then return nil end
+				return math.clamp((posX - (sliderArea.AbsolutePosition.X + padX)) / usableW, 0, 1)
+			end)
+		end
+
+		trove:Add(Themes.OnChanged(renderFn))
+		renderFn()
+		task.defer(renderFn)
+
 		section:AttachRow(row, {
 			Title = title,
-			Description = cfg.Description and tostring(cfg.Description) or "",
+			Description = desc or "",
 			Kind = "Slider",
 		})
 		return self
@@ -4691,11 +6624,1889 @@ __MODULES["Elements/Slider"] = function(require)
 	return Slider
 end
 
+__MODULES["Elements/Stepper"] = function(require)
+	-- Elements/Stepper.lua: 1:1 macOS System Settings NSStepper (value badge + joined [ - | + ] capsule)
+
+	local TextService = game:GetService("TextService")
+	local UserInputService = game:GetService("UserInputService")
+
+	local InstanceUtil = require("Utils/Instance")
+	local Pointer = require("Utils/Pointer")
+	local Themes = require("Themes/Themes")
+	local Spring = require("Motion/Spring")
+	local Signal = require("Core/Signal")
+
+	local Stepper = {}
+	Stepper.__index = Stepper
+
+	local function inferRounding(stepVal, minVal, defaultVal)
+		local best = 0
+		for _, n in ipairs({ stepVal, minVal, defaultVal }) do
+			local s = tostring(n)
+			local dot = string.find(s, ".", 1, true)
+			if dot then
+				best = math.max(best, #s - dot)
+			end
+		end
+		return math.clamp(best, 0, 4)
+	end
+
+	local function roundPrecision(val, rounding)
+		if not rounding or rounding <= 0 then
+			return math.round(val)
+		end
+		local factor = 10 ^ rounding
+		return math.round(val * factor) / factor
+	end
+
+	local function formatNumber(val, rounding)
+		local rounded = roundPrecision(val, rounding)
+		if math.abs(rounded) < 1e-9 then
+			rounded = 0
+		end
+		if not rounding or rounding <= 0 then
+			return tostring(math.round(rounded))
+		end
+		local formatted = string.format("%." .. tostring(rounding) .. "f", rounded)
+		return formatted
+	end
+
+	function Stepper.New(section, cfg, flag)
+		cfg = cfg or {}
+		local title = tostring(cfg.Title or cfg.Name or "Stepper")
+		local desc = cfg.Description and tostring(cfg.Description) or nil
+
+		local minVal = tonumber(cfg.Min)
+		if minVal == nil then
+			minVal = 0
+		end
+		local maxVal = tonumber(cfg.Max)
+		if maxVal == nil then
+			maxVal = 100
+		end
+		if maxVal < minVal then
+			maxVal = minVal
+		end
+
+		local stepVal = math.abs(tonumber(cfg.Step or cfg.Increment) or 1)
+		if stepVal <= 0 then
+			stepVal = 1
+		end
+
+		local defaultRaw = tonumber(cfg.Default)
+		if defaultRaw == nil then
+			defaultRaw = math.clamp(0, minVal, maxVal)
+		end
+		local rounding = cfg.Rounding ~= nil and math.max(0, math.floor(tonumber(cfg.Rounding) or 0))
+			or inferRounding(stepVal, minVal, defaultRaw)
+
+		local prefix = cfg.Prefix and tostring(cfg.Prefix) or ""
+		local suffix = cfg.Suffix and tostring(cfg.Suffix) or ""
+		local wrap = cfg.Wrap == true
+
+		local initialVal = roundPrecision(math.clamp(defaultRaw, minVal, maxVal), rounding)
+
+		local hasDesc = desc ~= nil and desc ~= ""
+		local rowH = hasDesc and 52 or 40
+
+		local minSample = prefix .. formatNumber(minVal, rounding) .. suffix
+		local maxSample = prefix .. formatNumber(maxVal, rounding) .. suffix
+		local minBounds = TextService:GetTextSize(minSample, 12, Enum.Font.GothamSemibold, Vector2.new(200, 24))
+		local maxBounds = TextService:GetTextSize(maxSample, 12, Enum.Font.GothamSemibold, Vector2.new(200, 24))
+		local widestText = math.max(minBounds.X, maxBounds.X)
+		local valueBoxW = math.clamp(math.ceil(widestText) + 18, 40, 118)
+		local capsuleW = 58
+		local gapW = 8
+		local totalRightW = valueBoxW + gapW + capsuleW
+
+		local row = InstanceUtil.Create("Frame", {
+			Name = "Stepper_" .. tostring(flag or title),
+			Size = UDim2.new(1, 0, 0, rowH),
+			BackgroundTransparency = 1,
+			ZIndex = 22,
+		})
+		InstanceUtil.AddPadding(row, 8, 12, 8, 12)
+
+		local textLimitW = -(totalRightW + 14)
+		local titleLbl = InstanceUtil.Create("TextLabel", {
+			Position = UDim2.new(0, 0, 0, hasDesc and 1 or 0),
+			Size = UDim2.new(1, textLimitW, 0, hasDesc and 18 or (rowH - 16)),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.GothamMedium,
+			Text = title,
+			TextSize = 13,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			ZIndex = 23,
+			Parent = row,
+		})
+		Themes.Bind(titleLbl, { TextColor3 = "TextPrimary" })
+
+		local descLbl = nil
+		if hasDesc then
+			descLbl = InstanceUtil.Create("TextLabel", {
+				Position = UDim2.new(0, 0, 0, 19),
+				Size = UDim2.new(1, textLimitW, 0, 15),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.Gotham,
+				Text = desc,
+				TextSize = 11,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextTruncate = Enum.TextTruncate.AtEnd,
+				ZIndex = 23,
+				Parent = row,
+			})
+			Themes.Bind(descLbl, { TextColor3 = "TextMuted" })
+		end
+
+		local rightControls = InstanceUtil.Create("Frame", {
+			Name = "RightControls",
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, 0, 0.5, 0),
+			Size = UDim2.new(0, totalRightW, 0, 24),
+			BackgroundTransparency = 1,
+			ZIndex = 23,
+			Parent = row,
+		})
+
+		-- Value badge matching macOS ValuePill styling
+		local valuePill = InstanceUtil.Create("Frame", {
+			Name = "ValuePill",
+			Position = UDim2.new(0, 0, 0, 0),
+			Size = UDim2.new(0, valueBoxW, 0, 24),
+			BorderSizePixel = 0,
+			ZIndex = 23,
+			Parent = rightControls,
+		})
+		InstanceUtil.AddCorner(valuePill, 6)
+		Themes.Bind(valuePill, {
+			BackgroundColor3 = "ValuePillBg",
+			BackgroundTransparency = "ValuePillTransparency",
+		})
+		local pillStroke = InstanceUtil.AddStroke(valuePill, Color3.new(1, 1, 1), 1, 0.78)
+		Themes.Bind(pillStroke, { Color = "Hairline" })
+
+		local valueLbl = InstanceUtil.Create("TextLabel", {
+			Name = "ValueLabel",
+			Size = UDim2.new(1, -8, 1, 0),
+			Position = UDim2.new(0, 4, 0, 0),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.GothamSemibold,
+			Text = prefix .. formatNumber(initialVal, rounding) .. suffix,
+			TextSize = 12,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			ZIndex = 24,
+			Parent = valuePill,
+		})
+		Themes.Bind(valueLbl, { TextColor3 = "TextPrimary" })
+
+		-- Joined macOS Stepper Capsule [ - | + ]
+		local capsule = InstanceUtil.Create("Frame", {
+			Name = "StepperCapsule",
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, 0, 0.5, 0),
+			Size = UDim2.new(0, capsuleW, 0, 24),
+			ClipsDescendants = true,
+			BorderSizePixel = 0,
+			ZIndex = 23,
+			Parent = rightControls,
+		})
+		InstanceUtil.AddCorner(capsule, 6)
+		Themes.Bind(capsule, {
+			BackgroundColor3 = "ControlBg",
+			BackgroundTransparency = "ControlTransparency",
+		})
+		local capStroke = InstanceUtil.AddStroke(capsule, Color3.new(1, 1, 1), 1, 0.72)
+		Themes.Bind(capStroke, { Color = "Hairline" })
+
+		local midDivider = InstanceUtil.Create("Frame", {
+			Name = "Divider",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0.5, 0, 0.5, 0),
+			Size = UDim2.new(0, 1, 0, 14),
+			BorderSizePixel = 0,
+			ZIndex = 25,
+			Parent = capsule,
+		})
+		Themes.Bind(midDivider, {
+			BackgroundColor3 = "RowDivider",
+			BackgroundTransparency = "RowDividerTrans",
+		})
+
+		local decBtn = InstanceUtil.Create("TextButton", {
+			Name = "DecrementButton",
+			Position = UDim2.new(0, 0, 0, 0),
+			Size = UDim2.new(0.5, 0, 1, 0),
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			Text = "",
+			AutoButtonColor = false,
+			ZIndex = 24,
+			Parent = capsule,
+		})
+		Pointer.Bind(decBtn, "PointingHand")
+
+		local decHoverBg = InstanceUtil.Create("Frame", {
+			Name = "HoverFill",
+			Position = UDim2.new(0, 2, 0, 2),
+			Size = UDim2.new(1, -3, 1, -4),
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			ZIndex = 24,
+			Parent = decBtn,
+		})
+		InstanceUtil.AddCorner(decHoverBg, 5)
+
+		local decBar = InstanceUtil.Create("Frame", {
+			Name = "MinusBar",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0.5, 0, 0.5, 0),
+			Size = UDim2.new(0, 9, 0, 1.8),
+			BorderSizePixel = 0,
+			ZIndex = 25,
+			Parent = decBtn,
+		})
+		InstanceUtil.AddCorner(decBar, 1)
+
+		local incBtn = InstanceUtil.Create("TextButton", {
+			Name = "IncrementButton",
+			Position = UDim2.new(0.5, 0, 0, 0),
+			Size = UDim2.new(0.5, 0, 1, 0),
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			Text = "",
+			AutoButtonColor = false,
+			ZIndex = 24,
+			Parent = capsule,
+		})
+		Pointer.Bind(incBtn, "PointingHand")
+
+		local incHoverBg = InstanceUtil.Create("Frame", {
+			Name = "HoverFill",
+			Position = UDim2.new(0, 1, 0, 2),
+			Size = UDim2.new(1, -3, 1, -4),
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			ZIndex = 24,
+			Parent = incBtn,
+		})
+		InstanceUtil.AddCorner(incHoverBg, 5)
+
+		local incHBar = InstanceUtil.Create("Frame", {
+			Name = "PlusH",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0.5, 0, 0.5, 0),
+			Size = UDim2.new(0, 9, 0, 1.8),
+			BorderSizePixel = 0,
+			ZIndex = 25,
+			Parent = incBtn,
+		})
+		InstanceUtil.AddCorner(incHBar, 1)
+
+		local incVBar = InstanceUtil.Create("Frame", {
+			Name = "PlusV",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0.5, 0, 0.5, 0),
+			Size = UDim2.new(0, 1.8, 0, 9),
+			BorderSizePixel = 0,
+			ZIndex = 25,
+			Parent = incBtn,
+		})
+		InstanceUtil.AddCorner(incVBar, 1)
+
+		local changedSignal = Signal.new()
+		local self = setmetatable({
+			Flag = flag,
+			Value = initialVal,
+			Min = minVal,
+			Max = maxVal,
+			Step = stepVal,
+			Rounding = rounding,
+			Prefix = prefix,
+			Suffix = suffix,
+			Wrap = wrap,
+			Callback = cfg.Callback,
+			Changed = changedSignal,
+			Instance = row,
+		}, Stepper)
+
+		local decHovered = false
+		local incHovered = false
+		local holdToken = 0
+
+		local function canDec()
+			return self.Wrap or (self.Value > self.Min + 1e-9)
+		end
+
+		local function canInc()
+			return self.Wrap or (self.Value < self.Max - 1e-9)
+		end
+
+		local function refreshVisuals()
+			local theme = Themes.Get()
+			valueLbl.Text = self.Prefix .. formatNumber(self.Value, self.Rounding) .. self.Suffix
+
+			local decEnabled = canDec()
+			local incEnabled = canInc()
+
+			local decColor = decEnabled and theme.TextPrimary or theme.TextMuted
+			decBar.BackgroundColor3 = decColor
+			decBar.BackgroundTransparency = decEnabled and 0 or 0.55
+
+			local incColor = incEnabled and theme.TextPrimary or theme.TextMuted
+			incHBar.BackgroundColor3 = incColor
+			incVBar.BackgroundColor3 = incColor
+			incHBar.BackgroundTransparency = incEnabled and 0 or 0.55
+			incVBar.BackgroundTransparency = incEnabled and 0 or 0.55
+
+			decHoverBg.BackgroundColor3 = theme.ControlHover
+			if decHovered and decEnabled then
+				Spring.Tween(decHoverBg, { BackgroundTransparency = 0.08 }, "Fast")
+			else
+				Spring.Tween(decHoverBg, { BackgroundTransparency = 1 }, "Fast")
+			end
+
+			incHoverBg.BackgroundColor3 = theme.ControlHover
+			if incHovered and incEnabled then
+				Spring.Tween(incHoverBg, { BackgroundTransparency = 0.08 }, "Fast")
+			else
+				Spring.Tween(incHoverBg, { BackgroundTransparency = 1 }, "Fast")
+			end
+		end
+
+		local function pulseHalf(btn, iconParts)
+			for _, p in ipairs(iconParts) do
+				Spring.Tween(p, { BackgroundTransparency = 0.45 }, "Fast")
+			end
+			task.delay(0.08, function()
+				if btn.Parent then
+					refreshVisuals()
+				end
+			end)
+		end
+
+		function self:SetValue(val, silent)
+			local n = tonumber(val)
+			if not n then
+				return
+			end
+			if self.Wrap then
+				if n < self.Min - 1e-9 then
+					n = self.Max
+				elseif n > self.Max + 1e-9 then
+					n = self.Min
+				end
+			end
+			n = roundPrecision(math.clamp(n, self.Min, self.Max), self.Rounding)
+			if math.abs(n - self.Value) < 1e-9 and not silent then
+				refreshVisuals()
+				return
+			end
+			self.Value = n
+			refreshVisuals()
+			if not silent then
+				changedSignal:Fire(self.Value)
+				if type(self.Callback) == "function" then
+					task.spawn(self.Callback, self.Value)
+				end
+			end
+		end
+
+		function self:Set(val, silent)
+			return self:SetValue(val, silent)
+		end
+
+		function self:GetValue()
+			return self.Value
+		end
+
+		function self:Get()
+			return self.Value
+		end
+
+		function self:StepDown()
+			if not canDec() then
+				return false
+			end
+			local nextVal = self.Value - self.Step
+			if self.Wrap and nextVal < self.Min - 1e-9 then
+				nextVal = self.Max
+			end
+			self:SetValue(nextVal, false)
+			pulseHalf(decBtn, { decBar })
+			return true
+		end
+
+		function self:StepUp()
+			if not canInc() then
+				return false
+			end
+			local nextVal = self.Value + self.Step
+			if self.Wrap and nextVal > self.Max + 1e-9 then
+				nextVal = self.Min
+			end
+			self:SetValue(nextVal, false)
+			pulseHalf(incBtn, { incHBar, incVBar })
+			return true
+		end
+
+		function self:SetLimits(newMin, newMax)
+			self.Min = tonumber(newMin) or self.Min
+			self.Max = math.max(self.Min, tonumber(newMax) or self.Max)
+			self:SetValue(self.Value, true)
+		end
+
+		function self:SetTitle(newTitle)
+			titleLbl.Text = tostring(newTitle)
+		end
+
+		function self:SetDescription(newDesc)
+			if descLbl then
+				descLbl.Text = tostring(newDesc or "")
+			end
+		end
+
+		function self:OnChanged(fn)
+			return changedSignal:Connect(fn)
+		end
+
+		local function startHold(stepFn)
+			holdToken += 1
+			local myToken = holdToken
+			stepFn()
+			task.spawn(function()
+				task.wait(0.42)
+				while holdToken == myToken and row.Parent do
+					if not stepFn() then
+						break
+					end
+					task.wait(0.085)
+				end
+			end)
+		end
+
+		local function stopHold()
+			holdToken += 1
+		end
+
+		local trove = section.Window.Trove
+		trove:Add(changedSignal)
+		trove:Add(Themes.OnChanged(refreshVisuals))
+
+		trove:Connect(decBtn.MouseEnter, function()
+			decHovered = true
+			refreshVisuals()
+		end)
+		trove:Connect(decBtn.MouseLeave, function()
+			decHovered = false
+			stopHold()
+			refreshVisuals()
+		end)
+		trove:Connect(decBtn.InputBegan, function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				startHold(function()
+					return self:StepDown()
+				end)
+			end
+		end)
+
+		trove:Connect(incBtn.MouseEnter, function()
+			incHovered = true
+			refreshVisuals()
+		end)
+		trove:Connect(incBtn.MouseLeave, function()
+			incHovered = false
+			stopHold()
+			refreshVisuals()
+		end)
+		trove:Connect(incBtn.InputBegan, function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				startHold(function()
+					return self:StepUp()
+				end)
+			end
+		end)
+
+		trove:Connect(UserInputService.InputEnded, function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				stopHold()
+			end
+		end)
+
+		refreshVisuals()
+		section:AttachRow(row, {
+			Title = title,
+			Description = desc or "",
+			Kind = "Stepper",
+		})
+		return self
+	end
+
+	return Stepper
+end
+
+__MODULES["Elements/Picker"] = function(require)
+	-- Elements/Picker.lua: Monochrome macOS Compact, Inline & Wheels Picker (Date, Time, DateTime, Multi-Column) with native Toggle
+
+	local GuiService = game:GetService("GuiService")
+	local RunService = game:GetService("RunService")
+	local TextService = game:GetService("TextService")
+	local UserInputService = game:GetService("UserInputService")
+
+	local InstanceUtil = require("Utils/Instance")
+	local Icons = require("Utils/Icons")
+	local Pointer = require("Utils/Pointer")
+	local Themes = require("Themes/Themes")
+	local GlassSurface = require("Glass/GlassSurface")
+	local Spring = require("Motion/Spring")
+	local Signal = require("Core/Signal")
+
+	local Picker = {}
+	Picker.__index = Picker
+
+	local MONTH_NAMES = {
+		"January", "February", "March", "April", "May", "June",
+		"July", "August", "September", "October", "November", "December",
+	}
+	local SHORT_MONTHS = {
+		"Jan", "Feb", "Mar", "Apr", "May", "Jun",
+		"Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+	}
+	local WEEKDAYS = { "SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT" }
+	local SAKAMOTO_T = { 0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4 }
+
+	local function daysInMonth(year, month)
+		if month == 2 then
+			local leap = (year % 4 == 0 and year % 100 ~= 0) or (year % 400 == 0)
+			return leap and 29 or 28
+		end
+		if month == 4 or month == 6 or month == 9 or month == 11 then
+			return 30
+		end
+		return 31
+	end
+
+	local function weekdayOf(year, month, day)
+		local y = year
+		if month < 3 then
+			y -= 1
+		end
+		return (y + math.floor(y / 4) - math.floor(y / 100) + math.floor(y / 400) + SAKAMOTO_T[month] + day) % 7
+	end
+
+	local function cloneArray(src)
+		local out = {}
+		for i, v in ipairs(src) do
+			out[i] = v
+		end
+		return out
+	end
+
+	local function shallowCopyDict(src)
+		local out = {}
+		for k, v in pairs(src) do
+			out[k] = v
+		end
+		return out
+	end
+
+	function Picker.New(section, cfg, flag)
+		cfg = cfg or {}
+		local title = tostring(cfg.Title or cfg.Name or "Picker")
+		local desc = cfg.Description and tostring(cfg.Description) or nil
+		local hasDesc = desc ~= nil and desc ~= ""
+
+		local style = cfg.Style or "Compact" -- "Compact" | "Inline" | "Wheels"
+		local mode = cfg.Mode
+		if not mode then
+			if type(cfg.Columns) == "table" or type(cfg.Options) == "table" or type(cfg.Values) == "table" then
+				mode = "Columns"
+			elseif style == "Wheels" then
+				mode = "Time"
+			else
+				mode = "Date"
+			end
+		end
+		if mode == "Options" then
+			mode = "Columns"
+		end
+
+		local withToggle = cfg.WithToggle == true or cfg.Toggle ~= nil
+		local initialEnabled = true
+		local toggleCallback = cfg.OnToggle
+		if type(cfg.Toggle) == "table" then
+			if cfg.Toggle.Default ~= nil then
+				initialEnabled = cfg.Toggle.Default == true
+			end
+			if type(cfg.Toggle.Callback) == "function" then
+				toggleCallback = cfg.Toggle.Callback
+			end
+		elseif type(cfg.Toggle) == "boolean" then
+			initialEnabled = cfg.Toggle
+		elseif cfg.ToggleDefault ~= nil then
+			initialEnabled = cfg.ToggleDefault == true
+		end
+
+		local showValueInHeader = cfg.ShowValue
+		if showValueInHeader == nil then
+			showValueInHeader = (not withToggle)
+		end
+
+		local use24h = cfg.Use24Hour == true
+
+		local nowDate = os.date("*t")
+		local defaultDate = {
+			Year = tonumber(cfg.Default and cfg.Default.Year) or tonumber(cfg.Year) or (nowDate and nowDate.year or 2025),
+			Month = tonumber(cfg.Default and cfg.Default.Month) or tonumber(cfg.Month) or (nowDate and nowDate.month or 4),
+			Day = tonumber(cfg.Default and cfg.Default.Day) or tonumber(cfg.Day) or (nowDate and nowDate.day or 1),
+		}
+		defaultDate.Month = math.clamp(defaultDate.Month, 1, 12)
+		defaultDate.Day = math.clamp(defaultDate.Day, 1, daysInMonth(defaultDate.Year, defaultDate.Month))
+
+		local defaultTime = {
+			Hour = tonumber(cfg.Default and cfg.Default.Hour) or tonumber(cfg.Hour) or (use24h and 20 or 8),
+			Minute = tonumber(cfg.Default and cfg.Default.Minute) or tonumber(cfg.Minute) or 0,
+			Period = tostring((cfg.Default and cfg.Default.Period) or cfg.Period or "PM"),
+		}
+		if not use24h then
+			defaultTime.Hour = math.clamp(defaultTime.Hour, 1, 12)
+			if defaultTime.Period ~= "AM" and defaultTime.Period ~= "PM" then
+				defaultTime.Period = "PM"
+			end
+		else
+			defaultTime.Hour = math.clamp(defaultTime.Hour, 0, 23)
+		end
+		defaultTime.Minute = math.clamp(defaultTime.Minute, 0, 59)
+
+		local columnsSpec = {}
+		if mode == "Columns" then
+			if type(cfg.Columns) == "table" and type(cfg.Columns[1]) == "table" then
+				for colIdx, colList in ipairs(cfg.Columns) do
+					local clean = {}
+					for j, item in ipairs(colList) do
+						clean[j] = tostring(item)
+					end
+					columnsSpec[colIdx] = (#clean > 0) and clean or { "-" }
+				end
+			else
+				local raw = cfg.Options or cfg.Values or { "Option 1", "Option 2", "Option 3" }
+				local clean = {}
+				for i, item in ipairs(raw) do
+					clean[i] = tostring(item)
+				end
+				columnsSpec[1] = (#clean > 0) and clean or { "Option 1" }
+			end
+		elseif mode == "Time" then
+			local hours = {}
+			if use24h then
+				for h = 0, 23 do
+					table.insert(hours, string.format("%02d", h))
+				end
+			else
+				for h = 1, 12 do
+					table.insert(hours, tostring(h))
+				end
+			end
+			local mins = {}
+			local minStep = math.max(1, tonumber(cfg.MinuteStep) or 1)
+			for m = 0, 59, minStep do
+				table.insert(mins, string.format("%02d", m))
+			end
+			columnsSpec = { hours, mins }
+			if not use24h then
+				table.insert(columnsSpec, { "AM", "PM" })
+			end
+		elseif mode == "DateTime" then
+			local months = cloneArray(SHORT_MONTHS)
+			local days = {}
+			for d = 1, 31 do
+				days[d] = tostring(d)
+			end
+			local hours = {}
+			for h = 1, 12 do
+				hours[h] = tostring(h)
+			end
+			local mins = {}
+			for m = 0, 59, 5 do
+				table.insert(mins, string.format("%02d", m))
+			end
+			columnsSpec = { months, days, hours, mins, { "AM", "PM" } }
+		end
+
+		local selectedColIdx = {}
+		if mode == "Time" then
+			local hStr = use24h and string.format("%02d", defaultTime.Hour) or tostring(defaultTime.Hour)
+			local mStr = string.format("%02d", defaultTime.Minute)
+			selectedColIdx[1] = table.find(columnsSpec[1], hStr) or 1
+			selectedColIdx[2] = table.find(columnsSpec[2], mStr) or 1
+			if not use24h then
+				selectedColIdx[3] = (defaultTime.Period == "AM") and 1 or 2
+			end
+		elseif mode == "Date" and style == "Wheels" then
+			local years = {}
+			local minY = tonumber(cfg.MinYear) or (defaultDate.Year - 10)
+			local maxY = tonumber(cfg.MaxYear) or (defaultDate.Year + 10)
+			for y = minY, maxY do
+				table.insert(years, tostring(y))
+			end
+			local days = {}
+			for d = 1, 31 do
+				days[d] = tostring(d)
+			end
+			columnsSpec = { cloneArray(MONTH_NAMES), days, years }
+			selectedColIdx[1] = defaultDate.Month
+			selectedColIdx[2] = defaultDate.Day
+			selectedColIdx[3] = table.find(years, tostring(defaultDate.Year)) or 1
+		elseif mode == "DateTime" then
+			selectedColIdx[1] = defaultDate.Month
+			selectedColIdx[2] = defaultDate.Day
+			selectedColIdx[3] = table.find(columnsSpec[3], tostring(defaultTime.Hour)) or 1
+			selectedColIdx[4] = 1
+			selectedColIdx[5] = (defaultTime.Period == "AM") and 1 or 2
+		elseif mode == "Columns" then
+			for cIdx, col in ipairs(columnsSpec) do
+				local defVal = nil
+				if type(cfg.Default) == "table" then
+					defVal = cfg.Default[cIdx]
+				elseif cIdx == 1 then
+					defVal = cfg.Default
+				end
+				selectedColIdx[cIdx] = (defVal ~= nil and table.find(col, tostring(defVal))) or 1
+			end
+		end
+
+		local viewYear = defaultDate.Year
+		local viewMonth = defaultDate.Month
+		local selDate = shallowCopyDict(defaultDate)
+
+		local headerH = hasDesc and 48 or 38
+		local bodyH = 0
+		if style == "Inline" then
+			bodyH = (mode == "Date") and 180 or 126
+		elseif style == "Wheels" then
+			bodyH = 126
+		end
+
+		local isExpanded = (style ~= "Compact") and (not withToggle or initialEnabled)
+		local initialRowH = headerH + (isExpanded and (bodyH + 1) or 0)
+
+		local row = InstanceUtil.Create("Frame", {
+			Name = "Picker_" .. tostring(flag or title),
+			Size = UDim2.new(1, 0, 0, initialRowH),
+			BackgroundTransparency = 1,
+			ClipsDescendants = true,
+			ZIndex = 22,
+		})
+
+		local headerBar = InstanceUtil.Create("Frame", {
+			Name = "PickerHeader",
+			Size = UDim2.new(1, 0, 0, headerH),
+			BackgroundTransparency = 1,
+			ZIndex = 23,
+			Parent = row,
+		})
+		InstanceUtil.AddPadding(headerBar, 7, 12, 7, 12)
+
+		local rightTray = InstanceUtil.Create("Frame", {
+			Name = "HeaderAccessories",
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, 0, 0.5, 0),
+			Size = UDim2.new(0, 120, 1, 0),
+			BackgroundTransparency = 1,
+			ZIndex = 24,
+			Parent = headerBar,
+		})
+		local rightLayout = InstanceUtil.AddListLayout(
+			rightTray,
+			8,
+			Enum.FillDirection.Horizontal,
+			Enum.SortOrder.LayoutOrder,
+			Enum.HorizontalAlignment.Right,
+			Enum.VerticalAlignment.Center
+		)
+
+		local titleLbl = InstanceUtil.Create("TextLabel", {
+			Position = UDim2.new(0, 0, 0, hasDesc and 1 or 0),
+			Size = UDim2.new(1, -110, 0, hasDesc and 18 or (headerH - 14)),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.GothamMedium,
+			Text = title,
+			TextSize = 13,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			ZIndex = 23,
+			Parent = headerBar,
+		})
+		Themes.Bind(titleLbl, { TextColor3 = "TextPrimary" })
+
+		local descLbl = nil
+		if hasDesc then
+			descLbl = InstanceUtil.Create("TextLabel", {
+				Position = UDim2.new(0, 0, 0, 19),
+				Size = UDim2.new(1, -110, 0, 14),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.Gotham,
+				Text = desc,
+				TextSize = 11,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextTruncate = Enum.TextTruncate.AtEnd,
+				ZIndex = 23,
+				Parent = headerBar,
+			})
+			Themes.Bind(descLbl, { TextColor3 = "TextMuted" })
+		end
+
+		-- Native Monochrome macOS Value Pill (click to open Compact popover)
+		local pillBtn = nil
+		local pillLbl = nil
+		if showValueInHeader or style == "Compact" then
+			pillBtn = InstanceUtil.Create("TextButton", {
+				Name = "ValuePillButton",
+				Size = UDim2.new(0, 96, 0, 24),
+				BorderSizePixel = 0,
+				Text = "",
+				AutoButtonColor = false,
+				LayoutOrder = 10,
+				ZIndex = 25,
+				Parent = rightTray,
+			})
+			Pointer.Bind(pillBtn, function()
+				if withToggle and not self.Enabled then
+					return "Default"
+				end
+				return "PointingHand"
+			end)
+			InstanceUtil.AddCorner(pillBtn, 6)
+			Themes.Bind(pillBtn, {
+				BackgroundColor3 = "ValuePillBg",
+				BackgroundTransparency = "ValuePillTransparency",
+			})
+			local pStroke = InstanceUtil.AddStroke(pillBtn, Color3.new(1, 1, 1), 1, 0.78)
+			Themes.Bind(pStroke, { Color = "Hairline" })
+
+			pillLbl = InstanceUtil.Create("TextLabel", {
+				Size = UDim2.new(1, -14, 1, 0),
+				Position = UDim2.new(0, 7, 0, 0),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.GothamMedium,
+				Text = "...",
+				TextSize = 11.5,
+				TextTruncate = Enum.TextTruncate.AtEnd,
+				ZIndex = 26,
+				Parent = pillBtn,
+			})
+		end
+
+		-- Exact match to AppleGlassUI Switch Toggle (macOS Blue #0A84FF)
+		local swTrack, swThumb, swBtn
+		if withToggle then
+			swTrack = InstanceUtil.Create("Frame", {
+				Name = "SwitchTrack",
+				Size = UDim2.new(0, 38, 0, 22),
+				BorderSizePixel = 0,
+				LayoutOrder = 20,
+				ZIndex = 25,
+				Parent = rightTray,
+			})
+			InstanceUtil.AddCorner(swTrack, 11)
+			local swStroke = InstanceUtil.AddStroke(swTrack, Color3.new(1, 1, 1), 1, 0.85)
+			Themes.Bind(swStroke, { Color = "Hairline" })
+
+			swThumb = InstanceUtil.Create("Frame", {
+				Name = "SwitchThumb",
+				AnchorPoint = Vector2.new(0, 0.5),
+				Position = UDim2.new(0, 2, 0.5, 0),
+				Size = UDim2.new(0, 18, 0, 18),
+				BorderSizePixel = 0,
+				ZIndex = 26,
+				Parent = swTrack,
+			})
+			InstanceUtil.AddCorner(swThumb, 9)
+			InstanceUtil.AddStroke(swThumb, Color3.new(0, 0, 0), 1, 0.88)
+
+			swBtn = InstanceUtil.Create("TextButton", {
+				Size = UDim2.new(1, 0, 1, 0),
+				BackgroundTransparency = 1,
+				Text = "",
+				AutoButtonColor = false,
+				ZIndex = 27,
+				Parent = swTrack,
+			})
+			Pointer.Bind(swBtn, "PointingHand")
+		end
+
+		local changedSignal = Signal.new()
+		local toggledSignal = Signal.new()
+
+		local self = setmetatable({
+			Flag = flag,
+			Style = style,
+			Mode = mode,
+			WithToggle = withToggle,
+			Enabled = initialEnabled,
+			IsOpen = false,
+			Value = nil,
+			Callback = cfg.Callback,
+			ToggleCallback = toggleCallback,
+			Changed = changedSignal,
+			Toggled = toggledSignal,
+			Instance = row,
+		}, Picker)
+
+		local function buildFormattedAndValue()
+			if mode == "Date" and style ~= "Wheels" then
+				local mName = MONTH_NAMES[selDate.Month] or "January"
+				local fmt = string.format("%s %d, %d", mName, selDate.Day, selDate.Year)
+				return fmt, {
+					Year = selDate.Year,
+					Month = selDate.Month,
+					Day = selDate.Day,
+					Formatted = fmt,
+					Enabled = self.Enabled,
+				}
+			elseif mode == "Date" and style == "Wheels" then
+				local mIdx = selectedColIdx[1] or 1
+				local dIdx = selectedColIdx[2] or 1
+				local yVal = tonumber(columnsSpec[3] and columnsSpec[3][selectedColIdx[3] or 1]) or selDate.Year
+				dIdx = math.clamp(dIdx, 1, daysInMonth(yVal, mIdx))
+				local fmt = string.format("%s %d, %d", MONTH_NAMES[mIdx] or "April", dIdx, yVal)
+				return fmt, {
+					Year = yVal,
+					Month = mIdx,
+					Day = dIdx,
+					Formatted = fmt,
+					Enabled = self.Enabled,
+				}
+			elseif mode == "Time" then
+				local hStr = columnsSpec[1][selectedColIdx[1] or 1] or "8"
+				local mStr = columnsSpec[2][selectedColIdx[2] or 1] or "00"
+				local pStr = (not use24h and columnsSpec[3]) and (columnsSpec[3][selectedColIdx[3] or 1] or "PM") or ""
+				local fmt = use24h and string.format("%s:%s", hStr, mStr) or string.format("%s:%s %s", hStr, mStr, pStr)
+				return fmt, {
+					Hour = tonumber(hStr) or 8,
+					Minute = tonumber(mStr) or 0,
+					Period = pStr ~= "" and pStr or nil,
+					Formatted = fmt,
+					Enabled = self.Enabled,
+				}
+			elseif mode == "DateTime" then
+				local mStr = columnsSpec[1][selectedColIdx[1] or 1] or "Apr"
+				local dStr = columnsSpec[2][selectedColIdx[2] or 1] or "1"
+				local hStr = columnsSpec[3][selectedColIdx[3] or 1] or "8"
+				local minStr = columnsSpec[4][selectedColIdx[4] or 1] or "00"
+				local pStr = columnsSpec[5][selectedColIdx[5] or 1] or "PM"
+				local fmt = string.format("%s %s, %s:%s %s", mStr, dStr, hStr, minStr, pStr)
+				return fmt, {
+					Month = selectedColIdx[1] or 1,
+					Day = tonumber(dStr) or 1,
+					Hour = tonumber(hStr) or 8,
+					Minute = tonumber(minStr) or 0,
+					Period = pStr,
+					Formatted = fmt,
+					Enabled = self.Enabled,
+				}
+			elseif #columnsSpec == 1 then
+				local v = columnsSpec[1][selectedColIdx[1] or 1] or ""
+				return v, v
+			else
+				local arr = {}
+				for i, col in ipairs(columnsSpec) do
+					arr[i] = col[selectedColIdx[i] or 1] or ""
+				end
+				local fmt = table.concat(arr, " · ")
+				return fmt, arr
+			end
+		end
+
+		local function syncHeaderSizes(formatted)
+			if pillBtn and pillLbl then
+				pillLbl.Text = formatted
+				local headerW = headerBar.AbsoluteSize.X
+				local maxPillW = (headerW > 40) and math.clamp(math.floor(headerW * 0.54), 64, 150) or 126
+				local bounds = TextService:GetTextSize(formatted, 11.5, Enum.Font.GothamMedium, Vector2.new(220, 24))
+				local pw = math.clamp(math.ceil(bounds.X) + 18, 56, maxPillW)
+				pillBtn.Size = UDim2.new(0, pw, 0, 24)
+			end
+			local w = math.max(38, math.ceil(rightLayout.AbsoluteContentSize.X))
+			rightTray.Size = UDim2.new(0, w, 1, 0)
+			local cut = -(w + 12)
+			titleLbl.Size = UDim2.new(1, cut, 0, hasDesc and 18 or (headerH - 14))
+			if descLbl then
+				descLbl.Size = UDim2.new(1, cut, 0, 14)
+			end
+		end
+
+		local renderBodyFn = nil
+		local closePopoverFn = nil
+
+		local function refreshVisuals(animate)
+			local theme = Themes.Get()
+			local fmt, val = buildFormattedAndValue()
+			self.Value = val
+			syncHeaderSizes(fmt)
+
+			if pillLbl then
+				pillLbl.TextColor3 = self.Enabled and theme.TextPrimary or theme.TextMuted
+			end
+
+			if swTrack and swThumb then
+				local targetBg = self.Enabled and theme.ToggleOnBg or theme.ToggleOffBg
+				local targetThumb = self.Enabled and theme.ToggleThumbOn or theme.ToggleThumbOff
+				local targetPos = self.Enabled and UDim2.new(0, 18, 0.5, 0) or UDim2.new(0, 2, 0.5, 0)
+				if animate then
+					Spring.Tween(swTrack, { BackgroundColor3 = targetBg }, "Snappy")
+					Spring.Tween(swThumb, { Position = targetPos, BackgroundColor3 = targetThumb }, "Bouncy")
+				else
+					swTrack.BackgroundColor3 = targetBg
+					swThumb.BackgroundColor3 = targetThumb
+					swThumb.Position = targetPos
+				end
+			end
+
+			if renderBodyFn then
+				renderBodyFn()
+			end
+		end
+
+		local function emitChange()
+			local fmt, val = buildFormattedAndValue()
+			self.Value = val
+			refreshVisuals(false)
+			changedSignal:Fire(val, fmt)
+			if type(self.Callback) == "function" then
+				task.spawn(self.Callback, val, fmt)
+			end
+		end
+
+		local function bindScrollLock(targetFrame)
+			local win = section.Window
+			if not win then return end
+			local trove = win.Trove
+			local lockedHere = false
+			local function setLocked(lock)
+				if lockedHere == lock then return end
+				lockedHere = lock
+				if lock then
+					win:PushScrollLock(targetFrame)
+				else
+					win:PopScrollLock(targetFrame)
+				end
+			end
+			trove:Connect(targetFrame.MouseEnter, function()
+				setLocked(true)
+			end)
+			trove:Connect(targetFrame.MouseLeave, function()
+				setLocked(false)
+			end)
+			trove:Connect(targetFrame.Destroying, function()
+				setLocked(false)
+			end)
+			trove:Add(function()
+				setLocked(false)
+			end)
+		end
+
+		-- Shared builder: Monochrome Compact Calendar Grid
+		local function buildCalendarBody(parent, zBase, isPopover)
+			local bodyParent = parent
+			if isPopover then
+				local _, calContent = InstanceUtil.CreateWheelSink(parent, zBase, "CalendarWheelSink")
+				bodyParent = calContent
+				zBase = zBase + 2
+			end
+			local wrap = InstanceUtil.Create("Frame", {
+				Name = "CalendarBody",
+				AnchorPoint = Vector2.new(0.5, 0),
+				Position = UDim2.new(0.5, 0, 0, 0),
+				Size = UDim2.new(1, 0, 0, 180),
+				BackgroundTransparency = 1,
+				ZIndex = zBase,
+				Parent = bodyParent,
+			})
+			if not isPopover then
+				InstanceUtil.Create("UISizeConstraint", {
+					MaxSize = Vector2.new(260, 180),
+					Parent = wrap,
+				})
+			end
+			InstanceUtil.AddPadding(wrap, 6, 10, 6, 10)
+
+			local topNav = InstanceUtil.Create("Frame", {
+				Name = "MonthHeader",
+				Size = UDim2.new(1, 0, 0, 22),
+				BackgroundTransparency = 1,
+				ZIndex = zBase + 1,
+				Parent = wrap,
+			})
+
+			local monthLbl = InstanceUtil.Create("TextLabel", {
+				Size = UDim2.new(1, -50, 1, 0),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.GothamBold,
+				Text = "",
+				TextSize = 12,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				ZIndex = zBase + 2,
+				Parent = topNav,
+			})
+			Themes.Bind(monthLbl, { TextColor3 = "TextPrimary" })
+
+			local prevBtn = InstanceUtil.Create("TextButton", {
+				Name = "PrevMonth",
+				AnchorPoint = Vector2.new(1, 0.5),
+				Position = UDim2.new(1, -22, 0.5, 0),
+				Size = UDim2.new(0, 20, 0, 20),
+				BackgroundTransparency = 1,
+				Text = "",
+				AutoButtonColor = false,
+				ZIndex = zBase + 3,
+				Parent = topNav,
+			})
+			Pointer.Bind(prevBtn, "PointingHand")
+			local prevIcon, prevParts = Icons.ChevronLeft(prevBtn, Themes.Get().TextPrimary, 10, zBase + 4)
+			prevIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+			prevIcon.Position = UDim2.new(0.5, 0, 0.5, 0)
+
+			local nextBtn = InstanceUtil.Create("TextButton", {
+				Name = "NextMonth",
+				AnchorPoint = Vector2.new(1, 0.5),
+				Position = UDim2.new(1, 0, 0.5, 0),
+				Size = UDim2.new(0, 20, 0, 20),
+				BackgroundTransparency = 1,
+				Text = "",
+				AutoButtonColor = false,
+				ZIndex = zBase + 3,
+				Parent = topNav,
+			})
+			Pointer.Bind(nextBtn, "PointingHand")
+			local nextIcon, nextParts = Icons.ArrowRight(nextBtn, Themes.Get().TextPrimary, 10, zBase + 4)
+			nextIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+			nextIcon.Position = UDim2.new(0.5, 0, 0.5, 0)
+
+			local weekRow = InstanceUtil.Create("Frame", {
+				Name = "WeekHeaders",
+				Position = UDim2.new(0, 0, 0, 24),
+				Size = UDim2.new(1, 0, 0, 14),
+				BackgroundTransparency = 1,
+				ZIndex = zBase + 1,
+				Parent = wrap,
+			})
+			for col = 1, 7 do
+				local wl = InstanceUtil.Create("TextLabel", {
+					Position = UDim2.new((col - 1) / 7, 0, 0, 0),
+					Size = UDim2.new(1 / 7, 0, 1, 0),
+					BackgroundTransparency = 1,
+					Font = Enum.Font.GothamBold,
+					Text = WEEKDAYS[col],
+					TextSize = 8.5,
+					ZIndex = zBase + 2,
+					Parent = weekRow,
+				})
+				Themes.Bind(wl, { TextColor3 = "TextMuted" })
+			end
+
+			local gridHolder = InstanceUtil.Create("Frame", {
+				Name = "DaysGrid",
+				Position = UDim2.new(0, 0, 0, 40),
+				Size = UDim2.new(1, 0, 0, 126),
+				BackgroundTransparency = 1,
+				ZIndex = zBase + 1,
+				Parent = wrap,
+			})
+
+			local dayCells = {}
+			for slot = 1, 42 do
+				local c = (slot - 1) % 7
+				local r = math.floor((slot - 1) / 7)
+				local cell = InstanceUtil.Create("TextButton", {
+					Name = "DaySlot_" .. slot,
+					Position = UDim2.new(c / 7, 0, 0, r * 21),
+					Size = UDim2.new(1 / 7, 0, 0, 21),
+					BackgroundTransparency = 1,
+					Text = "",
+					AutoButtonColor = false,
+					ZIndex = zBase + 2,
+					Parent = gridHolder,
+				})
+				Pointer.Bind(cell, "PointingHand")
+				local circle = InstanceUtil.Create("Frame", {
+					Name = "Circle",
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					Position = UDim2.new(0.5, 0, 0.5, 0),
+					Size = UDim2.new(0, 19, 0, 19),
+					BorderSizePixel = 0,
+					ZIndex = zBase + 3,
+					Parent = cell,
+				})
+				InstanceUtil.AddCorner(circle, 99)
+
+				local lbl = InstanceUtil.Create("TextLabel", {
+					Size = UDim2.new(1, 0, 1, 0),
+					BackgroundTransparency = 1,
+					Font = Enum.Font.GothamMedium,
+					Text = "",
+					TextSize = 11,
+					ZIndex = zBase + 4,
+					Parent = circle,
+				})
+				dayCells[slot] = { btn = cell, circle = circle, lbl = lbl, dayNum = nil }
+			end
+
+			local function refreshCalendar()
+				local theme = Themes.Get()
+				Icons.SetColor(prevParts, theme.TextPrimary)
+				Icons.SetColor(nextParts, theme.TextPrimary)
+
+				monthLbl.Text = string.format("%s %d  ›", MONTH_NAMES[viewMonth] or "April", viewYear)
+				local startDow = weekdayOf(viewYear, viewMonth, 1)
+				local totalDays = daysInMonth(viewYear, viewMonth)
+				local today = os.date("*t")
+
+				for slot = 1, 42 do
+					local cell = dayCells[slot]
+					local d = slot - startDow
+					if d >= 1 and d <= totalDays then
+						cell.dayNum = d
+						cell.btn.Visible = true
+						cell.lbl.Text = tostring(d)
+						local isSel = (selDate.Year == viewYear and selDate.Month == viewMonth and selDate.Day == d)
+						local isToday = today and (today.year == viewYear and today.month == viewMonth and today.day == d)
+						if isSel then
+							cell.circle.BackgroundColor3 = theme.PillPrimaryBg
+							cell.circle.BackgroundTransparency = 0.04
+							cell.lbl.Font = Enum.Font.GothamBold
+							cell.lbl.TextColor3 = theme.PillPrimaryText
+						elseif isToday then
+							cell.circle.BackgroundColor3 = theme.ElevatedPillBg
+							cell.circle.BackgroundTransparency = 0.45
+							cell.lbl.Font = Enum.Font.GothamBold
+							cell.lbl.TextColor3 = theme.TextPrimary
+						else
+							cell.circle.BackgroundTransparency = 1
+							cell.lbl.Font = Enum.Font.GothamMedium
+							cell.lbl.TextColor3 = theme.TextPrimary
+						end
+					else
+						cell.dayNum = nil
+						cell.btn.Visible = false
+					end
+				end
+			end
+
+			for slot = 1, 42 do
+				local cell = dayCells[slot]
+				cell.btn.MouseButton1Click:Connect(function()
+					if not cell.dayNum or (withToggle and not self.Enabled) then
+						return
+					end
+					selDate.Year = viewYear
+					selDate.Month = viewMonth
+					selDate.Day = cell.dayNum
+					refreshCalendar()
+					emitChange()
+				end)
+			end
+
+			prevBtn.MouseButton1Click:Connect(function()
+				viewMonth -= 1
+				if viewMonth < 1 then
+					viewMonth = 12
+					viewYear -= 1
+				end
+				refreshCalendar()
+			end)
+			nextBtn.MouseButton1Click:Connect(function()
+				viewMonth += 1
+				if viewMonth > 12 then
+					viewMonth = 1
+					viewYear += 1
+				end
+				refreshCalendar()
+			end)
+
+			refreshCalendar()
+			return wrap, refreshCalendar
+		end
+
+		-- Shared builder: Compact Apple Drum Wheels with isolated Tab/Camera scroll lock + smooth inertia glide animation
+		local function buildWheelsBody(parent, zBase, isPopover)
+			local colCount = math.max(#columnsSpec, 1)
+			local _, wheelContent = InstanceUtil.CreateWheelSink(parent, zBase, "WheelsWheelSink")
+			zBase = zBase + 2
+			local wrap = InstanceUtil.Create("Frame", {
+				Name = "WheelsBody",
+				AnchorPoint = Vector2.new(0.5, 0),
+				Position = UDim2.new(0.5, 0, 0, 0),
+				Size = UDim2.new(1, 0, 0, 126),
+				BackgroundTransparency = 1,
+				ZIndex = zBase,
+				Parent = wheelContent,
+			})
+			if not isPopover then
+				InstanceUtil.Create("UISizeConstraint", {
+					MaxSize = Vector2.new(272, 126),
+					Parent = wrap,
+				})
+			end
+			bindScrollLock(wrap)
+			InstanceUtil.AddPadding(wrap, 6, 8, 6, 8)
+
+			local selectionPill = InstanceUtil.Create("Frame", {
+				Name = "SelectionPill",
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.new(0.5, 0, 0.5, 0),
+				Size = UDim2.new(1, -6, 0, 26),
+				BorderSizePixel = 0,
+				ZIndex = zBase + 1,
+				Parent = wrap,
+			})
+			InstanceUtil.AddCorner(selectionPill, 8)
+			Themes.Bind(selectionPill, { BackgroundColor3 = "ElevatedPillBg" })
+
+			local colsHolder = InstanceUtil.Create("Frame", {
+				Name = "ColumnsHolder",
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.new(0.5, 0, 0.5, 0),
+				Size = UDim2.new(1, -10, 0, 112),
+				BackgroundTransparency = 1,
+				ClipsDescendants = true,
+				ZIndex = zBase + 2,
+				Parent = wrap,
+			})
+
+			local rowPitch = 22
+			local colRenderers = {}
+
+			for colIdx, colValues in ipairs(columnsSpec) do
+				local maxCharLen = 0
+				for _, v in ipairs(colValues) do
+					if #v > maxCharLen then
+						maxCharLen = #v
+					end
+				end
+				local isWideWords = (colCount >= 3 and maxCharLen >= 7) or (colCount >= 2 and maxCharLen >= 10)
+				local baseSize = isWideWords and 12 or 15
+				local minSize = isWideWords and 9.5 or 10.5
+
+				local colFrame = InstanceUtil.Create("Frame", {
+					Name = "WheelCol_" .. colIdx,
+					Position = UDim2.new((colIdx - 1) / colCount, 0, 0, 0),
+					Size = UDim2.new(1 / colCount, 0, 1, 0),
+					BackgroundTransparency = 1,
+					ZIndex = zBase + 3,
+					Parent = colsHolder,
+				})
+
+				local rowSlots = {}
+				for rel = -3, 3 do
+					local slotBtn = InstanceUtil.Create("TextButton", {
+						Name = "WheelSlot_" .. rel,
+						AnchorPoint = Vector2.new(0.5, 0.5),
+						Position = UDim2.new(0.5, 0, 0.5, rel * rowPitch),
+						Size = UDim2.new(1, -4, 0, rowPitch),
+						BackgroundTransparency = 1,
+						Text = "",
+						AutoButtonColor = false,
+						ZIndex = zBase + 4,
+						Parent = colFrame,
+					})
+					local slotLbl = InstanceUtil.Create("TextLabel", {
+						Size = UDim2.new(1, 0, 1, 0),
+						BackgroundTransparency = 1,
+						Font = (rel == 0) and Enum.Font.GothamMedium or Enum.Font.Gotham,
+						Text = "",
+						TextSize = baseSize,
+						TextTruncate = Enum.TextTruncate.AtEnd,
+						ZIndex = zBase + 5,
+						Parent = slotBtn,
+					})
+					rowSlots[rel] = { btn = slotBtn, lbl = slotLbl, rel = rel }
+				end
+
+				local shouldWrap = (#colValues >= 6)
+				local scrollPhase = 0
+				local animConn = nil
+
+				local function renderColumn(theme)
+					theme = theme or Themes.Get()
+					local cur = selectedColIdx[colIdx] or 1
+					local len = #colValues
+					for rel, slot in pairs(rowSlots) do
+						local idx = cur + rel
+						if shouldWrap and len > 0 then
+							idx = ((idx - 1) % len) + 1
+						end
+						local yOff = rel * rowPitch + scrollPhase
+						slot.btn.Position = UDim2.new(0.5, 0, 0.5, yOff)
+						if idx >= 1 and idx <= len and math.abs(yOff) <= rowPitch * 2.8 then
+							slot.lbl.Text = colValues[idx]
+							local distNorm = math.clamp(math.abs(yOff) / rowPitch, 0, 2.5)
+							local t = math.clamp(distNorm / 2.2, 0, 1)
+							slot.lbl.TextSize = math.round((baseSize + (minSize - baseSize) * t) * 2) / 2
+							slot.lbl.Font = (distNorm < 0.45) and Enum.Font.GothamMedium or Enum.Font.Gotham
+							if distNorm < 0.45 then
+								slot.lbl.TextColor3 = theme.TextPrimary
+								slot.lbl.TextTransparency = distNorm * 0.35
+							elseif distNorm < 1.4 then
+								slot.lbl.TextColor3 = theme.TextSecondary
+								slot.lbl.TextTransparency = 0.25 + (distNorm - 0.45) * 0.32
+							else
+								slot.lbl.TextColor3 = theme.TextMuted
+								slot.lbl.TextTransparency = math.clamp(0.55 + (distNorm - 1.4) * 0.36, 0, 0.94)
+							end
+						else
+							slot.lbl.Text = ""
+						end
+					end
+				end
+
+				local function ensureScrollAnim()
+					if animConn and animConn.Connected then
+						return
+					end
+					animConn = RunService.RenderStepped:Connect(function(dt)
+						if not colFrame.Parent or math.abs(scrollPhase) < 0.25 then
+							scrollPhase = 0
+							if animConn then
+								animConn:Disconnect()
+								animConn = nil
+							end
+							if colFrame.Parent then
+								renderColumn(Themes.Get())
+							end
+							return
+						end
+						scrollPhase = scrollPhase * math.exp(-18 * math.clamp(dt, 1 / 240, 0.05))
+						renderColumn(Themes.Get())
+					end)
+				end
+
+				colFrame.Destroying:Connect(function()
+					if animConn then
+						animConn:Disconnect()
+						animConn = nil
+					end
+				end)
+
+				local function stepColumn(delta)
+					local len = #colValues
+					if len <= 1 then return end
+					local cur = selectedColIdx[colIdx] or 1
+					local nxt = cur + delta
+					if shouldWrap then
+						nxt = ((nxt - 1) % len) + 1
+					else
+						nxt = math.clamp(nxt, 1, len)
+					end
+					if nxt ~= cur then
+						selectedColIdx[colIdx] = nxt
+						scrollPhase = math.clamp(scrollPhase + (delta * rowPitch), -rowPitch * 2.4, rowPitch * 2.4)
+						emitChange()
+						ensureScrollAnim()
+					end
+				end
+
+				local colHovered = false
+				local dragActive = false
+				local dragStartY = 0
+				local function isWheelInteractive()
+					if not colFrame.Parent or not wrap.Visible then
+						return false
+					end
+					if withToggle and not self.Enabled then
+						return false
+					end
+					local win = section.Window
+					if win then
+						if win._activeDialog ~= nil then
+							return false
+						end
+						if not isPopover and win._activePopoverCloser ~= nil then
+							return false
+						end
+					end
+					local cur = colFrame.Parent
+					while cur and cur:IsA("GuiObject") do
+						if not cur.Visible then
+							return false
+						end
+						cur = cur.Parent
+					end
+					return true
+				end
+
+				for rel, slot in pairs(rowSlots) do
+					slot.btn.MouseButton1Click:Connect(function()
+						if rel ~= 0 and isWheelInteractive() then
+							stepColumn(rel)
+						end
+					end)
+				end
+
+				local function isCursorInCol()
+					local ap = colFrame.AbsolutePosition
+					local as = colFrame.AbsoluteSize
+					if as.X > 0 and as.Y > 0 then
+						local gm = UserInputService:GetMouseLocation()
+						local win = section.Window
+						local winGui = win and win.ScreenGui
+						local mp = gm
+						if winGui then
+							local inset = winGui.IgnoreGuiInset and Vector2.zero or GuiService:GetGuiInset()
+							mp = gm + winGui.AbsolutePosition - inset
+						end
+						local wp = wrap.AbsolutePosition
+						local ws = wrap.AbsoluteSize
+						local leftX = (colIdx == 1 and ws.X > 0) and math.min(ap.X, wp.X) or ap.X
+						local rightX = (colIdx == colCount and ws.X > 0) and math.max(ap.X + as.X, wp.X + ws.X) or (ap.X + as.X)
+						local topY = (ws.Y > 0) and math.min(ap.Y, wp.Y) or ap.Y
+						local botY = (ws.Y > 0) and math.max(ap.Y + as.Y, wp.Y + ws.Y) or (ap.Y + as.Y)
+						if not (mp.X >= leftX and mp.X <= rightX and mp.Y >= topY and mp.Y <= botY) then
+							return false
+						end
+						if not isPopover and win and win.PageContainer then
+							local pcPos = win.PageContainer.AbsolutePosition
+							local pcSize = win.PageContainer.AbsoluteSize
+							if not (mp.X >= pcPos.X and mp.X <= pcPos.X + pcSize.X and mp.Y >= pcPos.Y and mp.Y <= pcPos.Y + pcSize.Y) then
+								return false
+							end
+						end
+						return true
+					end
+					return colHovered
+				end
+
+				colFrame.MouseEnter:Connect(function() colHovered = true end)
+				colFrame.MouseLeave:Connect(function() colHovered = false end)
+
+				local function wheelCursor()
+					if not isWheelInteractive() then
+						return "Default"
+					end
+					return dragActive and "ClosedHand" or "OpenHand"
+				end
+				Pointer.Bind(colFrame, wheelCursor)
+
+				local function handlePress(input)
+					if not isWheelInteractive() then return end
+					if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+						dragActive = true
+						dragStartY = input.Position.Y
+						Pointer.SetDrag(colFrame, "ClosedHand")
+						section.Window.WindowDragLocked = true
+					end
+				end
+
+				colFrame.InputBegan:Connect(handlePress)
+				for _, slot in pairs(rowSlots) do
+					Pointer.Bind(slot.btn, wheelCursor)
+					slot.btn.MouseEnter:Connect(function() colHovered = true end)
+					slot.btn.InputBegan:Connect(handlePress)
+				end
+
+				local globalInputConn = UserInputService.InputChanged:Connect(function(input)
+					if not isWheelInteractive() then return end
+					if input.UserInputType == Enum.UserInputType.MouseWheel then
+						if isCursorInCol() then
+							stepColumn(input.Position.Z > 0 and -1 or 1)
+						end
+					elseif dragActive and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+						local dy = input.Position.Y - dragStartY
+						if math.abs(dy) >= 18 then
+							local steps = (dy > 0) and -1 or 1
+							dragStartY = input.Position.Y
+							stepColumn(steps)
+						end
+					end
+				end)
+				local globalEndConn = UserInputService.InputEnded:Connect(function(input)
+					if dragActive and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
+						dragActive = false
+						Pointer.SetDrag(colFrame, nil)
+						section.Window.WindowDragLocked = false
+					end
+				end)
+
+				colFrame.Destroying:Connect(function()
+					colHovered = false
+					if globalInputConn then globalInputConn:Disconnect() end
+					if globalEndConn then globalEndConn:Disconnect() end
+				end)
+
+				table.insert(colRenderers, renderColumn)
+			end
+
+			local function refreshWheels()
+				local theme = Themes.Get()
+				selectionPill.BackgroundTransparency = theme.IsLight and 0.35 or 0.45
+				for _, fn in ipairs(colRenderers) do
+					fn(theme)
+				end
+			end
+
+			refreshWheels()
+			return wrap, refreshWheels
+		end
+
+		-- Attach Inline / Wheels Body inside the grouped row
+		local inlineBodyWrap, inlineDivider
+		if style == "Inline" or style == "Wheels" then
+			inlineDivider = InstanceUtil.Create("Frame", {
+				Name = "HeaderDivider",
+				Position = UDim2.new(0, 12, 0, headerH),
+				Size = UDim2.new(1, -24, 0, 1),
+				BorderSizePixel = 0,
+				Visible = isExpanded,
+				ZIndex = 23,
+				Parent = row,
+			})
+			Themes.Bind(inlineDivider, { BackgroundColor3 = "RowDivider", BackgroundTransparency = "RowDividerTrans" })
+
+			local bodyHolder = InstanceUtil.Create("Frame", {
+				Name = "BodyHolder",
+				Position = UDim2.new(0, 0, 0, headerH + 1),
+				Size = UDim2.new(1, 0, 0, bodyH),
+				BackgroundTransparency = 1,
+				Visible = isExpanded,
+				ZIndex = 23,
+				Parent = row,
+			})
+			inlineBodyWrap = bodyHolder
+
+			local bodyBuilder = (style == "Wheels" or mode == "Time" or mode == "DateTime" or mode == "Columns")
+				and buildWheelsBody
+				or buildCalendarBody
+			local _, refreshFn = bodyBuilder(bodyHolder, 24, false)
+			renderBodyFn = refreshFn
+		else
+			-- Compact Style: click ValuePill to open floating macOS Popover
+			local activeBlocker, activePopover = nil, nil
+			closePopoverFn = function()
+				self.IsOpen = false
+				if activePopover then
+					pcall(function() activePopover:Destroy() end)
+					activePopover = nil
+				end
+				if activeBlocker then
+					pcall(function() activeBlocker:Destroy() end)
+					activeBlocker = nil
+				end
+				local win = section.Window
+				if win then
+					if win._activePopoverCloser == closePopoverFn then
+						win._activePopoverCloser = nil
+					end
+					win:PopScrollLock("ActivePopover")
+				end
+			end
+
+			local function openPopover()
+				local win = section.Window
+				if self.IsOpen then
+					if win then
+						win:CloseActivePopover()
+					else
+						closePopoverFn()
+					end
+					return
+				end
+				if withToggle and not self.Enabled then
+					return
+				end
+				local overlay = win and win.OverlayLayer
+				if not overlay then return end
+
+				win:SetActivePopover(closePopoverFn)
+				self.IsOpen = true
+
+				local blockerSink, blockerContent = InstanceUtil.CreateWheelSink(overlay, 505, "PickerBlockerSink")
+				activeBlocker = blockerSink
+				local blockerBtn = InstanceUtil.Create("TextButton", {
+					Name = "PickerBlocker",
+					Size = UDim2.new(1, 0, 1, 0),
+					BackgroundTransparency = 1,
+					Text = "",
+					AutoButtonColor = false,
+					ZIndex = 507,
+					Parent = blockerContent,
+				})
+				blockerBtn.MouseButton1Click:Connect(function()
+					win:CloseActivePopover()
+				end)
+
+				local popW = 248
+				local absPos = (pillBtn or row).AbsolutePosition
+				local absSize = (pillBtn or row).AbsoluteSize
+				local screenSize = overlay.AbsoluteSize
+
+				local popH = (mode == "Date") and 180 or 126
+				local x = math.clamp(absPos.X + absSize.X - popW, 8, math.max(8, screenSize.X - popW - 8))
+				local y = absPos.Y + absSize.Y + 6
+				if y + popH > screenSize.Y - 8 then
+					y = math.max(8, absPos.Y - popH - 6)
+				end
+
+				activePopover = InstanceUtil.Create("Frame", {
+					Name = "PickerPopover",
+					Position = UDim2.new(0, x, 0, y),
+					Size = UDim2.new(0, popW, 0, popH),
+					BackgroundTransparency = 0,
+					BorderSizePixel = 0,
+					Active = true,
+					ZIndex = 510,
+					Parent = overlay,
+				})
+				Pointer.RegisterSurface(activePopover)
+				InstanceUtil.AddCorner(activePopover, 12)
+				Themes.Bind(activePopover, { BackgroundColor3 = "PopoverBg" })
+				activePopover.BackgroundTransparency = 0
+				local popStroke = InstanceUtil.AddStroke(activePopover, Color3.new(1, 1, 1), 1, 0.28)
+				Themes.Bind(popStroke, { Color = "Hairline" })
+				GlassSurface.AddShadow(activePopover, {
+					Blur = 28,
+					OffsetY = 10,
+					Transparency = 0.24,
+					LightTransparency = 0.58,
+				})
+				bindScrollLock(activePopover)
+
+				local bodyBuilder = (mode == "Date") and buildCalendarBody or buildWheelsBody
+				local bodyFrame, popRefresh = bodyBuilder(activePopover, 515, true)
+				popH = bodyFrame.Size.Y.Offset
+				activePopover.Size = UDim2.new(0, popW, 0, popH)
+				renderBodyFn = function()
+					if activePopover and activePopover.Parent then
+						popRefresh()
+					end
+				end
+			end
+
+			if pillBtn then
+				section.Window.Trove:Connect(pillBtn.MouseButton1Click, openPopover)
+			end
+		end
+
+		local function setExpanded(expand)
+			if style == "Compact" then return end
+			if inlineDivider then inlineDivider.Visible = expand end
+			if inlineBodyWrap then inlineBodyWrap.Visible = expand end
+			local targetH = headerH + (expand and (bodyH + 1) or 0)
+			row.Size = UDim2.new(1, 0, 0, targetH)
+			section:UpdateLayout()
+		end
+
+		function self:SetEnabled(on, silent)
+			local nextState = on == true
+			if self.Enabled == nextState and not silent then
+				return
+			end
+			self.Enabled = nextState
+			if not nextState and closePopoverFn then
+				closePopoverFn()
+			end
+			if style ~= "Compact" and withToggle then
+				setExpanded(nextState)
+			end
+			refreshVisuals(true)
+			if not silent then
+				toggledSignal:Fire(self.Enabled)
+				if type(self.ToggleCallback) == "function" then
+					task.spawn(self.ToggleCallback, self.Enabled)
+				end
+			end
+		end
+
+		function self:GetEnabled()
+			return self.Enabled
+		end
+
+		function self:SetValue(val, silent)
+			if mode == "Date" and type(val) == "table" then
+				selDate.Year = tonumber(val.Year) or selDate.Year
+				selDate.Month = math.clamp(tonumber(val.Month) or selDate.Month, 1, 12)
+				selDate.Day = math.clamp(tonumber(val.Day) or selDate.Day, 1, daysInMonth(selDate.Year, selDate.Month))
+				viewYear = selDate.Year
+				viewMonth = selDate.Month
+				if style == "Wheels" and columnsSpec[3] then
+					selectedColIdx[1] = selDate.Month
+					selectedColIdx[2] = selDate.Day
+					selectedColIdx[3] = table.find(columnsSpec[3], tostring(selDate.Year)) or selectedColIdx[3]
+				end
+			elseif mode == "Time" and type(val) == "table" then
+				local hStr = use24h and string.format("%02d", tonumber(val.Hour) or 0) or tostring(val.Hour or 8)
+				local mStr = string.format("%02d", tonumber(val.Minute) or 0)
+				selectedColIdx[1] = table.find(columnsSpec[1], hStr) or selectedColIdx[1]
+				selectedColIdx[2] = table.find(columnsSpec[2], mStr) or selectedColIdx[2]
+				if not use24h and columnsSpec[3] then
+					selectedColIdx[3] = (val.Period == "AM") and 1 or 2
+				end
+			elseif mode == "Columns" then
+				if type(val) == "table" then
+					for i, col in ipairs(columnsSpec) do
+						if val[i] ~= nil then
+							selectedColIdx[i] = table.find(col, tostring(val[i])) or selectedColIdx[i]
+						end
+					end
+				else
+					selectedColIdx[1] = table.find(columnsSpec[1], tostring(val)) or selectedColIdx[1]
+				end
+			end
+			refreshVisuals(false)
+			if not silent then
+				changedSignal:Fire(self.Value)
+				if type(self.Callback) == "function" then
+					task.spawn(self.Callback, self.Value)
+				end
+			end
+		end
+
+		function self:GetValue()
+			return self.Value
+		end
+
+		function self:OnChanged(fn)
+			return changedSignal:Connect(fn)
+		end
+
+		function self:OnToggle(fn)
+			return toggledSignal:Connect(fn)
+		end
+
+		local trove = section.Window.Trove
+		trove:Add(changedSignal)
+		trove:Add(toggledSignal)
+		trove:Add(Themes.OnChanged(function()
+			refreshVisuals(false)
+		end))
+		trove:Connect(headerBar:GetPropertyChangedSignal("AbsoluteSize"), function()
+			local fmt = buildFormattedAndValue()
+			syncHeaderSizes(fmt)
+		end)
+		if swBtn then
+			trove:Connect(swBtn.MouseButton1Click, function()
+				self:SetEnabled(not self.Enabled, false)
+			end)
+		end
+
+		refreshVisuals(false)
+		section:AttachRow(row, {
+			Title = title,
+			Description = desc or "",
+			Kind = "Picker",
+		})
+		return self
+	end
+
+	return Picker
+end
+
 __MODULES["Elements/Dropdown"] = function(require)
 	-- Elements/Dropdown.lua: 1:1 macOS NSPopUpButton + NSMenu Popover (Small, Big, Searchable, Multi-Select, zero double-boxes)
 
 	local InstanceUtil = require("Utils/Instance")
 	local Icons = require("Utils/Icons")
+	local Pointer = require("Utils/Pointer")
 	local Themes = require("Themes/Themes")
 	local GlassSurface = require("Glass/GlassSurface")
 	local Spring = require("Motion/Spring")
@@ -4738,6 +8549,7 @@ __MODULES["Elements/Dropdown"] = function(require)
 			Text = "",
 			ZIndex = 22,
 		})
+		Pointer.Bind(row, "PointingHand")
 		InstanceUtil.AddPadding(row, 8, 12, 8, 12)
 
 		local titleLbl = InstanceUtil.Create("TextLabel", {
@@ -4976,15 +8788,16 @@ __MODULES["Elements/Dropdown"] = function(require)
 			self.IsOpen = true
 
 			local overlay = section.Window.OverlayLayer
+			local blockerSink, blockerContent = InstanceUtil.CreateWheelSink(overlay, 540, "DropdownBlockerSink")
+			activeBlocker = blockerSink
 			local blocker = InstanceUtil.Create("TextButton", {
 				Name = "DropdownBlocker",
 				Size = UDim2.new(1, 0, 1, 0),
 				BackgroundTransparency = 1,
 				Text = "",
-				ZIndex = 540,
-				Parent = overlay,
+				ZIndex = 542,
+				Parent = blockerContent,
 			})
-			activeBlocker = blocker
 			blocker.MouseButton1Click:Connect(function()
 				section.Window:CloseActivePopover()
 			end)
@@ -5020,6 +8833,7 @@ __MODULES["Elements/Dropdown"] = function(require)
 				ZIndex = 548,
 				Parent = overlay,
 			})
+			Pointer.RegisterSurface(popoverHolder)
 			activePopover = popoverHolder
 			self.ActivePopover = popoverHolder
 
@@ -5038,7 +8852,8 @@ __MODULES["Elements/Dropdown"] = function(require)
 			})
 			local popStroke = InstanceUtil.AddStroke(popover, Color3.new(1, 1, 1), 1, 0.72)
 			Themes.Bind(popStroke, { Color = "Hairline" })
-			InstanceUtil.AddPadding(popover, 5, 5, 5, 5)
+			local _, popSinkContent = InstanceUtil.CreateWheelSink(popover, 550, "DropdownPopoverSink")
+			InstanceUtil.AddPadding(popSinkContent, 5, 5, 5, 5)
 
 			local popScale = InstanceUtil.Create("UIScale", { Scale = 0.96, Parent = popoverHolder })
 			Spring.Tween(popScale, { Scale = 1 }, "Fast")
@@ -5052,8 +8867,8 @@ __MODULES["Elements/Dropdown"] = function(require)
 					Position = UDim2.new(0, 0, 0, yCursor),
 					Size = UDim2.new(1, 0, 0, 26),
 					BorderSizePixel = 0,
-					ZIndex = 552,
-					Parent = popover,
+					ZIndex = 553,
+					Parent = popSinkContent,
 				})
 				InstanceUtil.AddCorner(searchWrap, 6)
 				Themes.Bind(searchWrap, {
@@ -5093,6 +8908,7 @@ __MODULES["Elements/Dropdown"] = function(require)
 					ZIndex = 553,
 					Parent = searchWrap,
 				})
+				Pointer.Bind(searchBox, "IBeam")
 				Themes.Bind(searchBox, {
 					TextColor3 = "TextPrimary",
 					PlaceholderColor3 = "TextMuted",
@@ -5109,8 +8925,8 @@ __MODULES["Elements/Dropdown"] = function(require)
 					Position = UDim2.new(0, 2, 0, yCursor + 29),
 					Size = UDim2.new(1, -4, 0, 1),
 					BorderSizePixel = 0,
-					ZIndex = 552,
-					Parent = popover,
+					ZIndex = 553,
+					Parent = popSinkContent,
 				})
 				Themes.Bind(sep, { BackgroundColor3 = "RowDivider", BackgroundTransparency = "RowDividerTrans" })
 
@@ -5124,8 +8940,8 @@ __MODULES["Elements/Dropdown"] = function(require)
 					Position = UDim2.new(0, 4, 0, yCursor),
 					Size = UDim2.new(1, -8, 0, 20),
 					BackgroundTransparency = 1,
-					ZIndex = 552,
-					Parent = popover,
+					ZIndex = 553,
+					Parent = popSinkContent,
 				})
 
 				multiCountLbl = InstanceUtil.Create("TextLabel", {
@@ -5169,8 +8985,8 @@ __MODULES["Elements/Dropdown"] = function(require)
 				CanvasSize = UDim2.new(0, 0, 0, 0),
 				AutomaticCanvasSize = Enum.AutomaticSize.None,
 				ScrollingDirection = Enum.ScrollingDirection.Y,
-				ZIndex = 552,
-				Parent = popover,
+				ZIndex = 553,
+				Parent = popSinkContent,
 			})
 			Themes.Bind(scroll, { ScrollBarImageColor3 = "ScrollBar" })
 			local scrollLayout = InstanceUtil.AddListLayout(scroll, 2, Enum.FillDirection.Vertical, Enum.SortOrder.LayoutOrder)
@@ -5213,6 +9029,7 @@ __MODULES["Elements/Dropdown"] = function(require)
 					ZIndex = 553,
 					Parent = scroll,
 				})
+				Pointer.Bind(itemBtn, "PointingHand")
 				InstanceUtil.AddCorner(itemBtn, 5)
 				Themes.Bind(itemBtn, { BackgroundColor3 = "SidebarActiveBg" })
 
@@ -5608,6 +9425,8 @@ __MODULES["Components/Section"] = function(require)
 	local DropdownElement = require("Elements/Dropdown")
 	local ParagraphElement = require("Elements/Paragraph")
 	local AccentPickerElement = require("Elements/AccentPicker")
+	local StepperElement = require("Elements/Stepper")
+	local PickerElement = require("Elements/Picker")
 
 	local Section = {}
 	Section.__index = Section
@@ -5739,6 +9558,8 @@ __MODULES["Components/Section"] = function(require)
 			})
 		end
 
+		self._lastAttachedRow = rowFrame
+		self._lastAttachedMeta = meta
 		self._rowCount += 1
 		rowFrame.LayoutOrder = self:_nextOrder()
 		rowFrame.Parent = self.Container
@@ -5761,6 +9582,19 @@ __MODULES["Components/Section"] = function(require)
 	function Section:_registerOption(flag, control)
 		if flag and self.Library and self.Library.Options then
 			self.Library.Options[flag] = control
+		end
+		if flag and self.Window and self.Window.RegisterOptionTarget and control then
+			local attachedMeta = self._lastAttachedMeta
+			local resolvedRow = control.Instance or self._lastAttachedRow
+			local resolvedTitle = control.Title or (attachedMeta and attachedMeta.Title) or tostring(flag)
+			self.Window:RegisterOptionTarget(flag, {
+				Flag = flag,
+				Title = resolvedTitle,
+				Tab = self.Tab,
+				Section = self,
+				Row = resolvedRow,
+				Control = control,
+			})
 		end
 		self:UpdateLayout()
 		task.defer(function()
@@ -5891,6 +9725,182 @@ __MODULES["Components/Section"] = function(require)
 		return self:_registerOption(flag, ctrl)
 	end
 
+	function Section:AddStepper(flag, cfg)
+		if type(flag) == "table" then
+			cfg = flag
+			flag = cfg.Flag or cfg.Title
+		end
+		local ctrl = StepperElement.New(self, cfg, flag)
+		return self:_registerOption(flag, ctrl)
+	end
+
+	function Section:AddPicker(flag, cfg)
+		if type(flag) == "table" then
+			cfg = flag
+			flag = cfg.Flag or cfg.Title
+		end
+		local ctrl = PickerElement.New(self, cfg, flag)
+		return self:_registerOption(flag, ctrl)
+	end
+
+	function Section:AddDatePicker(flag, cfg)
+		if type(flag) == "table" then
+			cfg = flag
+			flag = cfg.Flag or cfg.Title
+		end
+		cfg = table.clone(cfg or {})
+		cfg.Mode = cfg.Mode or "Date"
+		return self:AddPicker(flag, cfg)
+	end
+
+	function Section:AddTimePicker(flag, cfg)
+		if type(flag) == "table" then
+			cfg = flag
+			flag = cfg.Flag or cfg.Title
+		end
+		cfg = table.clone(cfg or {})
+		cfg.Mode = cfg.Mode or "Time"
+		cfg.Style = cfg.Style or "Wheels"
+		return self:AddPicker(flag, cfg)
+	end
+
+	function Section:AddWheelPicker(flag, cfg)
+		if type(flag) == "table" then
+			cfg = flag
+			flag = cfg.Flag or cfg.Title
+		end
+		cfg = table.clone(cfg or {})
+		cfg.Style = "Wheels"
+		return self:AddPicker(flag, cfg)
+	end
+
+	-- Side-by-side multi-column row (e.g. Left = Date Picker, Right = Time Wheel / Toggle / Slider)
+	function Section:AddSplit(countOrCfg)
+		local colCount = 2
+		local weights = nil
+		if type(countOrCfg) == "number" then
+			colCount = math.clamp(math.floor(countOrCfg), 2, 4)
+		elseif type(countOrCfg) == "table" then
+			colCount = math.clamp(math.floor(tonumber(countOrCfg.Columns or countOrCfg.Count) or 2), 2, 4)
+			weights = type(countOrCfg.Weights) == "table" and countOrCfg.Weights or nil
+		end
+
+		local normWeights = {}
+		local totalW = 0
+		for i = 1, colCount do
+			local w = (weights and tonumber(weights[i]) and tonumber(weights[i]) > 0) and tonumber(weights[i]) or 1
+			normWeights[i] = w
+			totalW += w
+		end
+
+		local splitRow = InstanceUtil.Create("Frame", {
+			Name = "SplitRow_" .. tostring(self._order + 1),
+			Size = UDim2.new(1, 0, 0, 40),
+			BackgroundTransparency = 1,
+			ClipsDescendants = true,
+			ZIndex = 21,
+		})
+
+		local colSections = {}
+		local colLists = {}
+		local colFrames = {}
+
+		local function syncSplitHeight()
+			if not splitRow.Parent then return end
+			local maxH = 0
+			for i = 1, colCount do
+				local h = colLists[i] and colLists[i].AbsoluteContentSize.Y or 0
+				if h > maxH then
+					maxH = h
+				end
+			end
+			maxH = math.max(maxH, 38)
+			splitRow.Size = UDim2.new(1, 0, 0, maxH)
+			for i = 1, colCount do
+				local f = colFrames[i]
+				f.Size = UDim2.new(f.Size.X.Scale, f.Size.X.Offset, 0, maxH)
+			end
+			self:UpdateLayout()
+		end
+
+		local trove = self.Window.Trove
+		local xAcc = 0
+		for i = 1, colCount do
+			local wScale = normWeights[i] / totalW
+			local hasLeftDiv = i > 1
+			local hasRightDiv = i < colCount
+			local xOff = hasLeftDiv and 1 or 0
+			local wCut = (hasLeftDiv and 1 or 0) + (hasRightDiv and 0 or 0)
+
+			if hasLeftDiv then
+				local vDiv = InstanceUtil.Create("Frame", {
+					Name = "ColumnDivider_" .. i,
+					Position = UDim2.new(xAcc, 0, 0, 0),
+					Size = UDim2.new(0, 1, 1, 0),
+					BorderSizePixel = 0,
+					ZIndex = 22,
+					Parent = splitRow,
+				})
+				Themes.Bind(vDiv, {
+					BackgroundColor3 = "RowDivider",
+					BackgroundTransparency = "RowDividerTrans",
+				})
+			end
+
+			local colFrame = InstanceUtil.Create("Frame", {
+				Name = "SplitCol_" .. i,
+				Position = UDim2.new(xAcc, xOff, 0, 0),
+				Size = UDim2.new(wScale, -wCut, 0, 40),
+				BackgroundTransparency = 1,
+				ClipsDescendants = true,
+				ZIndex = 21,
+				Parent = splitRow,
+			})
+			local colList = InstanceUtil.AddListLayout(colFrame, 0, Enum.FillDirection.Vertical, Enum.SortOrder.LayoutOrder)
+			colList.HorizontalAlignment = Enum.HorizontalAlignment.Left
+
+			local colSub = setmetatable({
+				Tab = self.Tab,
+				Window = self.Window,
+				Library = self.Library,
+				Title = self.Title,
+				Wrapper = splitRow,
+				Container = colFrame,
+				ListLayout = colList,
+				_order = 0,
+				_rowCount = 0,
+				_updateHeight = syncSplitHeight,
+			}, Section)
+
+			colFrames[i] = colFrame
+			colLists[i] = colList
+			colSections[i] = colSub
+			trove:Connect(colList:GetPropertyChangedSignal("AbsoluteContentSize"), syncSplitHeight)
+
+			xAcc += wScale
+		end
+
+		self:AttachRow(splitRow)
+		syncSplitHeight()
+		task.defer(syncSplitHeight)
+
+		local splitObj = {
+			Instance = splitRow,
+			Columns = colSections,
+			Left = colSections[1],
+			Right = colSections[2],
+			Center = colCount == 3 and colSections[2] or nil,
+			UpdateLayout = syncSplitHeight,
+		}
+		function splitObj:GetColumn(idx)
+			return colSections[idx]
+		end
+		return splitObj
+	end
+
+	Section.AddColumns = Section.AddSplit
+	Section.AddRow = Section.AddSplit
+
 	return Section
 end
 
@@ -5898,6 +9908,7 @@ __MODULES["Components/Tab"] = function(require)
 	-- Components/Tab.lua: 1:1 macOS System Settings 28px sidebar item & scrollable GroupedFormStyle pane
 
 	local InstanceUtil = require("Utils/Instance")
+	local Pointer = require("Utils/Pointer")
 	local Themes = require("Themes/Themes")
 	local Spring = require("Motion/Spring")
 	local Section = require("Components/Section")
@@ -5921,6 +9932,7 @@ __MODULES["Components/Tab"] = function(require)
 			ZIndex = 13,
 			Parent = windowObj.NavList,
 		})
+		Pointer.Bind(navButton, "PointingHand")
 
 		local activePill = InstanceUtil.Create("Frame", {
 			Name = "ActivePill",
@@ -6069,6 +10081,7 @@ end
 __MODULES["Components/Window"] = function(require)
 	-- Components/Window.lua: 1:1 macOS Sonoma / Sequoia System Settings Chrome (flush 215px sidebar, 52px unified titlebar)
 
+	local ContextActionService = game:GetService("ContextActionService")
 	local Players = game:GetService("Players")
 	local TextService = game:GetService("TextService")
 	local UserInputService = game:GetService("UserInputService")
@@ -6076,6 +10089,7 @@ __MODULES["Components/Window"] = function(require)
 
 	local InstanceUtil = require("Utils/Instance")
 	local Icons = require("Utils/Icons")
+	local Pointer = require("Utils/Pointer")
 	local SearchUtil = require("Utils/Search")
 	local Themes = require("Themes/Themes")
 	local GlassSurface = require("Glass/GlassSurface")
@@ -6083,6 +10097,7 @@ __MODULES["Components/Window"] = function(require)
 	local Trove = require("Core/Trove")
 	local Runtime = require("Core/Runtime")
 	local Notification = require("Components/Notification")
+	local Dialog = require("Components/Dialog")
 	local Tab = require("Components/Tab")
 
 	local Window = {}
@@ -6121,6 +10136,7 @@ __MODULES["Components/Window"] = function(require)
 		if onClick then
 			dot.MouseButton1Click:Connect(onClick)
 		end
+		Pointer.Bind(dot, "PointingHand")
 		return dot
 	end
 
@@ -6139,6 +10155,7 @@ __MODULES["Components/Window"] = function(require)
 		})
 		trove:Add(screenGui)
 		Runtime.RegisterUI(screenGui)
+		Pointer.Init(screenGui, trove)
 
 		local overlayLayer = InstanceUtil.Create("Frame", {
 			Name = "OverlayLayer",
@@ -6299,6 +10316,7 @@ __MODULES["Components/Window"] = function(require)
 			ZIndex = 14,
 			Parent = searchWrap,
 		})
+		Pointer.Bind(tabSearchBox, "IBeam")
 		Themes.Bind(tabSearchBox, {
 			TextColor3 = "TextPrimary",
 			PlaceholderColor3 = "TextMuted",
@@ -6316,6 +10334,7 @@ __MODULES["Components/Window"] = function(require)
 			ZIndex = 15,
 			Parent = searchWrap,
 		})
+		Pointer.Bind(clearSearchBtn, "PointingHand")
 		local clearIcon, clearParts = Icons.Close(clearSearchBtn, Themes.Get().TextMuted, 9, 16)
 		clearIcon.AnchorPoint = Vector2.new(0.5, 0.5)
 		clearIcon.Position = UDim2.new(0.5, 0, 0.5, 0)
@@ -6471,6 +10490,7 @@ __MODULES["Components/Window"] = function(require)
 			ZIndex = 17,
 			Parent = titlebar,
 		})
+		Pointer.Bind(backBtn, "PointingHand")
 		InstanceUtil.AddCorner(backBtn, 6)
 		local backIcon, backParts = Icons.ChevronLeft(backBtn, Themes.Get().TextMuted, 11, 18)
 		backIcon.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -6486,6 +10506,7 @@ __MODULES["Components/Window"] = function(require)
 			ZIndex = 17,
 			Parent = titlebar,
 		})
+		Pointer.Bind(fwdBtn, "PointingHand")
 		InstanceUtil.AddCorner(fwdBtn, 6)
 		local fwdIcon, fwdParts = Icons.ArrowRight(fwdBtn, Themes.Get().TextMuted, 11, 18)
 		fwdIcon.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -6590,6 +10611,8 @@ __MODULES["Components/Window"] = function(require)
 		})
 		Themes.Bind(pillLabel, { TextColor3 = "TextPrimary" })
 
+		local wheelActionName = "AppleGlassUI_WheelLock"
+
 		local self = setmetatable({
 			Library = lib,
 			Trove = trove,
@@ -6600,6 +10623,7 @@ __MODULES["Components/Window"] = function(require)
 			Shadow = shadow,
 			OverlayLayer = overlayLayer,
 			NavList = navList,
+			ResultsList = resultsList,
 			PageContainer = pageContainer,
 			PageTitleLabel = pageTitleLbl,
 			RestorePill = restorePill,
@@ -6608,20 +10632,29 @@ __MODULES["Components/Window"] = function(require)
 			ActiveTab = nil,
 			Minimized = false,
 			WindowDragLocked = false,
+			_scrollLocks = {},
+			_wheelLockBound = false,
+			_wheelActionName = wheelActionName,
 			_animToken = 0,
 			_animating = false,
 			_restorePos = nil,
 			_shadowRest = nil,
 			_tabOrder = 0,
 			_activePopoverCloser = nil,
+			_activeDialog = nil,
 			_history = {},
 			_historyIdx = 0,
 			_navigatingHistory = false,
 			_searchIndex = {},
+			_flagTargets = {},
 			_highlightToken = 0,
 			_activeHighlight = nil,
 			_refreshSearch = nil,
 		}, Window)
+
+		if Notification.BindWindow then
+			Notification.BindWindow(self)
+		end
 
 		local function refreshHistoryButtons()
 			local t = Themes.Get()
@@ -6851,6 +10884,7 @@ __MODULES["Components/Window"] = function(require)
 				cardBtn.MouseButton1Click:Connect(function()
 					self:NavigateToSearchItem(entry)
 				end)
+				Pointer.Bind(cardBtn, "PointingHand")
 			end
 		end
 		self._refreshSearch = buildSearchResults
@@ -6936,6 +10970,17 @@ __MODULES["Components/Window"] = function(require)
 		trove:Connect(restorePill.MouseButton1Click, function()
 			self:Restore()
 		end)
+		Pointer.Bind(restorePill, "PointingHand")
+		Pointer.RegisterSurface(windowRoot, {
+			IsActive = function()
+				return not self.Minimized
+			end,
+		})
+		Pointer.RegisterSurface(restorePill, {
+			IsActive = function()
+				return self.Minimized
+			end,
+		})
 
 		-- Smooth Window Dragging via TrafficLightsBar or Right Titlebar
 		local dragging = false
@@ -6943,6 +10988,9 @@ __MODULES["Components/Window"] = function(require)
 		local startPos = nil
 
 		local function attachDrag(dragSurface)
+			Pointer.Bind(dragSurface, function()
+				return dragging and "ClosedHand" or "OpenHand"
+			end)
 			trove:Connect(dragSurface.InputBegan, function(input)
 				if self.WindowDragLocked or self._animating or self.Minimized then
 					return
@@ -6950,6 +10998,7 @@ __MODULES["Components/Window"] = function(require)
 				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 					self:CloseActivePopover()
 					dragging = true
+					Pointer.SetDrag("WindowDrag", "ClosedHand")
 					dragStart = input.Position
 					startPos = windowRoot.Position
 				end
@@ -6968,7 +11017,10 @@ __MODULES["Components/Window"] = function(require)
 
 		trove:Connect(UserInputService.InputEnded, function(input)
 			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-				dragging = false
+				if dragging then
+					dragging = false
+					Pointer.SetDrag("WindowDrag", nil)
+				end
 			end
 		end)
 
@@ -6984,6 +11036,18 @@ __MODULES["Components/Window"] = function(require)
 			end
 		end)
 
+		trove:Add(function()
+			if self._wheelLockBound then
+				self._wheelLockBound = false
+				pcall(function()
+					ContextActionService:UnbindAction(self._wheelActionName)
+				end)
+			end
+		end)
+		screenGui.Destroying:Connect(function()
+			trove:Clean()
+		end)
+
 		refreshHistoryButtons()
 		return self
 	end
@@ -6993,12 +11057,59 @@ __MODULES["Components/Window"] = function(require)
 		return self._tabOrder
 	end
 
+	function Window:_syncScrollLockState()
+		local locked = next(self._scrollLocks) ~= nil
+		if self.NavList and self.NavList.Parent then
+			self.NavList.ScrollingEnabled = not locked
+		end
+		if self.ResultsList and self.ResultsList.Parent then
+			self.ResultsList.ScrollingEnabled = not locked
+		end
+		for _, tab in ipairs(self.Tabs) do
+			if tab.Page and tab.Page.Parent then
+				tab.Page.ScrollingEnabled = not locked
+			end
+		end
+		if locked and not self._wheelLockBound then
+			self._wheelLockBound = true
+			pcall(function()
+				ContextActionService:BindActionAtPriority(
+					self._wheelActionName,
+					function()
+						return Enum.ContextActionResult.Sink
+					end,
+					false,
+					Enum.ContextActionPriority.High.Value + 5000,
+					Enum.UserInputType.MouseWheel
+				)
+			end)
+		elseif not locked and self._wheelLockBound then
+			self._wheelLockBound = false
+			pcall(function()
+				ContextActionService:UnbindAction(self._wheelActionName)
+			end)
+		end
+	end
+
+	function Window:PushScrollLock(key)
+		if not key then return end
+		self._scrollLocks[key] = true
+		self:_syncScrollLockState()
+	end
+
+	function Window:PopScrollLock(key)
+		if not key then return end
+		self._scrollLocks[key] = nil
+		self:_syncScrollLockState()
+	end
+
 	function Window:CloseActivePopover()
 		if type(self._activePopoverCloser) == "function" then
 			local closer = self._activePopoverCloser
 			self._activePopoverCloser = nil
 			pcall(closer)
 		end
+		self:PopScrollLock("ActivePopover")
 	end
 
 	function Window:SetActivePopover(closerFn)
@@ -7006,6 +11117,23 @@ __MODULES["Components/Window"] = function(require)
 			self:CloseActivePopover()
 		end
 		self._activePopoverCloser = closerFn
+		if closerFn then
+			self:PushScrollLock("ActivePopover")
+		else
+			self:PopScrollLock("ActivePopover")
+		end
+	end
+
+	function Window:Dialog(cfg)
+		return Dialog.Show(self, cfg)
+	end
+
+	function Window:CloseDialog(immediate)
+		if self._activeDialog then
+			local dlg = self._activeDialog
+			self._activeDialog = nil
+			dlg:Close(immediate)
+		end
 	end
 
 	function Window:AddTab(cfg)
@@ -7158,8 +11286,214 @@ __MODULES["Components/Window"] = function(require)
 		end)
 	end
 
+	function Window:RegisterOptionTarget(flag, entry)
+		if flag and type(entry) == "table" then
+			self._flagTargets[tostring(flag)] = entry
+		end
+	end
+
+	-- Navigate to a Tab object, Tab title string, Flag name, Row Instance, or search entry and highlight it
+	function Window:NavigateTo(target)
+		if not target then
+			return false
+		end
+		if self.Minimized then
+			self:Restore()
+		end
+
+		-- Direct Tab object
+		if type(target) == "table" and target.Page and target.NavButton then
+			self:SelectTab(target)
+			return true
+		end
+
+		-- Search entry table { Tab, Row, ... }
+		if type(target) == "table" and target.Tab and target.Row then
+			self:NavigateToSearchItem(target)
+			return true
+		end
+
+		-- Target descriptor { Flag = ..., Tab = ..., Target = ..., Title = ... }
+		if type(target) == "table" then
+			local inner = target.Flag or target.Target or target.Title or target.Tab
+			if inner then
+				return self:NavigateTo(inner)
+			end
+			return false
+		end
+
+		local key = tostring(target)
+
+		-- 1. Registered Flag lookup
+		local flagEntry = self._flagTargets[key]
+		if flagEntry and flagEntry.Tab then
+			if flagEntry.Row and flagEntry.Row.Parent then
+				self:NavigateToSearchItem(flagEntry)
+			else
+				self:SelectTab(flagEntry.Tab)
+			end
+			return true
+		end
+
+		-- 2. Exact Row Instance match
+		if typeof(target) == "Instance" then
+			for _, entry in ipairs(self._searchIndex) do
+				if entry.Row == target then
+					self:NavigateToSearchItem(entry)
+					return true
+				end
+			end
+		end
+
+		-- 3. Exact or case-insensitive Tab title match
+		local lowerKey = string.lower(key)
+		for _, tab in ipairs(self.Tabs) do
+			if tab.Title == key or string.lower(tab.Title) == lowerKey then
+				self:SelectTab(tab)
+				return true
+			end
+		end
+
+		-- 4. Search index Title / Description / Section match
+		local exactMatch, partialMatch = nil, nil
+		for _, entry in ipairs(self._searchIndex) do
+			local tLower = string.lower(entry.Title or "")
+			if entry.Row and entry.Row.Parent then
+				if tLower == lowerKey then
+					exactMatch = entry
+					break
+				elseif not partialMatch and (string.find(tLower, lowerKey, 1, true) or string.find(string.lower(entry.Description or ""), lowerKey, 1, true)) then
+					partialMatch = entry
+				end
+			end
+		end
+		if exactMatch or partialMatch then
+			self:NavigateToSearchItem(exactMatch or partialMatch)
+			return true
+		end
+
+		return false
+	end
+
+	function Window:Notify(cfg)
+		cfg = type(cfg) == "table" and table.clone(cfg) or {}
+		cfg.Window = self
+		return Notification.Notify(cfg)
+	end
+
+	function Window:LiveActivity(cfg)
+		cfg = type(cfg) == "table" and table.clone(cfg) or {}
+		cfg.Window = self
+		return Notification.LiveActivity(cfg)
+	end
+
+	function Window:Snippet(cfg)
+		cfg = type(cfg) == "table" and table.clone(cfg) or {}
+		cfg.Window = self
+		return Notification.Snippet(cfg)
+	end
+
+	-- Check whether a required setting/flag is enabled; if not, show an actionable Snippet notification
+	-- with Enable + Go-to-Settings buttons that toggle the control or navigate straight to its row.
+	function Window:RequireSetting(cfg)
+		cfg = cfg or {}
+		local flag = cfg.Flag
+		local opt = flag and self.Library and self.Library.Options and self.Library.Options[flag] or nil
+		local targetEntry = flag and self._flagTargets[tostring(flag)] or nil
+
+		local isMet = false
+		if type(cfg.Check) == "function" then
+			isMet = cfg.Check(opt) == true
+		elseif opt ~= nil then
+			if opt.Enabled ~= nil then
+				isMet = opt.Enabled == true
+			elseif type(opt.Value) == "boolean" then
+				isMet = opt.Value == true
+			elseif type(opt.Value) == "string" then
+				isMet = opt.Value ~= ""
+			elseif type(opt.Value) == "number" then
+				isMet = opt.Value > 0
+			else
+				isMet = opt.Value ~= nil
+			end
+		end
+
+		if isMet then
+			return true, nil
+		end
+
+		local humanTitle = targetEntry and targetEntry.Title
+		if targetEntry and targetEntry.Row and (not humanTitle or humanTitle == tostring(flag)) then
+			for _, entry in ipairs(self._searchIndex) do
+				if entry.Row == targetEntry.Row and entry.Title and entry.Title ~= "" then
+					humanTitle = entry.Title
+					break
+				end
+			end
+		end
+		local settingName = cfg.SettingTitle or humanTitle or tostring(flag or "Setting")
+		local tabName = (targetEntry and targetEntry.Tab and targetEntry.Tab.Title) or cfg.Tab or "Settings"
+		local title = cfg.Title or (settingName .. " Required")
+		local content = cfg.Content or string.format("Enable %s in %s before continuing.", settingName, tabName)
+
+		local buttons = {}
+		if cfg.AllowEnable ~= false and opt then
+			table.insert(buttons, {
+				Title = cfg.EnableText or "Enable Now",
+				Style = "Primary",
+				Navigate = cfg.NavigateOnEnable and (cfg.Navigate or flag) or nil,
+				KeepOpen = cfg.KeepOpenOnEnable == true,
+				Callback = function(notif)
+					if type(opt.SetEnabled) == "function" then
+						opt:SetEnabled(true)
+					elseif type(opt.SetValue) == "function" then
+						opt:SetValue(true)
+					end
+					if cfg.KeepOpenOnEnable then
+						notif:Update({
+							Icon = "Check",
+							Duration = 2.2,
+							Buttons = {
+								{
+									Title = cfg.DoneText or "Done",
+									Style = "Default",
+								},
+							},
+						})
+					end
+					if type(cfg.OnEnabled) == "function" then
+						task.spawn(cfg.OnEnabled, opt, notif)
+					end
+				end,
+			})
+		end
+
+		table.insert(buttons, {
+			Title = cfg.NavigateText or ("Open " .. tabName),
+			Style = (cfg.AllowEnable == false or not opt) and "Primary" or "Default",
+			Navigate = cfg.Navigate or flag or tabName,
+			Callback = cfg.OnNavigate,
+		})
+
+		local handle = self:Snippet({
+			Id = cfg.Id or ("Require_" .. tostring(flag or settingName)),
+			Title = title,
+			Subtitle = cfg.Subtitle or tabName,
+			Content = content,
+			Icon = cfg.Icon or "Warning",
+			Duration = cfg.Duration ~= nil and cfg.Duration or 8,
+			Buttons = buttons,
+		})
+
+		return false, handle
+	end
+
 	function Window:SetTheme(themeName)
 		return Themes.SetTheme(themeName)
+	end
+
+	function Window:SetPointersEnabled(enabled)
+		Pointer.SetEnabled(enabled)
 	end
 
 	-- Shadow fade helpers (UIShadow uses Transparency, 9-slice fallback uses ImageTransparency)
@@ -7275,6 +11609,7 @@ __MODULES["Components/Window"] = function(require)
 	end
 
 	function Window:Destroy()
+		self:CloseDialog(true)
 		self:CloseActivePopover()
 		GlassSurface.DestroyBackdropBlur()
 		self.Trove:Destroy()
@@ -7289,6 +11624,7 @@ __MODULES["Core/Init"] = function(require)
 	local Runtime = require("Core/Runtime")
 	local Themes = require("Themes/Themes")
 	local GlassSurface = require("Glass/GlassSurface")
+	local Pointer = require("Utils/Pointer")
 	local Notification = require("Components/Notification")
 	local Window = require("Components/Window")
 
@@ -7297,6 +11633,7 @@ __MODULES["Core/Init"] = function(require)
 		Options = {},
 		Themes = Themes,
 		Runtime = Runtime,
+		Pointer = Pointer,
 	}
 
 	function AppleGlassUI:CreateWindow(cfg)
@@ -7334,6 +11671,14 @@ __MODULES["Core/Init"] = function(require)
 		return Notification.Notify(cfg)
 	end
 
+	function AppleGlassUI:LiveActivity(cfg)
+		return Notification.LiveActivity(cfg)
+	end
+
+	function AppleGlassUI:Snippet(cfg)
+		return Notification.Snippet(cfg)
+	end
+
 	function AppleGlassUI:SetTheme(name)
 		return Themes.SetTheme(name)
 	end
@@ -7357,6 +11702,10 @@ __MODULES["Core/Init"] = function(require)
 	-- value: 0 (opaque) .. 0.9 (most see-through), or nil to restore the theme default
 	function AppleGlassUI:SetWindowTransparency(value)
 		GlassSurface.SetWindowTransparency(value)
+	end
+
+	function AppleGlassUI:SetPointersEnabled(enabled)
+		Pointer.SetEnabled(enabled)
 	end
 
 	function AppleGlassUI:GetWindowTransparency()

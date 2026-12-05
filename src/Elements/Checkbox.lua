@@ -3,6 +3,7 @@
 
 local InstanceUtil = require("Utils/Instance")
 local Icons = require("Utils/Icons")
+local Pointer = require("Utils/Pointer")
 local Themes = require("Themes/Themes")
 local Spring = require("Motion/Spring")
 local Signal = require("Core/Signal")
@@ -29,6 +30,7 @@ function Checkbox.New(section, cfg, flag)
 		Text = "",
 		ZIndex = 22,
 	})
+	Pointer.Bind(row, "PointingHand")
 	InstanceUtil.AddPadding(row, 8, 12, 8, 12)
 
 	local titleLbl = InstanceUtil.Create("TextLabel", {

@@ -3,6 +3,7 @@
 
 local InstanceUtil = require("Utils/Instance")
 local Icons = require("Utils/Icons")
+local Pointer = require("Utils/Pointer")
 local Themes = require("Themes/Themes")
 local Spring = require("Motion/Spring")
 local Signal = require("Core/Signal")
@@ -76,6 +77,7 @@ function Input.CreateWidget(section, parent, cfg, flag)
 		ZIndex = 24,
 		Parent = wrap,
 	})
+	Pointer.Bind(box, "IBeam")
 	Themes.Bind(box, {
 		TextColor3 = "TextPrimary",
 		PlaceholderColor3 = "TextMuted",
@@ -93,6 +95,7 @@ function Input.CreateWidget(section, parent, cfg, flag)
 		ZIndex = 25,
 		Parent = wrap,
 	})
+	Pointer.Bind(clearBtn, "PointingHand")
 	local cIcon, cParts = Icons.Close(clearBtn, Themes.Get().TextMuted, 8, 26)
 	cIcon.AnchorPoint = Vector2.new(0.5, 0.5)
 	cIcon.Position = UDim2.new(0.5, 0, 0.5, 0)

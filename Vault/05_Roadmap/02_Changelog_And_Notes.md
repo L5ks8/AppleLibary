@@ -112,6 +112,34 @@ Dieser Bereich dient als lebendiges Logbuch für alle künftigen Design-Ideen, R
 - **Idee / Entscheidung:** Jedes Theme hat jetzt seine eigene modulare Datei (`src/Themes/MacBookDark.lua`, `MacBookBlack.lua`, `MacBookGrey.lua`, `MacBookWhite.lua`); `src/Themes/Themes.lua` bindet sie nur noch über `require("Themes/...")` ein und `Build/Bundler/bundle.py` bündelt alle 4 Theme-Module direkt vor `Themes/Themes`.
 - **Zusätzlich:** Neuer Obsidian-Vault-Bereich `06_Apple_Hub/` ([[00_Hub_Home]] bis [[04_Hub_Changelog_And_Notes]]) samt Verlinkung in [[00_Home]] für den eigenständigen Hub im Ordner `AppleHub/`.
 
+## Eintrag #14 — 2026-12-05: Modal Dialogs (`Dialog.lua`), Steppers (`Stepper.lua`) & Split-Columns (`Section:AddSplit`)
+- **Idee / Entscheidung:** Ergänzung zentraler macOS-Komponenten nach direktem Nutzer-Feedback:
+  - **`src/Components/Dialog.lua`:** Zentriertes macOS-Confirmation-Sheet (`Window:Dialog`, `Window:CloseDialog`) mit Scrim, Icon-Badge und bis zu 3 Buttons (`Destructive`, `Accent`/`Primary`, `Secondary`).
+  - **`src/Elements/Stepper.lua`:** `Section:AddStepper` mit `ValuePill` und gekapseltem `[ - | + ]`-Control inkl. konzentrischer Hover-Fills (`Radius = 5`) und Hold-to-Repeat.
+  - **`Section:AddSplit` / `AddColumns` / `AddRow`:** Nebeneinander platzierbare Spalten (`2–4` Columns) mit vertikalen `1px`-Hairline-Trennern und automatischer Höhen-Synchronisation.
+- **Verifikation:** Live auf `L5ks8` & `qay_1098` (0 Konsolen-Fehler, Screenshots geprüft).
+
+## Eintrag #15 — 2026-12-05: Blaue Linear-Slider, Date/Time/Wheel-Picker & Scroll-Isolation
+- **Idee / Entscheidung:** Umbau von `Slider.lua` & neues Element `Picker.lua` nach Apple HIG:
+  - **`Slider.lua`:** Grüne Compact-Bar-Slider entfernt; behalten wurden `Linear` (mit/ohne `TickMarks`) und `Capsule` in Apple Blue (`ToggleOnBg`, `0, 122, 255` Light / `10, 132, 255` Dark).
+  - **`Picker.lua`:** `Date` (opaker Monochrom-Kalender als `Compact`-Popover oder `Inline` mit blauem Toggle) & `Time`/`DateTime`/`Columns` (`Wheels`-Drum mit exponentiellem Inertia-Scrolling); blaue/grüne Chip-Grids & Kalender-Fremdfarben entfernt.
+  - **Scroll- & Popover-Isolation:** `InstanceUtil.CreateWheelSink` (`CanvasSize = 20000`, `CanvasPosition = 10000`) fängt `MouseWheel` ohne Kamera-Zoom ab; `Window:PushScrollLock`/`PopScrollLock` sperrt alle UI-`ScrollingFrame`s + CAS-Lock; `isWheelInteractive` blockt Hintergrund-Wheels bei aktivem Popover/Dialog; `IgnoreGuiInset`-korrigierte `GetMouseLocation`-Bounds (`ScreenGui.AbsolutePosition = {0, -58}`) + volle `WheelsBody`-Breite beheben den 58px-Versatz.
+- **Verifikation:** Live auf `qay_1098` (`PID 24740`) inklusive offener `Time`- & `Date`-Popovers (`BackgroundTransparency = 0`, `ScrollLock`, 0 Konsolenfehler) → [[13_Dialogs_Steppers_LinearSliders_Pickers_And_SplitLayouts]].
+
+## Eintrag #16 — 2026-12-05: Apple HIG Notifications, Live Activities, Snippets & Navigation (`Notification.lua`, `Window.lua`)
+- **Idee / Entscheidung:** Ausbau des Benachrichtigungssystems anhand der Apple HIG für *Notifications*, *Live Activities* und *Snippets*:
+  - **Action-Buttons:** Max. **2** Buttons nebeneinander pro Notification (`Primary` Blue / `Default` / `Destructive`), mit `Enable`, `Navigate`/`Target`/`Tab`, `Callback`, `KeepOpen` & Hover-Pause.
+  - **Bereinigte Monochrom-Optik:** Alle Notification-Icons weiß (`TextPrimary`), kein Status-Pill-Streifen und kein buntes Badge-Feld oben rechts (nur schlichter `Timestamp` / plain Timer `00:00`).
+  - **Live Activities & Snippets:** `Window:LiveActivity` (persistent, `Id`-Deduplizierung, `Timer`, `Progress`-Bar, `Update`/`SetProgress`/`End`), `Window:Snippet`, `Window:NavigateTo` (Restaurierung, Tab-Wechsel, Smooth-Scroll + `SearchRowHighlight`) und `Window:RequireSetting` (prüft Pflicht-Flags und öffnet direkt „Enable Now“ + „Show Setting“).
+- **Verifikation:** Live auf `qay_1098` (`Custom Speed Required` → Tab-Sprung + `SearchRowHighlight` + Direkt-Aktivierung, `LiveActivity`, `Snippet`, Screenshots, 0 UI-Fehler) → [[14_Action_Notifications_LiveActivities_Snippets_And_Pointers]].
+
+## Eintrag #17 — 2026-12-05: Light-Mode Primary Button Fix (`Button.lua`, `Dialog.lua`)
+- **Idee / Entscheidung:** Im `MacBookWhite` Light Mode renderten `Primary`-Buttons (`Apply`, `Run`) wegen `PillPrimaryBg` (`RGB 40, 40, 44`) schwarz. `Primary`/`Accent` in `Button.lua` & `Dialog.lua` binden jetzt sauber an `ToggleOnBg` (Apple Blue `0, 122, 255` Light / `10, 132, 255` Dark) mit weißem Text (`darkCount = 0` auf `qay_1098` im `MacBookWhite`-Theme per Screenshot bestätigt).
+
+## Eintrag #18 — 2026-12-05: Apple macOS `@2x` Pointer-System (`src/Utils/Pointer.lua`)
+- **Idee / Entscheidung:** Umsetzung der Apple *Pointing Devices* HIG mit den 7 hochgeladenen `@2x` macOS-Cursor-Assets (`Default`, `PointingHand`, `OpenHand`, `ClosedHand`, `IBeam`, `Crosshair`, `Disappearing` — Creator-Hub Decal-IDs auf reale Image-Texture-IDs aufgelöst + `PreloadAsync` + `rbxthumb://`-Fallback).
+- **Integration:** Gebunden an alle UI-Flächen, Controls, Slider, Textfelder, `ColorPicker`-Canvas (`Crosshair`), `Wheels` und `Titlebar`-Drag (`OpenHand` → `ClosedHand`), isoliert auf UI-Surfaces mit automatischer Rückgabe an den Roblox-Cursor beim Verlassen oder Unload. Live auf `qay_1098` verifiziert (0 Konsolenfehler) → [[14_Action_Notifications_LiveActivities_Snippets_And_Pointers]].
+
 ---
 
 ---

@@ -84,13 +84,23 @@ ActionsGroup:AddButton({
 
 ActionsGroup:AddButton({
 	Title = "Reset All Settings",
+	Description = "Opens a macOS destructive confirmation sheet",
 	Style = "Destructive",
 	ActionText = "Reset...",
 	Callback = function()
-		Library:Notify({
-			Title = "Reset",
-			Content = "Defaults restored.",
-			Duration = 2.5,
+		Window:Dialog({
+			Title = "Reset All Settings?",
+			Content = "This restores every toggle, stepper, and hotkey back to its factory defaults. This cannot be undone.",
+			ConfirmText = "Reset Settings",
+			CancelText = "Cancel",
+			Style = "Destructive",
+			OnConfirm = function()
+				Library:Notify({
+					Title = "Reset",
+					Content = "Defaults restored.",
+					Duration = 2.5,
+				})
+			end,
 		})
 	end,
 })
@@ -136,46 +146,237 @@ TogglesGroup:AddCheckbox("RememberTab", {
 	Default = false,
 })
 
+local NotifGroup = GeneralTab:AddSection({
+	Title = "Notifications, Snippets & Live Activities",
+})
+
+NotifGroup:AddButton({
+	Title = "Actionable Notification",
+	Description = "macOS Banner with direct action & page navigation buttons",
+	Style = "Secondary",
+	ActionText = "Send",
+	Callback = function()
+		Window:Notify({
+			Title = "Display Profile Updated",
+			Subtitle = "Control Center",
+			Content = "Brightness and Scale Steps are ready to review.",
+			Icon = "Info",
+			Duration = 6,
+			Buttons = {
+				{
+					Title = "Open Control Center",
+					Style = "Primary",
+					Navigate = "MasterOpacity",
+				},
+				{
+					Title = "Dismiss",
+					Style = "Default",
+				},
+			},
+		})
+	end,
+})
+
+NotifGroup:AddButton({
+	Title = "Start Speed Boost (Requires Toggle)",
+	Description = "Checks CustomSpeedToggle; sends Requirement Snippet with Enable & Go-to-Setting buttons",
+	Style = "Primary",
+	ActionText = "Run",
+	Callback = function()
+		local ok = Window:RequireSetting({
+			Flag = "CustomSpeedToggle",
+			Title = "Custom Speed Required",
+			Content = "Turn on Custom Speed before starting the speed boost.",
+			EnableText = "Enable & Start",
+			NavigateText = "Show Setting",
+			KeepOpenOnEnable = true,
+			OnEnabled = function()
+				Window:LiveActivity({
+					Id = "SpeedBoostActivity",
+					Title = "Speed Boost Active",
+					Subtitle = "General",
+					Content = "Running at configured speed limit.",
+					Progress = 1,
+					Duration = 3.5,
+				})
+			end,
+		})
+		if ok then
+			Window:Notify({
+				Title = "Speed Boost Started",
+				Content = "Custom Speed is enabled and active.",
+				Icon = "Check",
+				Duration = 2.5,
+			})
+		end
+	end,
+})
+
+local demoActivitySeq = 0
+NotifGroup:AddButton({
+	Title = "Live Activity (Timer & Progress)",
+	Description = "Persistent Apple Live Activity with live timer, progress bar & controls",
+	Style = "Secondary",
+	ActionText = "Start",
+	Callback = function()
+		demoActivitySeq += 1
+		local seq = demoActivitySeq
+		local paused = false
+		local act
+		act = Window:LiveActivity({
+			Id = "DemoLiveHunt",
+			Title = "Sea Beast Radar",
+			Subtitle = "Live Activity",
+			Content = "Scanning ocean sectors for spawns...",
+			Icon = "Activity",
+			Progress = 0.15,
+			ProgressLeft = "Sector 1 / 4",
+			ProgressRight = "15%",
+			Timer = true,
+			Buttons = {
+				{
+					Title = "Pause",
+					Style = "Default",
+					KeepOpen = true,
+					Callback = function(_, btn)
+						paused = not paused
+						btn.Text = paused and "Resume" or "Pause"
+						act:Update({
+							Content = paused and "Radar paused." or "Scanning ocean sectors for spawns...",
+						})
+					end,
+				},
+				{
+					Title = "Open Pickers",
+					Style = "Primary",
+					KeepOpen = true,
+					Navigate = "MultiColOptionsToggle",
+				},
+			},
+		})
+		task.spawn(function()
+			local pct = 0.15
+			for step = 2, 4 do
+				task.wait(1.3)
+				if seq ~= demoActivitySeq or act._dismissed then
+					return
+				end
+				while paused and seq == demoActivitySeq and not act._dismissed do
+					task.wait(0.2)
+				end
+				if seq ~= demoActivitySeq or act._dismissed then
+					return
+				end
+				pct = step * 0.25
+				act:Update({
+					Progress = pct,
+					ProgressLeft = string.format("Sector %d / 4", step),
+					ProgressRight = string.format("%d%%", math.round(pct * 100)),
+				})
+			end
+			task.wait(1.0)
+			if seq == demoActivitySeq and not act._dismissed then
+				act:End({
+					Title = "Scan Complete",
+					Content = "4/4 ocean sectors scanned.",
+					Progress = 1,
+					ProgressLeft = "Complete",
+					ProgressRight = "100%",
+					Buttons = {
+						{ Title = "View Preset", Style = "Primary", Navigate = "MultiColOptionsToggle" },
+						{ Title = "Done", Style = "Default" },
+					},
+					Duration = 4,
+				})
+			end
+		end)
+	end,
+})
+
+NotifGroup:AddButton({
+	Title = "Interactive Snippet (Confirmation)",
+	Description = "Apple Snippet card with confirmation & navigation buttons",
+	Style = "Secondary",
+	ActionText = "Preview",
+	Callback = function()
+		Window:Snippet({
+			Id = "DemoSnippetConfirm",
+			Title = "Switch Profile Preset",
+			Subtitle = "Inputs & Pickers",
+			Content = "Confirm switching active preset or inspect controls directly.",
+			Icon = "Info",
+			Duration = 8,
+			Buttons = {
+				{
+					Title = "Confirm",
+					Style = "Primary",
+					KeepOpen = true,
+					Callback = function(n)
+						n:Update({
+							Icon = "Check",
+							Content = "Preset applied successfully.",
+							Duration = 2.2,
+							Buttons = { { Title = "Done", Style = "Default" } },
+						})
+					end,
+				},
+				{
+					Title = "Open Pickers",
+					Style = "Default",
+					Navigate = "Inputs & Pickers",
+				},
+			},
+		})
+	end,
+})
+
 -- Tab 2: Control Center Sliders
 local SlidersTab = Window:AddTab({
 	Title = "Control Center",
 })
 
 local SlidersGroup = SlidersTab:AddSection({
-	Title = "Sound & Display",
+	Title = "Linear Sliders (macOS)",
 })
 
-SlidersGroup:AddSlider("MasterOpacity", {
-	Title = "Display Brightness",
+local SlidersSplit = SlidersGroup:AddSplit(2)
+
+SlidersSplit.Left:AddSlider("MasterOpacity", {
+	Title = "Brightness",
+	Style = "Linear",
+	TickMarks = false,
 	Min = 0,
 	Max = 100,
-	Default = 72,
+	Default = 58,
 	Rounding = 0,
 	Suffix = "%",
-	Height = 26,
 	Callback = function(v)
 		print("[macOS UI] MasterOpacity =", v)
 	end,
 })
 
-SlidersGroup:AddSlider("SpringTension", {
-	Title = "Motion Response",
-	Min = 10,
-	Max = 120,
-	Default = 68,
+SlidersSplit.Right:AddSlider("TickedScale", {
+	Title = "Scale Steps",
+	Style = "Linear",
+	TickMarks = true,
+	Ticks = 9,
+	SnapToTicks = true,
+	Min = 0,
+	Max = 100,
+	Default = 50,
 	Rounding = 1,
-	Suffix = " hz",
-	Height = 26,
+	Suffix = "%",
 })
 
 SlidersGroup:AddSlider("WalkSpeedBoost", {
-	Title = "Tracking Speed",
+	Title = "Control Center Capsule",
+	Style = "Capsule",
 	Min = 16,
 	Max = 250,
 	Default = 140,
 	Rounding = 0,
 	Suffix = " px",
-	Height = 28,
+	Height = 26,
 })
 
 -- Tab 3: Dropdowns (Small, Big, Searchable, Multi-Select)
@@ -285,11 +486,76 @@ InputsGroup:AddSegmented("RenderProfile", {
 	Default = "Med",
 })
 
+InputsGroup:AddStepper("RetryAttempts", {
+	Title = "Max Retries",
+	Description = "macOS stepper with press-and-hold repeat",
+	Min = 0,
+	Max = 10,
+	Step = 1,
+	Default = 3,
+})
+
+InputsGroup:AddStepper("ActionDelay", {
+	Title = "Action Delay",
+	Description = "Step in fine increments with suffix readout",
+	Min = 0.0,
+	Max = 5.0,
+	Step = 0.5,
+	Default = 1.5,
+	Suffix = "s",
+})
+
 InputsGroup:AddColorPicker("EspHighlightColor", {
 	Title = "ESP Highlight Color",
 	Description = "macOS color well with HSV canvas, Hue/Opacity & Hex",
 	Default = Color3.fromRGB(10, 132, 255),
 	Alpha = true,
+})
+
+local PickersGroup = InputsTab:AddSection({
+	Title = "Apple Pickers (Compact, Inline & Wheels)",
+})
+
+local TopPickersSplit = PickersGroup:AddSplit(2)
+
+TopPickersSplit.Left:AddDatePicker("CompactDate", {
+	Title = "Date",
+	Style = "Compact",
+	Default = { Year = 2025, Month = 4, Day = 1 },
+})
+
+TopPickersSplit.Right:AddTimePicker("CompactTime", {
+	Title = "Time",
+	Style = "Compact",
+	Default = { Hour = 8, Minute = 0, Period = "PM" },
+})
+
+local MainPickersSplit = PickersGroup:AddSplit(2)
+
+MainPickersSplit.Left:AddDatePicker("InlineDateToggle", {
+	Title = "Schedule",
+	Style = "Inline",
+	WithToggle = true,
+	ToggleDefault = true,
+	Default = { Year = 2025, Month = 4, Day = 1 },
+})
+
+MainPickersSplit.Right:AddTimePicker("WheelTime", {
+	Title = "Time (Wheels)",
+	Style = "Wheels",
+	Default = { Hour = 8, Minute = 0, Period = "PM" },
+})
+
+PickersGroup:AddWheelPicker("MultiColOptionsToggle", {
+	Title = "Farm Preset (Multi-Column + Toggle)",
+	WithToggle = true,
+	ToggleDefault = true,
+	Columns = {
+		{ "Sea Beast", "Terrorshark", "Leviathan", "Darkbeard" },
+		{ "Dragonstorm", "Dark Blade", "Godhuman", "Skills" },
+		{ "Safe", "Fast", "AFK" },
+	},
+	Default = { "Sea Beast", "Dragonstorm", "Safe" },
 })
 
 -- Tab 5: Appearance

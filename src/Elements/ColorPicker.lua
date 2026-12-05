@@ -4,6 +4,7 @@
 local UserInputService = game:GetService("UserInputService")
 
 local InstanceUtil = require("Utils/Instance")
+local Pointer = require("Utils/Pointer")
 local Themes = require("Themes/Themes")
 local GlassSurface = require("Glass/GlassSurface")
 local Spring = require("Motion/Spring")
@@ -57,6 +58,7 @@ function ColorPicker.CreateWidget(section, parent, cfg, flag)
 		ZIndex = 24,
 		Parent = parent,
 	})
+	Pointer.Bind(trigger, "PointingHand")
 
 	local hexLabel = nil
 	if not inline then
@@ -197,6 +199,7 @@ function ColorPicker.CreateWidget(section, parent, cfg, flag)
 			ZIndex = 548,
 			Parent = overlay,
 		})
+		Pointer.RegisterSurface(holder)
 		activePopover = holder
 
 		local pop = InstanceUtil.Create("Frame", {
@@ -232,6 +235,7 @@ function ColorPicker.CreateWidget(section, parent, cfg, flag)
 			ZIndex = 552,
 			Parent = pop,
 		})
+		Pointer.Bind(svFrame, "Crosshair")
 		InstanceUtil.AddCorner(svFrame, 6)
 		InstanceUtil.AddStroke(svFrame, theme.Hairline, 1, 0.65)
 
@@ -288,6 +292,7 @@ function ColorPicker.CreateWidget(section, parent, cfg, flag)
 			ZIndex = 552,
 			Parent = pop,
 		})
+		Pointer.Bind(hueBar, "OpenHand")
 		InstanceUtil.AddCorner(hueBar, 7)
 		InstanceUtil.Create("UIGradient", {
 			Color = ColorSequence.new({
@@ -327,6 +332,7 @@ function ColorPicker.CreateWidget(section, parent, cfg, flag)
 				ZIndex = 552,
 				Parent = pop,
 			})
+			Pointer.Bind(alphaBar, "OpenHand")
 			InstanceUtil.AddCorner(alphaBar, 7)
 			alphaFill = InstanceUtil.Create("Frame", {
 				Size = UDim2.new(1, 0, 1, 0),
@@ -397,6 +403,7 @@ function ColorPicker.CreateWidget(section, parent, cfg, flag)
 			ZIndex = 553,
 			Parent = hexBoxWrap,
 		})
+		Pointer.Bind(hexBox, "IBeam")
 
 		if showAlpha then
 			alphaPctLbl = InstanceUtil.Create("TextLabel", {

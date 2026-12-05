@@ -73,8 +73,8 @@ AppleGlass:Notify({
 
 | Objekt | Wichtige Methoden |
 | :--- | :--- |
-| **`Library`** | `:CreateWindow(cfg)`, `:Notify(cfg)`, `:SetTheme(name)`, `:SetGlassQuality(q)`, `:SetAccent(color)`, `:Unload()`, `.Options[flag]` |
-| **`Window`** | `:AddTab(cfg)`, `:AddTabCategory(name)`, `:SelectTab(idxOrTitle)`, `:Dialog(cfg)`, `:Minimize()`, `:Restore()`, `:Destroy()`, `:SetTitle(t)` |
-| **`Tab`** | `:AddSection(cfg)`, `:AddSplit(cfg)`, `:SetVisible(bool)` |
-| **`Section`** | `:AddButton`, `:AddToggle`, `:AddSlider`, `:AddDropdown`, `:AddMultiDropdown`, `:AddInput`, `:AddKeybind`, `:AddColorpicker`, `:AddParagraph`, `:AddLabel`, `:AddDivider`, `:AddCodeBlock`, `:AddProgressBar`, `:AddSegmentedControl`, `:SetCollapsed(bool)` |
-| **`Element`** | `:SetValue(val, silent)`, `:GetValue()`, `:OnChanged(fn)`, `:SetTitle(s)`, `:SetDesc(s)`, `:SetTooltip(s)`, `:SetVisible(b)`, `:Lock(reason)`, `:Unlock()`, `:Destroy()` |
+| **`Library`** | `:CreateWindow(cfg)`, `:Notify(cfg)`, `:LiveActivity(cfg)`, `:Snippet(cfg)`, `:SetTheme(name)`, `:SetGlassQuality(q)`, `:SetWorldBlur(b)`, `:SetWindowTransparency(v)`, `:SetPointersEnabled(b)`, `:Unload()`, `.Options[flag]` |
+| **`Window`** | `:AddTab(cfg)`, `:SelectTab(tab)`, `:Notify(cfg)`, `:LiveActivity(cfg)`, `:Snippet(cfg)`, `:RequireSetting(cfg)`, `:NavigateTo(target)`, `:Dialog(cfg)`, `:CloseDialog(immediate)`, `:SetActivePopover(fn)`, `:CloseActivePopover()`, `:PushScrollLock(key)`, `:PopScrollLock(key)`, `:SetPointersEnabled(b)`, `:Minimize()`, `:Restore()`, `:Toggle()`, `:Destroy()` |
+| **`Tab`** | `:AddSection(cfg)`, `:SetSelected(bool)` |
+| **`Section`** | `:AddButton`, `:AddToggle`, `:AddCheckbox`, `:AddSlider`, `:AddStepper`, `:AddPicker`, `:AddDatePicker`, `:AddTimePicker`, `:AddWheelPicker`, `:AddDropdown`, `:AddSmallDropdown`, `:AddBigDropdown`, `:AddMultiDropdown`, `:AddInput`, `:AddKeybind`, `:AddColorPicker`, `:AddSegmented`, `:AddParagraph`, `:AddSplit(countOrCfg)` / `:AddColumns` / `:AddRow` |
+| **`Element`** | `:SetValue(val, silent)`, `:GetValue()`, `:OnChanged(fn)`, `:SetTitle(s)` *(Button/etc.)* |

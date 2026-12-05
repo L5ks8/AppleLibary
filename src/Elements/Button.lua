@@ -4,6 +4,7 @@
 local TextService = game:GetService("TextService")
 
 local InstanceUtil = require("Utils/Instance")
+local Pointer = require("Utils/Pointer")
 local Themes = require("Themes/Themes")
 local Spring = require("Motion/Spring")
 local KeybindElement = require("Elements/Keybind")
@@ -98,10 +99,12 @@ function Button.New(section, cfg)
 		ZIndex = 24,
 		Parent = rightControls,
 	})
+	Pointer.Bind(pushBtn, "PointingHand")
 	InstanceUtil.AddCorner(pushBtn, 6)
 
-	if style == "Primary" then
-		Themes.Bind(pushBtn, { BackgroundColor3 = "PillPrimaryBg", TextColor3 = "PillPrimaryText" })
+	if style == "Primary" or style == "Accent" then
+		Themes.Bind(pushBtn, { BackgroundColor3 = "ToggleOnBg" })
+		pushBtn.TextColor3 = Color3.new(1, 1, 1)
 		pushBtn.BackgroundTransparency = 0
 	elseif style == "Destructive" then
 		Themes.Bind(pushBtn, { BackgroundColor3 = "ControlBg", TextColor3 = "TextPrimary" })
@@ -132,7 +135,7 @@ function Button.New(section, cfg)
 		Spring.Tween(pushBtn, { BackgroundTransparency = math.min(0.4, prevTrans + 0.14) }, "Fast")
 		task.delay(0.09, function()
 			if pushBtn.Parent then
-				local target = style == "Primary" and 0 or (style == "Destructive" and 0.08 or Themes.Get().ControlTransparency)
+				local target = (style == "Primary" or style == "Accent" or style == "Destructive") and (style == "Destructive" and 0.08 or 0) or Themes.Get().ControlTransparency
 				Spring.Tween(pushBtn, { BackgroundTransparency = target }, "Fast")
 			end
 		end)
@@ -147,13 +150,19 @@ function Button.New(section, cfg)
 
 	local trove = section.Window.Trove
 	trove:Connect(pushBtn.MouseEnter, function()
-		if style ~= "Primary" then
-			Spring.Tween(pushBtn, { BackgroundColor3 = Themes.Get().ControlHover }, "Fast")
+		local t = Themes.Get()
+		if style == "Primary" or style == "Accent" then
+			Spring.Tween(pushBtn, { BackgroundColor3 = t.ToggleOnBg:Lerp(Color3.new(1, 1, 1), 0.14) }, "Fast")
+		else
+			Spring.Tween(pushBtn, { BackgroundColor3 = t.ControlHover }, "Fast")
 		end
 	end)
 	trove:Connect(pushBtn.MouseLeave, function()
-		if style ~= "Primary" then
-			Spring.Tween(pushBtn, { BackgroundColor3 = Themes.Get().ControlBg }, "Fast")
+		local t = Themes.Get()
+		if style == "Primary" or style == "Accent" then
+			Spring.Tween(pushBtn, { BackgroundColor3 = t.ToggleOnBg }, "Fast")
+		else
+			Spring.Tween(pushBtn, { BackgroundColor3 = t.ControlBg }, "Fast")
 		end
 	end)
 	trove:Connect(pushBtn.MouseButton1Click, triggerAction)

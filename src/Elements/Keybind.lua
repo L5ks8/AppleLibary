@@ -6,6 +6,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local InstanceUtil = require("Utils/Instance")
 local Icons = require("Utils/Icons")
+local Pointer = require("Utils/Pointer")
 local Themes = require("Themes/Themes")
 local GlassSurface = require("Glass/GlassSurface")
 local Spring = require("Motion/Spring")
@@ -96,6 +97,7 @@ function Keybind.CreateWidget(section, parent, cfg, flag)
 		ZIndex = 24,
 		Parent = parent,
 	})
+	Pointer.Bind(pill, "PointingHand")
 	InstanceUtil.AddCorner(pill, 6)
 	Themes.Bind(pill, {
 		BackgroundColor3 = "ControlBg",
@@ -224,6 +226,7 @@ function Keybind.CreateWidget(section, parent, cfg, flag)
 			ZIndex = 548,
 			Parent = overlay,
 		})
+		Pointer.RegisterSurface(holder)
 		activePopover = holder
 
 		local pop = InstanceUtil.Create("Frame", {
@@ -260,6 +263,7 @@ function Keybind.CreateWidget(section, parent, cfg, flag)
 				ZIndex = 552,
 				Parent = pop,
 			})
+			Pointer.Bind(btn, "PointingHand")
 			InstanceUtil.AddCorner(btn, 5)
 
 			if selected then

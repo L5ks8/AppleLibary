@@ -4,6 +4,7 @@
 local TextService = game:GetService("TextService")
 
 local InstanceUtil = require("Utils/Instance")
+local Pointer = require("Utils/Pointer")
 local Themes = require("Themes/Themes")
 local Spring = require("Motion/Spring")
 local Signal = require("Core/Signal")
@@ -160,6 +161,7 @@ function Segmented.New(section, cfg, flag)
 			ZIndex = 25,
 			Parent = track,
 		})
+		Pointer.Bind(btn, "PointingHand")
 		buttons[i] = btn
 
 		btn.MouseButton1Click:Connect(function()

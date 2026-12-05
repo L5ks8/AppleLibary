@@ -2,6 +2,7 @@
 -- Components/Tab.lua: 1:1 macOS System Settings 28px sidebar item & scrollable GroupedFormStyle pane
 
 local InstanceUtil = require("Utils/Instance")
+local Pointer = require("Utils/Pointer")
 local Themes = require("Themes/Themes")
 local Spring = require("Motion/Spring")
 local Section = require("Components/Section")
@@ -25,6 +26,7 @@ function Tab.New(windowObj, cfg)
 		ZIndex = 13,
 		Parent = windowObj.NavList,
 	})
+	Pointer.Bind(navButton, "PointingHand")
 
 	local activePill = InstanceUtil.Create("Frame", {
 		Name = "ActivePill",

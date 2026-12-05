@@ -4,6 +4,7 @@
 local Runtime = require("Core/Runtime")
 local Themes = require("Themes/Themes")
 local GlassSurface = require("Glass/GlassSurface")
+local Pointer = require("Utils/Pointer")
 local Notification = require("Components/Notification")
 local Window = require("Components/Window")
 
@@ -12,6 +13,7 @@ local AppleGlassUI = {
 	Options = {},
 	Themes = Themes,
 	Runtime = Runtime,
+	Pointer = Pointer,
 }
 
 function AppleGlassUI:CreateWindow(cfg)
@@ -49,6 +51,14 @@ function AppleGlassUI:Notify(cfg)
 	return Notification.Notify(cfg)
 end
 
+function AppleGlassUI:LiveActivity(cfg)
+	return Notification.LiveActivity(cfg)
+end
+
+function AppleGlassUI:Snippet(cfg)
+	return Notification.Snippet(cfg)
+end
+
 function AppleGlassUI:SetTheme(name)
 	return Themes.SetTheme(name)
 end
@@ -72,6 +82,10 @@ end
 -- value: 0 (opaque) .. 0.9 (most see-through), or nil to restore the theme default
 function AppleGlassUI:SetWindowTransparency(value)
 	GlassSurface.SetWindowTransparency(value)
+end
+
+function AppleGlassUI:SetPointersEnabled(enabled)
+	Pointer.SetEnabled(enabled)
 end
 
 function AppleGlassUI:GetWindowTransparency()

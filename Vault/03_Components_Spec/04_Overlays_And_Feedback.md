@@ -11,32 +11,34 @@ Alle schwebenden Ebenen leben in einem eigenen `OverlayScreenGui` (bzw. obersten
 
 ---
 
-## 1. macOS Glass Notifications (`Library:Notify`)
+## 1. macOS Notifications, Live Activities & Snippets (`Notification.lua`)
 
-> **Stand Eintrag #8 (implementiert, ersetzt die alte Spec):** siehe Tabelle; Code `src/Components/Notification.lua`.
+> **Aktueller Stand (implementiert, siehe auch [[14_Action_Notifications_LiveActivities_Snippets_And_Pointers]]):** `src/Components/Notification.lua`.
 
 | Aspekt | Wert |
 |---|---|
-| Position | **Oben rechts**, `16 px` vom Rand, Top = `max(GuiInset, TopbarInset, 58) + 8` (unter der Roblox-Topbar) |
-| Stack | Neueste **oben**, ältere rutschen nach unten (`LayoutOrder = -n`), max. `Notification.MaxVisible = 5` (ältester wird ausgeblendet) |
-| Card | `340 px` breit, Höhe dynamisch (`TextService`), `Popover`-Glass, Radius `14`, Padding `16/12/14`, Title Bold 13 `TextPrimary`, Content 12 `TextSecondary` (max. ~4 Zeilen) |
-| Akzentlinie | **entfernt** (kein Farbstreifen links mehr) |
-| Ablauf-Anzeige | `ProgressStyle = "Bar"` (Default): `2 px` Kapsel bündig an der Unterkante (`16 px` Inset, `6 px` über Rand), Track `Hairline`/`RowDividerTrans`, Fill `TextSecondary` @ `0.35`, schrumpft linear nach links · `"None"`: keine Anzeige |
-| Umschalten | global `Notification.ProgressStyle = "None"` oder pro Aufruf `Library:Notify({ ..., ProgressStyle = "None" })` |
-| Rein | Wrapper (`CanvasGroup`) wächst `0 → h` (`0.36s Quint Out`, Gap steckt im Wrapper → Reflow animiert), `GroupTransparency 1 → 0` (`0.26s Quad Out`), Card federt von `+48 px` rein (`Bouncy`) |
-| Raus | Card `→ +48 px` + Fade (`0.24s Quart In`), danach Wrapper kollabiert (`0.30s Quint Out`) → andere gleiten nach, dann `Destroy` |
-| Interaktion | Klick auf den Toast = sofort schließen |
-| Cleanup | Stack hängt im eigenen Trove (`Notification.Init`), kein globales Sweeping |
-
-- **Offen:** Pause bei Hover, optionale Status-Icons (`Info/Success/Warning/Error`, monochrom), Ring-Countdown als dritter `ProgressStyle`, Mobile-Variante (oben zentriert).
+| Position | **Oben rechts**, `18 px` vom Rand, Top = `max(GuiInset, TopbarInset, 58) + 12` (unter der Roblox-Topbar) |
+| Stack | Neueste **oben**, ältere rutschen nach unten (`LayoutOrder = -n`), max. `Notification.MaxVisible = 5`; `LiveActivity`-Karten sind gegen automatisches Verdrängen geschützt |
+| Card | `356 px` breit, Höhe dynamisch (`TextService`, max. `340 px`), opakes `PopoverBg` (`0.04`), Radius `16`, `Hairline`-Stroke (`0.52`), `UIShadow`, optional `Subtitle` unter/über Title |
+| Icons | Leading `36×36` Squircle-Badge (`Radius = 9`) mit rein-geometrischen **weißen monochromen** Icons (`Bell`, `Warning`, `Info`, `Check`, `Activity`/`Bolt`, `Search` in `TextPrimary`) |
+| Oben rechts | Nur dezenter monotoner `Timestamp` (`"now"` oder plain Timer `MM:SS` bei `Timer = true`) — bei Hover erscheint der `18×18` Circular-Close-Button (`×`) und pausiert den Countdown |
+| Action-Buttons | Bis zu **2** nebeneinander (`1` Zeile, `28px` Höhe, `Radius = 8`): `"Primary"`/`"Accent"` (`ToggleOnBg` Blue), `"Default"` (`ControlBg`), `"Destructive"` (System Red). Unterstützen `Enable`, `Navigate`/`Target`/`Tab`, `Callback`, `KeepOpen` |
+| Live Activity | `Window:LiveActivity(cfg)` / `Library:LiveActivity(cfg)` — persistent (`Duration = 0`), Deduplizierung per `Id`, animierte Progress-Bar (`Progress`, `ProgressLeft`, `ProgressRight`), In-Place `Update`, `SetProgress`, `End` |
+| Snippets & Navigation | `Window:Snippet(cfg)`, `Window:NavigateTo(target)` (restauriert minimiertes Fenster, wechselt Tab, scrollt & pulst `SearchRowHighlight`) und `Window:RequireSetting(cfg)` (prüft Pflicht-Flag und bietet „Enable Now“ + „Show Setting“) |
 
 ---
 
 ## 2. Modal Dialogs / Confirmation Sheets (`Window:Dialog`)
 
-- Dimmt das Hauptfenster leicht mit einem halbtransparenten Backdrop (`Transparency = 0.45` mit animiertem Fade-In).
-- Zentrierte Glass-Card (`340 px` Breite) mit Titel, Beschreibungstext und bis zu 3 Buttons (`Primary`, `Secondary`, `Destructive`).
-- Schließt automatisch bei Klick auf Action-Button oder `Esc`.
+- **Implementiert in `src/Components/Dialog.lua`:** Dimmt das Fenster mit Modal-Scrim, zentrierte Glass-Sheet mit optionalem Badge-Icon (`Warning`, `Destructive`, `Info`, `Success`), Titel, Beschreibung und bis zu 3 Buttons (`Primary`/`Accent` = Apple Blue `ToggleOnBg`, `Destructive` = System Red, `Secondary` = `ControlBg`).
+- Schließt per Klick auf Action-Button, `Esc` oder optional Backdrop-Klick (`Window:CloseDialog`).
+
+---
+
+## 3. macOS Pointer-System (`Utils/Pointer.lua`)
+
+- **7 Apple `@2x` macOS-Pointer** (`Default`, `PointingHand`, `OpenHand`, `ClosedHand`, `IBeam`, `Crosshair`, `Disappearing`) auf oberstem `ApplePointerLayer` (`ZIndex = 9999`), vorgeladen via `ContentProvider:PreloadAsync`.
+- Automatischer Wechsel nach Ziel-Element und sicheres Zurücksetzen auf Roblox' nativen Cursor außerhalb der UI oder bei gelocktem Kameramodus. Details siehe [[14_Action_Notifications_LiveActivities_Snippets_And_Pointers]].
 
 ---
 

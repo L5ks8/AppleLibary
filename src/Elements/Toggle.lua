@@ -2,6 +2,7 @@
 -- Elements/Toggle.lua: 1:1 macOS System Settings flat grouped row with native 38x22 NSSwitch
 
 local InstanceUtil = require("Utils/Instance")
+local Pointer = require("Utils/Pointer")
 local Themes = require("Themes/Themes")
 local Spring = require("Motion/Spring")
 local Signal = require("Core/Signal")
@@ -28,6 +29,7 @@ function Toggle.New(section, cfg, flag)
 		Text = "",
 		ZIndex = 22,
 	})
+	Pointer.Bind(row, "PointingHand")
 	InstanceUtil.AddPadding(row, 8, 12, 8, 12)
 
 	local titleLbl = InstanceUtil.Create("TextLabel", {

@@ -15,6 +15,8 @@ local SliderElement = require("Elements/Slider")
 local DropdownElement = require("Elements/Dropdown")
 local ParagraphElement = require("Elements/Paragraph")
 local AccentPickerElement = require("Elements/AccentPicker")
+local StepperElement = require("Elements/Stepper")
+local PickerElement = require("Elements/Picker")
 
 local Section = {}
 Section.__index = Section
@@ -146,6 +148,8 @@ function Section:AttachRow(rowFrame, meta)
 		})
 	end
 
+	self._lastAttachedRow = rowFrame
+	self._lastAttachedMeta = meta
 	self._rowCount += 1
 	rowFrame.LayoutOrder = self:_nextOrder()
 	rowFrame.Parent = self.Container
@@ -168,6 +172,19 @@ end
 function Section:_registerOption(flag, control)
 	if flag and self.Library and self.Library.Options then
 		self.Library.Options[flag] = control
+	end
+	if flag and self.Window and self.Window.RegisterOptionTarget and control then
+		local attachedMeta = self._lastAttachedMeta
+		local resolvedRow = control.Instance or self._lastAttachedRow
+		local resolvedTitle = control.Title or (attachedMeta and attachedMeta.Title) or tostring(flag)
+		self.Window:RegisterOptionTarget(flag, {
+			Flag = flag,
+			Title = resolvedTitle,
+			Tab = self.Tab,
+			Section = self,
+			Row = resolvedRow,
+			Control = control,
+		})
 	end
 	self:UpdateLayout()
 	task.defer(function()
@@ -297,5 +314,181 @@ function Section:AddColorPicker(flag, cfg)
 	local ctrl = ColorPickerElement.New(self, cfg, flag)
 	return self:_registerOption(flag, ctrl)
 end
+
+function Section:AddStepper(flag, cfg)
+	if type(flag) == "table" then
+		cfg = flag
+		flag = cfg.Flag or cfg.Title
+	end
+	local ctrl = StepperElement.New(self, cfg, flag)
+	return self:_registerOption(flag, ctrl)
+end
+
+function Section:AddPicker(flag, cfg)
+	if type(flag) == "table" then
+		cfg = flag
+		flag = cfg.Flag or cfg.Title
+	end
+	local ctrl = PickerElement.New(self, cfg, flag)
+	return self:_registerOption(flag, ctrl)
+end
+
+function Section:AddDatePicker(flag, cfg)
+	if type(flag) == "table" then
+		cfg = flag
+		flag = cfg.Flag or cfg.Title
+	end
+	cfg = table.clone(cfg or {})
+	cfg.Mode = cfg.Mode or "Date"
+	return self:AddPicker(flag, cfg)
+end
+
+function Section:AddTimePicker(flag, cfg)
+	if type(flag) == "table" then
+		cfg = flag
+		flag = cfg.Flag or cfg.Title
+	end
+	cfg = table.clone(cfg or {})
+	cfg.Mode = cfg.Mode or "Time"
+	cfg.Style = cfg.Style or "Wheels"
+	return self:AddPicker(flag, cfg)
+end
+
+function Section:AddWheelPicker(flag, cfg)
+	if type(flag) == "table" then
+		cfg = flag
+		flag = cfg.Flag or cfg.Title
+	end
+	cfg = table.clone(cfg or {})
+	cfg.Style = "Wheels"
+	return self:AddPicker(flag, cfg)
+end
+
+-- Side-by-side multi-column row (e.g. Left = Date Picker, Right = Time Wheel / Toggle / Slider)
+function Section:AddSplit(countOrCfg)
+	local colCount = 2
+	local weights = nil
+	if type(countOrCfg) == "number" then
+		colCount = math.clamp(math.floor(countOrCfg), 2, 4)
+	elseif type(countOrCfg) == "table" then
+		colCount = math.clamp(math.floor(tonumber(countOrCfg.Columns or countOrCfg.Count) or 2), 2, 4)
+		weights = type(countOrCfg.Weights) == "table" and countOrCfg.Weights or nil
+	end
+
+	local normWeights = {}
+	local totalW = 0
+	for i = 1, colCount do
+		local w = (weights and tonumber(weights[i]) and tonumber(weights[i]) > 0) and tonumber(weights[i]) or 1
+		normWeights[i] = w
+		totalW += w
+	end
+
+	local splitRow = InstanceUtil.Create("Frame", {
+		Name = "SplitRow_" .. tostring(self._order + 1),
+		Size = UDim2.new(1, 0, 0, 40),
+		BackgroundTransparency = 1,
+		ClipsDescendants = true,
+		ZIndex = 21,
+	})
+
+	local colSections = {}
+	local colLists = {}
+	local colFrames = {}
+
+	local function syncSplitHeight()
+		if not splitRow.Parent then return end
+		local maxH = 0
+		for i = 1, colCount do
+			local h = colLists[i] and colLists[i].AbsoluteContentSize.Y or 0
+			if h > maxH then
+				maxH = h
+			end
+		end
+		maxH = math.max(maxH, 38)
+		splitRow.Size = UDim2.new(1, 0, 0, maxH)
+		for i = 1, colCount do
+			local f = colFrames[i]
+			f.Size = UDim2.new(f.Size.X.Scale, f.Size.X.Offset, 0, maxH)
+		end
+		self:UpdateLayout()
+	end
+
+	local trove = self.Window.Trove
+	local xAcc = 0
+	for i = 1, colCount do
+		local wScale = normWeights[i] / totalW
+		local hasLeftDiv = i > 1
+		local hasRightDiv = i < colCount
+		local xOff = hasLeftDiv and 1 or 0
+		local wCut = (hasLeftDiv and 1 or 0) + (hasRightDiv and 0 or 0)
+
+		if hasLeftDiv then
+			local vDiv = InstanceUtil.Create("Frame", {
+				Name = "ColumnDivider_" .. i,
+				Position = UDim2.new(xAcc, 0, 0, 0),
+				Size = UDim2.new(0, 1, 1, 0),
+				BorderSizePixel = 0,
+				ZIndex = 22,
+				Parent = splitRow,
+			})
+			Themes.Bind(vDiv, {
+				BackgroundColor3 = "RowDivider",
+				BackgroundTransparency = "RowDividerTrans",
+			})
+		end
+
+		local colFrame = InstanceUtil.Create("Frame", {
+			Name = "SplitCol_" .. i,
+			Position = UDim2.new(xAcc, xOff, 0, 0),
+			Size = UDim2.new(wScale, -wCut, 0, 40),
+			BackgroundTransparency = 1,
+			ClipsDescendants = true,
+			ZIndex = 21,
+			Parent = splitRow,
+		})
+		local colList = InstanceUtil.AddListLayout(colFrame, 0, Enum.FillDirection.Vertical, Enum.SortOrder.LayoutOrder)
+		colList.HorizontalAlignment = Enum.HorizontalAlignment.Left
+
+		local colSub = setmetatable({
+			Tab = self.Tab,
+			Window = self.Window,
+			Library = self.Library,
+			Title = self.Title,
+			Wrapper = splitRow,
+			Container = colFrame,
+			ListLayout = colList,
+			_order = 0,
+			_rowCount = 0,
+			_updateHeight = syncSplitHeight,
+		}, Section)
+
+		colFrames[i] = colFrame
+		colLists[i] = colList
+		colSections[i] = colSub
+		trove:Connect(colList:GetPropertyChangedSignal("AbsoluteContentSize"), syncSplitHeight)
+
+		xAcc += wScale
+	end
+
+	self:AttachRow(splitRow)
+	syncSplitHeight()
+	task.defer(syncSplitHeight)
+
+	local splitObj = {
+		Instance = splitRow,
+		Columns = colSections,
+		Left = colSections[1],
+		Right = colSections[2],
+		Center = colCount == 3 and colSections[2] or nil,
+		UpdateLayout = syncSplitHeight,
+	}
+	function splitObj:GetColumn(idx)
+		return colSections[idx]
+	end
+	return splitObj
+end
+
+Section.AddColumns = Section.AddSplit
+Section.AddRow = Section.AddSplit
 
 return Section

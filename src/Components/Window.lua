@@ -1,6 +1,7 @@
 --!nocheck
 -- Components/Window.lua: 1:1 macOS Sonoma / Sequoia System Settings Chrome (flush 215px sidebar, 52px unified titlebar)
 
+local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local TextService = game:GetService("TextService")
 local UserInputService = game:GetService("UserInputService")
@@ -8,6 +9,7 @@ local Workspace = game:GetService("Workspace")
 
 local InstanceUtil = require("Utils/Instance")
 local Icons = require("Utils/Icons")
+local Pointer = require("Utils/Pointer")
 local SearchUtil = require("Utils/Search")
 local Themes = require("Themes/Themes")
 local GlassSurface = require("Glass/GlassSurface")
@@ -15,6 +17,7 @@ local Spring = require("Motion/Spring")
 local Trove = require("Core/Trove")
 local Runtime = require("Core/Runtime")
 local Notification = require("Components/Notification")
+local Dialog = require("Components/Dialog")
 local Tab = require("Components/Tab")
 
 local Window = {}
@@ -53,6 +56,7 @@ local function makeTrafficDot(parent, color, xOffset, onClick)
 	if onClick then
 		dot.MouseButton1Click:Connect(onClick)
 	end
+	Pointer.Bind(dot, "PointingHand")
 	return dot
 end
 
@@ -71,6 +75,7 @@ function Window.New(lib, cfg)
 	})
 	trove:Add(screenGui)
 	Runtime.RegisterUI(screenGui)
+	Pointer.Init(screenGui, trove)
 
 	local overlayLayer = InstanceUtil.Create("Frame", {
 		Name = "OverlayLayer",
@@ -231,6 +236,7 @@ function Window.New(lib, cfg)
 		ZIndex = 14,
 		Parent = searchWrap,
 	})
+	Pointer.Bind(tabSearchBox, "IBeam")
 	Themes.Bind(tabSearchBox, {
 		TextColor3 = "TextPrimary",
 		PlaceholderColor3 = "TextMuted",
@@ -248,6 +254,7 @@ function Window.New(lib, cfg)
 		ZIndex = 15,
 		Parent = searchWrap,
 	})
+	Pointer.Bind(clearSearchBtn, "PointingHand")
 	local clearIcon, clearParts = Icons.Close(clearSearchBtn, Themes.Get().TextMuted, 9, 16)
 	clearIcon.AnchorPoint = Vector2.new(0.5, 0.5)
 	clearIcon.Position = UDim2.new(0.5, 0, 0.5, 0)
@@ -403,6 +410,7 @@ function Window.New(lib, cfg)
 		ZIndex = 17,
 		Parent = titlebar,
 	})
+	Pointer.Bind(backBtn, "PointingHand")
 	InstanceUtil.AddCorner(backBtn, 6)
 	local backIcon, backParts = Icons.ChevronLeft(backBtn, Themes.Get().TextMuted, 11, 18)
 	backIcon.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -418,6 +426,7 @@ function Window.New(lib, cfg)
 		ZIndex = 17,
 		Parent = titlebar,
 	})
+	Pointer.Bind(fwdBtn, "PointingHand")
 	InstanceUtil.AddCorner(fwdBtn, 6)
 	local fwdIcon, fwdParts = Icons.ArrowRight(fwdBtn, Themes.Get().TextMuted, 11, 18)
 	fwdIcon.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -522,6 +531,8 @@ function Window.New(lib, cfg)
 	})
 	Themes.Bind(pillLabel, { TextColor3 = "TextPrimary" })
 
+	local wheelActionName = "AppleGlassUI_WheelLock"
+
 	local self = setmetatable({
 		Library = lib,
 		Trove = trove,
@@ -532,6 +543,7 @@ function Window.New(lib, cfg)
 		Shadow = shadow,
 		OverlayLayer = overlayLayer,
 		NavList = navList,
+		ResultsList = resultsList,
 		PageContainer = pageContainer,
 		PageTitleLabel = pageTitleLbl,
 		RestorePill = restorePill,
@@ -540,20 +552,29 @@ function Window.New(lib, cfg)
 		ActiveTab = nil,
 		Minimized = false,
 		WindowDragLocked = false,
+		_scrollLocks = {},
+		_wheelLockBound = false,
+		_wheelActionName = wheelActionName,
 		_animToken = 0,
 		_animating = false,
 		_restorePos = nil,
 		_shadowRest = nil,
 		_tabOrder = 0,
 		_activePopoverCloser = nil,
+		_activeDialog = nil,
 		_history = {},
 		_historyIdx = 0,
 		_navigatingHistory = false,
 		_searchIndex = {},
+		_flagTargets = {},
 		_highlightToken = 0,
 		_activeHighlight = nil,
 		_refreshSearch = nil,
 	}, Window)
+
+	if Notification.BindWindow then
+		Notification.BindWindow(self)
+	end
 
 	local function refreshHistoryButtons()
 		local t = Themes.Get()
@@ -783,6 +804,7 @@ function Window.New(lib, cfg)
 			cardBtn.MouseButton1Click:Connect(function()
 				self:NavigateToSearchItem(entry)
 			end)
+			Pointer.Bind(cardBtn, "PointingHand")
 		end
 	end
 	self._refreshSearch = buildSearchResults
@@ -868,6 +890,17 @@ function Window.New(lib, cfg)
 	trove:Connect(restorePill.MouseButton1Click, function()
 		self:Restore()
 	end)
+	Pointer.Bind(restorePill, "PointingHand")
+	Pointer.RegisterSurface(windowRoot, {
+		IsActive = function()
+			return not self.Minimized
+		end,
+	})
+	Pointer.RegisterSurface(restorePill, {
+		IsActive = function()
+			return self.Minimized
+		end,
+	})
 
 	-- Smooth Window Dragging via TrafficLightsBar or Right Titlebar
 	local dragging = false
@@ -875,6 +908,9 @@ function Window.New(lib, cfg)
 	local startPos = nil
 
 	local function attachDrag(dragSurface)
+		Pointer.Bind(dragSurface, function()
+			return dragging and "ClosedHand" or "OpenHand"
+		end)
 		trove:Connect(dragSurface.InputBegan, function(input)
 			if self.WindowDragLocked or self._animating or self.Minimized then
 				return
@@ -882,6 +918,7 @@ function Window.New(lib, cfg)
 			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 				self:CloseActivePopover()
 				dragging = true
+				Pointer.SetDrag("WindowDrag", "ClosedHand")
 				dragStart = input.Position
 				startPos = windowRoot.Position
 			end
@@ -900,7 +937,10 @@ function Window.New(lib, cfg)
 
 	trove:Connect(UserInputService.InputEnded, function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-			dragging = false
+			if dragging then
+				dragging = false
+				Pointer.SetDrag("WindowDrag", nil)
+			end
 		end
 	end)
 
@@ -916,6 +956,18 @@ function Window.New(lib, cfg)
 		end
 	end)
 
+	trove:Add(function()
+		if self._wheelLockBound then
+			self._wheelLockBound = false
+			pcall(function()
+				ContextActionService:UnbindAction(self._wheelActionName)
+			end)
+		end
+	end)
+	screenGui.Destroying:Connect(function()
+		trove:Clean()
+	end)
+
 	refreshHistoryButtons()
 	return self
 end
@@ -925,12 +977,59 @@ function Window:_nextTabOrder()
 	return self._tabOrder
 end
 
+function Window:_syncScrollLockState()
+	local locked = next(self._scrollLocks) ~= nil
+	if self.NavList and self.NavList.Parent then
+		self.NavList.ScrollingEnabled = not locked
+	end
+	if self.ResultsList and self.ResultsList.Parent then
+		self.ResultsList.ScrollingEnabled = not locked
+	end
+	for _, tab in ipairs(self.Tabs) do
+		if tab.Page and tab.Page.Parent then
+			tab.Page.ScrollingEnabled = not locked
+		end
+	end
+	if locked and not self._wheelLockBound then
+		self._wheelLockBound = true
+		pcall(function()
+			ContextActionService:BindActionAtPriority(
+				self._wheelActionName,
+				function()
+					return Enum.ContextActionResult.Sink
+				end,
+				false,
+				Enum.ContextActionPriority.High.Value + 5000,
+				Enum.UserInputType.MouseWheel
+			)
+		end)
+	elseif not locked and self._wheelLockBound then
+		self._wheelLockBound = false
+		pcall(function()
+			ContextActionService:UnbindAction(self._wheelActionName)
+		end)
+	end
+end
+
+function Window:PushScrollLock(key)
+	if not key then return end
+	self._scrollLocks[key] = true
+	self:_syncScrollLockState()
+end
+
+function Window:PopScrollLock(key)
+	if not key then return end
+	self._scrollLocks[key] = nil
+	self:_syncScrollLockState()
+end
+
 function Window:CloseActivePopover()
 	if type(self._activePopoverCloser) == "function" then
 		local closer = self._activePopoverCloser
 		self._activePopoverCloser = nil
 		pcall(closer)
 	end
+	self:PopScrollLock("ActivePopover")
 end
 
 function Window:SetActivePopover(closerFn)
@@ -938,6 +1037,23 @@ function Window:SetActivePopover(closerFn)
 		self:CloseActivePopover()
 	end
 	self._activePopoverCloser = closerFn
+	if closerFn then
+		self:PushScrollLock("ActivePopover")
+	else
+		self:PopScrollLock("ActivePopover")
+	end
+end
+
+function Window:Dialog(cfg)
+	return Dialog.Show(self, cfg)
+end
+
+function Window:CloseDialog(immediate)
+	if self._activeDialog then
+		local dlg = self._activeDialog
+		self._activeDialog = nil
+		dlg:Close(immediate)
+	end
 end
 
 function Window:AddTab(cfg)
@@ -1090,8 +1206,214 @@ function Window:NavigateToSearchItem(entry)
 	end)
 end
 
+function Window:RegisterOptionTarget(flag, entry)
+	if flag and type(entry) == "table" then
+		self._flagTargets[tostring(flag)] = entry
+	end
+end
+
+-- Navigate to a Tab object, Tab title string, Flag name, Row Instance, or search entry and highlight it
+function Window:NavigateTo(target)
+	if not target then
+		return false
+	end
+	if self.Minimized then
+		self:Restore()
+	end
+
+	-- Direct Tab object
+	if type(target) == "table" and target.Page and target.NavButton then
+		self:SelectTab(target)
+		return true
+	end
+
+	-- Search entry table { Tab, Row, ... }
+	if type(target) == "table" and target.Tab and target.Row then
+		self:NavigateToSearchItem(target)
+		return true
+	end
+
+	-- Target descriptor { Flag = ..., Tab = ..., Target = ..., Title = ... }
+	if type(target) == "table" then
+		local inner = target.Flag or target.Target or target.Title or target.Tab
+		if inner then
+			return self:NavigateTo(inner)
+		end
+		return false
+	end
+
+	local key = tostring(target)
+
+	-- 1. Registered Flag lookup
+	local flagEntry = self._flagTargets[key]
+	if flagEntry and flagEntry.Tab then
+		if flagEntry.Row and flagEntry.Row.Parent then
+			self:NavigateToSearchItem(flagEntry)
+		else
+			self:SelectTab(flagEntry.Tab)
+		end
+		return true
+	end
+
+	-- 2. Exact Row Instance match
+	if typeof(target) == "Instance" then
+		for _, entry in ipairs(self._searchIndex) do
+			if entry.Row == target then
+				self:NavigateToSearchItem(entry)
+				return true
+			end
+		end
+	end
+
+	-- 3. Exact or case-insensitive Tab title match
+	local lowerKey = string.lower(key)
+	for _, tab in ipairs(self.Tabs) do
+		if tab.Title == key or string.lower(tab.Title) == lowerKey then
+			self:SelectTab(tab)
+			return true
+		end
+	end
+
+	-- 4. Search index Title / Description / Section match
+	local exactMatch, partialMatch = nil, nil
+	for _, entry in ipairs(self._searchIndex) do
+		local tLower = string.lower(entry.Title or "")
+		if entry.Row and entry.Row.Parent then
+			if tLower == lowerKey then
+				exactMatch = entry
+				break
+			elseif not partialMatch and (string.find(tLower, lowerKey, 1, true) or string.find(string.lower(entry.Description or ""), lowerKey, 1, true)) then
+				partialMatch = entry
+			end
+		end
+	end
+	if exactMatch or partialMatch then
+		self:NavigateToSearchItem(exactMatch or partialMatch)
+		return true
+	end
+
+	return false
+end
+
+function Window:Notify(cfg)
+	cfg = type(cfg) == "table" and table.clone(cfg) or {}
+	cfg.Window = self
+	return Notification.Notify(cfg)
+end
+
+function Window:LiveActivity(cfg)
+	cfg = type(cfg) == "table" and table.clone(cfg) or {}
+	cfg.Window = self
+	return Notification.LiveActivity(cfg)
+end
+
+function Window:Snippet(cfg)
+	cfg = type(cfg) == "table" and table.clone(cfg) or {}
+	cfg.Window = self
+	return Notification.Snippet(cfg)
+end
+
+-- Check whether a required setting/flag is enabled; if not, show an actionable Snippet notification
+-- with Enable + Go-to-Settings buttons that toggle the control or navigate straight to its row.
+function Window:RequireSetting(cfg)
+	cfg = cfg or {}
+	local flag = cfg.Flag
+	local opt = flag and self.Library and self.Library.Options and self.Library.Options[flag] or nil
+	local targetEntry = flag and self._flagTargets[tostring(flag)] or nil
+
+	local isMet = false
+	if type(cfg.Check) == "function" then
+		isMet = cfg.Check(opt) == true
+	elseif opt ~= nil then
+		if opt.Enabled ~= nil then
+			isMet = opt.Enabled == true
+		elseif type(opt.Value) == "boolean" then
+			isMet = opt.Value == true
+		elseif type(opt.Value) == "string" then
+			isMet = opt.Value ~= ""
+		elseif type(opt.Value) == "number" then
+			isMet = opt.Value > 0
+		else
+			isMet = opt.Value ~= nil
+		end
+	end
+
+	if isMet then
+		return true, nil
+	end
+
+	local humanTitle = targetEntry and targetEntry.Title
+	if targetEntry and targetEntry.Row and (not humanTitle or humanTitle == tostring(flag)) then
+		for _, entry in ipairs(self._searchIndex) do
+			if entry.Row == targetEntry.Row and entry.Title and entry.Title ~= "" then
+				humanTitle = entry.Title
+				break
+			end
+		end
+	end
+	local settingName = cfg.SettingTitle or humanTitle or tostring(flag or "Setting")
+	local tabName = (targetEntry and targetEntry.Tab and targetEntry.Tab.Title) or cfg.Tab or "Settings"
+	local title = cfg.Title or (settingName .. " Required")
+	local content = cfg.Content or string.format("Enable %s in %s before continuing.", settingName, tabName)
+
+	local buttons = {}
+	if cfg.AllowEnable ~= false and opt then
+		table.insert(buttons, {
+			Title = cfg.EnableText or "Enable Now",
+			Style = "Primary",
+			Navigate = cfg.NavigateOnEnable and (cfg.Navigate or flag) or nil,
+			KeepOpen = cfg.KeepOpenOnEnable == true,
+			Callback = function(notif)
+				if type(opt.SetEnabled) == "function" then
+					opt:SetEnabled(true)
+				elseif type(opt.SetValue) == "function" then
+					opt:SetValue(true)
+				end
+				if cfg.KeepOpenOnEnable then
+					notif:Update({
+						Icon = "Check",
+						Duration = 2.2,
+						Buttons = {
+							{
+								Title = cfg.DoneText or "Done",
+								Style = "Default",
+							},
+						},
+					})
+				end
+				if type(cfg.OnEnabled) == "function" then
+					task.spawn(cfg.OnEnabled, opt, notif)
+				end
+			end,
+		})
+	end
+
+	table.insert(buttons, {
+		Title = cfg.NavigateText or ("Open " .. tabName),
+		Style = (cfg.AllowEnable == false or not opt) and "Primary" or "Default",
+		Navigate = cfg.Navigate or flag or tabName,
+		Callback = cfg.OnNavigate,
+	})
+
+	local handle = self:Snippet({
+		Id = cfg.Id or ("Require_" .. tostring(flag or settingName)),
+		Title = title,
+		Subtitle = cfg.Subtitle or tabName,
+		Content = content,
+		Icon = cfg.Icon or "Warning",
+		Duration = cfg.Duration ~= nil and cfg.Duration or 8,
+		Buttons = buttons,
+	})
+
+	return false, handle
+end
+
 function Window:SetTheme(themeName)
 	return Themes.SetTheme(themeName)
+end
+
+function Window:SetPointersEnabled(enabled)
+	Pointer.SetEnabled(enabled)
 end
 
 -- Shadow fade helpers (UIShadow uses Transparency, 9-slice fallback uses ImageTransparency)
@@ -1207,6 +1529,7 @@ function Window:Toggle()
 end
 
 function Window:Destroy()
+	self:CloseDialog(true)
 	self:CloseActivePopover()
 	GlassSurface.DestroyBackdropBlur()
 	self.Trove:Destroy()

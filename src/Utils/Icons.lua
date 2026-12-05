@@ -65,6 +65,7 @@ function Icons.ArrowRight(parent, color, size, zIndex)
 	holder.Rotation = -90
 	return holder, parts
 end
+Icons.ChevronRight = Icons.ArrowRight
 
 function Icons.DoubleChevron(parent, color, size, zIndex)
 	local sz = size or 12
@@ -268,6 +269,121 @@ function Icons.Bell(parent, color, size, zIndex)
 
 	return holder, { topKnob, dome, rim, clapper }
 end
+
+function Icons.Info(parent, color, size, zIndex)
+	local sz = size or 16
+	local holder = makeContainer(parent, "Icon_Info", sz, zIndex)
+	local z = (zIndex or 24) + 1
+	local c = color or Color3.new(1, 1, 1)
+	local ring = InstanceUtil.Create("Frame", {
+		Name = "Ring",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 0.5, 0),
+		Size = UDim2.new(0, math.round(sz * 0.88), 0, math.round(sz * 0.88)),
+		BackgroundTransparency = 1,
+		ZIndex = z,
+		Parent = holder,
+	})
+	InstanceUtil.AddCorner(ring, 99)
+	local stroke = InstanceUtil.AddStroke(ring, c, math.max(1.5, sz * 0.11), 0)
+
+	local dot = InstanceUtil.Create("Frame", {
+		Name = "Dot",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 0.29, 0),
+		Size = UDim2.new(0, math.max(2, math.round(sz * 0.14)), 0, math.max(2, math.round(sz * 0.14))),
+		BackgroundColor3 = c,
+		BorderSizePixel = 0,
+		ZIndex = z,
+		Parent = holder,
+	})
+	InstanceUtil.AddCorner(dot, 99)
+
+	local stem = InstanceUtil.Create("Frame", {
+		Name = "Stem",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0.44, 0),
+		Size = UDim2.new(0, math.max(2, math.round(sz * 0.13)), 0, math.max(4, math.round(sz * 0.34))),
+		BackgroundColor3 = c,
+		BorderSizePixel = 0,
+		ZIndex = z,
+		Parent = holder,
+	})
+	InstanceUtil.AddCorner(stem, 99)
+
+	return holder, { stroke = stroke, dot = dot, stem = stem }
+end
+
+function Icons.Warning(parent, color, size, zIndex)
+	local sz = size or 16
+	local holder = makeContainer(parent, "Icon_Warning", sz, zIndex)
+	local z = (zIndex or 24) + 1
+	local c = color or Color3.new(1, 1, 1)
+	local ring = InstanceUtil.Create("Frame", {
+		Name = "Ring",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 0.5, 0),
+		Size = UDim2.new(0, math.round(sz * 0.88), 0, math.round(sz * 0.88)),
+		BackgroundTransparency = 1,
+		ZIndex = z,
+		Parent = holder,
+	})
+	InstanceUtil.AddCorner(ring, 99)
+	local stroke = InstanceUtil.AddStroke(ring, c, math.max(1.5, sz * 0.11), 0)
+
+	local stem = InstanceUtil.Create("Frame", {
+		Name = "Stem",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0.22, 0),
+		Size = UDim2.new(0, math.max(2, math.round(sz * 0.14)), 0, math.max(4, math.round(sz * 0.34))),
+		BackgroundColor3 = c,
+		BorderSizePixel = 0,
+		ZIndex = z,
+		Parent = holder,
+	})
+	InstanceUtil.AddCorner(stem, 99)
+
+	local dot = InstanceUtil.Create("Frame", {
+		Name = "Dot",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 0.72, 0),
+		Size = UDim2.new(0, math.max(2, math.round(sz * 0.15)), 0, math.max(2, math.round(sz * 0.15))),
+		BackgroundColor3 = c,
+		BorderSizePixel = 0,
+		ZIndex = z,
+		Parent = holder,
+	})
+	InstanceUtil.AddCorner(dot, 99)
+
+	return holder, { stroke = stroke, stem = stem, dot = dot }
+end
+
+function Icons.Activity(parent, color, size, zIndex)
+	local sz = size or 16
+	local holder = makeContainer(parent, "Icon_Activity", sz, zIndex)
+	local z = (zIndex or 24) + 1
+	local c = color or Color3.new(1, 1, 1)
+	local barW = math.max(2, math.round(sz * 0.16))
+	local heights = { 0.44, 0.78, 0.56 }
+	local xs = { 0.24, 0.50, 0.76 }
+	local parts = {}
+	for i = 1, 3 do
+		local bar = InstanceUtil.Create("Frame", {
+			Name = "WaveBar_" .. i,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(xs[i], 0, 0.5, 0),
+			Size = UDim2.new(0, barW, 0, math.max(4, math.round(sz * heights[i]))),
+			BackgroundColor3 = c,
+			BorderSizePixel = 0,
+			ZIndex = z,
+			Parent = holder,
+		})
+		InstanceUtil.AddCorner(bar, 99)
+		table.insert(parts, bar)
+	end
+	return holder, parts
+end
+Icons.Bolt = Icons.Activity
 
 function Icons.SetColor(iconParts, color)
 	if type(iconParts) ~= "table" then

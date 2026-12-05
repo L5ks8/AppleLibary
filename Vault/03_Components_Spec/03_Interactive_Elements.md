@@ -17,9 +17,9 @@ Alle Elemente teilen eine gemeinsame Basisklasse (`BaseElement`):
 
 | # | Element | Apple-Optik & Interaktion | Standard-API-Wert |
 | :--- | :--- | :--- | :--- |
-| **1** | **Button** | Glass-Row oder gefüllter Pill-Button in Varianten `"Primary"` (`Accent`), `"Secondary"` (Glass), `"Ghost"`, `"Destructive"` (Rot `#FF453A`). Micro-Scale `0.985` bei Klick. | `Callback()` |
-| **2** | **Toggle** | Echter iOS-Switch (`40x22` Pill): aus = rauchgraues Glas (`ToggleOffBg`), an = `Accent` mit weißem `18x18` Thumb + leichtem Soft-Shadow + Stretch beim Gleiten. | `boolean` |
-| **3** | **Slider** | Dünner `4 px` Track, abgerundet, gefüllter Track in `Accent`, `14 px` weißer Thumb mit Hover-Ring (`20 px`). Rechts editierbares Wert-Badge (Klick zum direkten Eintippen!). Unterstützt `Rounding`, `Min`, `Max`, `Suffix`. | `number` |
+| **1** | **Button** | Glass-Row mit Push-Button (`24px`). `"Primary"`/`"Accent"` in Apple Blue (`ToggleOnBg`) mit weißem Text in allen Themes, `"Secondary"` in `ControlBg`, `"Destructive"` mit Akzent-Stroke. | `Callback()` |
+| **2** | **Toggle** | Echter macOS-Switch (`38x22` Pill): aus = rauchgraues Glas (`ToggleOffBg`), an = macOS Blue (`ToggleOnBg`) mit weißem `18x18` Thumb + optionalen Inline-Accessories (`Keybind`/`Input`/`ColorPicker`). | `boolean` |
+| **3** | **Slider** | `Linear` (`4px` Track + Apple Blue `ToggleOnBg`-Fill, runder `KnobColor`, optional `TickMarks`) oder `Capsule` (Control-Center-Balken). Rechts Wert-Badge mit `Rounding`, `Min`, `Max`, `Suffix`. | `number` |
 | **4** | **Dropdown** | Zeigt aktiven Wert + Chevron rechts; Klick öffnet **frosted Glass Popover** im `OverlayLayer` mit optionaler Suchleiste (`Searchable = true`), Checkmark ✓ neben gewähltem Item und `:SetValues(newList)`-Support. | `string` |
 | **5** | **MultiDropdown** | Wie Dropdown, aber Checkboxes + Komma-gekürzte Tag-Anzeige rechts (`"Shark, Sea Beast +1"`). | `{ [string]: boolean }` oder `{ string }` |
 | **6** | **Input** | Glass-Feld mit `1 px` Border; bei Fokus leuchtet Border in `Accent` (`1.5 px`). Unterstützt `Numeric`, `Finished` (erst bei Enter/FocusLost vs. Live), `Placeholder`, `MaxLength`, Clear-Button `×`. | `string` |
@@ -31,6 +31,9 @@ Alle Elemente teilen eine gemeinsame Basisklasse (`BaseElement`):
 | **12** | **CodeBlock** | Monospace (`RobotoMono`) Glass-Box mit Syntax-/Zeilen-Hintergrund und `"Copy"`-Button rechts oben (`setclipboard` mit Toast-Feedback `"Copied!"`). | `string` |
 | **13** | **ProgressBar** | Glass-Track mit weich animierter `Accent`-Füllung (`0..100 %`), Titel links, Prozent/Text rechts. | `number` (`0..1`) |
 | **14** | **ImageCard** | Abgerundete Karte mit `Image` (`rbxassetid://...`), Titel, Beschreibung & optionaler Aktion. | `nil` |
+| **15** | **Stepper** | macOS `NSStepper`: `ValuePill` + gekapseltes `[ - | + ]`-Capsule mit konzentrischen Hover-Fills und Hold-Repeat. | `number` |
+| **16** | **Segmented** | Horizontaler `NSSegmentedControl` mit `Spring.Snappy`-gleitendem `ActiveThumb`. | `string` |
+| **17** | **Picker** | `Date`, `Time`, `DateTime` & `Columns` in `Compact` (opakes Popover), `Inline` (Kalender + Toggle) & `Wheels` (Smooth-Inertia-Drums + `WheelScrollSink`). | `{ Year, Month, Day }` / `{ Hour, Minute, Period }` / `{ string... }` |
 
 ---
 

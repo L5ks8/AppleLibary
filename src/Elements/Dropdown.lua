@@ -3,6 +3,7 @@
 
 local InstanceUtil = require("Utils/Instance")
 local Icons = require("Utils/Icons")
+local Pointer = require("Utils/Pointer")
 local Themes = require("Themes/Themes")
 local GlassSurface = require("Glass/GlassSurface")
 local Spring = require("Motion/Spring")
@@ -45,6 +46,7 @@ function Dropdown.New(section, cfg, flag)
 		Text = "",
 		ZIndex = 22,
 	})
+	Pointer.Bind(row, "PointingHand")
 	InstanceUtil.AddPadding(row, 8, 12, 8, 12)
 
 	local titleLbl = InstanceUtil.Create("TextLabel", {
@@ -283,15 +285,16 @@ function Dropdown.New(section, cfg, flag)
 		self.IsOpen = true
 
 		local overlay = section.Window.OverlayLayer
+		local blockerSink, blockerContent = InstanceUtil.CreateWheelSink(overlay, 540, "DropdownBlockerSink")
+		activeBlocker = blockerSink
 		local blocker = InstanceUtil.Create("TextButton", {
 			Name = "DropdownBlocker",
 			Size = UDim2.new(1, 0, 1, 0),
 			BackgroundTransparency = 1,
 			Text = "",
-			ZIndex = 540,
-			Parent = overlay,
+			ZIndex = 542,
+			Parent = blockerContent,
 		})
-		activeBlocker = blocker
 		blocker.MouseButton1Click:Connect(function()
 			section.Window:CloseActivePopover()
 		end)
@@ -327,6 +330,7 @@ function Dropdown.New(section, cfg, flag)
 			ZIndex = 548,
 			Parent = overlay,
 		})
+		Pointer.RegisterSurface(popoverHolder)
 		activePopover = popoverHolder
 		self.ActivePopover = popoverHolder
 
@@ -345,7 +349,8 @@ function Dropdown.New(section, cfg, flag)
 		})
 		local popStroke = InstanceUtil.AddStroke(popover, Color3.new(1, 1, 1), 1, 0.72)
 		Themes.Bind(popStroke, { Color = "Hairline" })
-		InstanceUtil.AddPadding(popover, 5, 5, 5, 5)
+		local _, popSinkContent = InstanceUtil.CreateWheelSink(popover, 550, "DropdownPopoverSink")
+		InstanceUtil.AddPadding(popSinkContent, 5, 5, 5, 5)
 
 		local popScale = InstanceUtil.Create("UIScale", { Scale = 0.96, Parent = popoverHolder })
 		Spring.Tween(popScale, { Scale = 1 }, "Fast")
@@ -359,8 +364,8 @@ function Dropdown.New(section, cfg, flag)
 				Position = UDim2.new(0, 0, 0, yCursor),
 				Size = UDim2.new(1, 0, 0, 26),
 				BorderSizePixel = 0,
-				ZIndex = 552,
-				Parent = popover,
+				ZIndex = 553,
+				Parent = popSinkContent,
 			})
 			InstanceUtil.AddCorner(searchWrap, 6)
 			Themes.Bind(searchWrap, {
@@ -400,6 +405,7 @@ function Dropdown.New(section, cfg, flag)
 				ZIndex = 553,
 				Parent = searchWrap,
 			})
+			Pointer.Bind(searchBox, "IBeam")
 			Themes.Bind(searchBox, {
 				TextColor3 = "TextPrimary",
 				PlaceholderColor3 = "TextMuted",
@@ -416,8 +422,8 @@ function Dropdown.New(section, cfg, flag)
 				Position = UDim2.new(0, 2, 0, yCursor + 29),
 				Size = UDim2.new(1, -4, 0, 1),
 				BorderSizePixel = 0,
-				ZIndex = 552,
-				Parent = popover,
+				ZIndex = 553,
+				Parent = popSinkContent,
 			})
 			Themes.Bind(sep, { BackgroundColor3 = "RowDivider", BackgroundTransparency = "RowDividerTrans" })
 
@@ -431,8 +437,8 @@ function Dropdown.New(section, cfg, flag)
 				Position = UDim2.new(0, 4, 0, yCursor),
 				Size = UDim2.new(1, -8, 0, 20),
 				BackgroundTransparency = 1,
-				ZIndex = 552,
-				Parent = popover,
+				ZIndex = 553,
+				Parent = popSinkContent,
 			})
 
 			multiCountLbl = InstanceUtil.Create("TextLabel", {
@@ -476,8 +482,8 @@ function Dropdown.New(section, cfg, flag)
 			CanvasSize = UDim2.new(0, 0, 0, 0),
 			AutomaticCanvasSize = Enum.AutomaticSize.None,
 			ScrollingDirection = Enum.ScrollingDirection.Y,
-			ZIndex = 552,
-			Parent = popover,
+			ZIndex = 553,
+			Parent = popSinkContent,
 		})
 		Themes.Bind(scroll, { ScrollBarImageColor3 = "ScrollBar" })
 		local scrollLayout = InstanceUtil.AddListLayout(scroll, 2, Enum.FillDirection.Vertical, Enum.SortOrder.LayoutOrder)
@@ -520,6 +526,7 @@ function Dropdown.New(section, cfg, flag)
 				ZIndex = 553,
 				Parent = scroll,
 			})
+			Pointer.Bind(itemBtn, "PointingHand")
 			InstanceUtil.AddCorner(itemBtn, 5)
 			Themes.Bind(itemBtn, { BackgroundColor3 = "SidebarActiveBg" })
 
