@@ -221,11 +221,6 @@ ThemeGroup:AddDropdown("ActiveThemePicker", {
 	end,
 })
 
-ThemeGroup:AddAccentPicker("AccentColor", {
-	Title = "Accent Color",
-	Default = "Graphite",
-})
-
 ThemeGroup:AddSmallDropdown("GlassQualityPicker", {
 	Title = "Glass Quality",
 	Searchable = false,
@@ -274,6 +269,6 @@ ThemeGroup:AddParagraph({
 
 Library:Notify({
 	Title = "System Settings",
-	Content = "Ready. Pick an Accent Color (Green, Blue, etc.) inside Appearance.",
+	Content = "Ready. Use Appearance or sidebar Search to customize settings.",
 	Duration = 6,
 })

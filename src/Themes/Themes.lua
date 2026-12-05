@@ -6,15 +6,10 @@ local Signal = require("Core/Signal")
 local Themes = {}
 
 local AccentPresets = {
-	Graphite = { Name = "Graphite", Dark = Color3.fromRGB(114, 114, 120), Light = Color3.fromRGB(118, 118, 124), Dot = Color3.fromRGB(122, 122, 128) },
 	Blue = { Name = "Blue", Dark = Color3.fromRGB(10, 132, 255), Light = Color3.fromRGB(0, 122, 255), Dot = Color3.fromRGB(10, 132, 255) },
-	Green = { Name = "Green", Dark = Color3.fromRGB(48, 209, 88), Light = Color3.fromRGB(52, 199, 89), Dot = Color3.fromRGB(48, 209, 88) },
-	Purple = { Name = "Purple", Dark = Color3.fromRGB(191, 90, 242), Light = Color3.fromRGB(175, 82, 222), Dot = Color3.fromRGB(191, 90, 242) },
-	Orange = { Name = "Orange", Dark = Color3.fromRGB(255, 159, 10), Light = Color3.fromRGB(255, 149, 0), Dot = Color3.fromRGB(255, 159, 10) },
-	Red = { Name = "Red", Dark = Color3.fromRGB(255, 69, 58), Light = Color3.fromRGB(255, 59, 48), Dot = Color3.fromRGB(255, 69, 58) },
 }
 
-local AccentOrder = { "Graphite", "Blue", "Green", "Purple", "Orange", "Red" }
+local AccentOrder = { "Blue" }
 
 local Definitions = {
 	MacBookDark = {
@@ -50,7 +45,7 @@ local Definitions = {
 		Accent = Color3.fromRGB(114, 114, 120),
 		AccentInverse = Color3.fromRGB(255, 255, 255),
 		ElevatedPillBg = Color3.fromRGB(74, 74, 78),
-		ToggleOnBg = Color3.fromRGB(110, 110, 116),
+		ToggleOnBg = Color3.fromRGB(10, 132, 255),
 		ToggleOffBg = Color3.fromRGB(64, 64, 68),
 		ToggleThumbOn = Color3.fromRGB(255, 255, 255),
 		ToggleThumbOff = Color3.fromRGB(220, 220, 224),
@@ -105,7 +100,7 @@ local Definitions = {
 		Accent = Color3.fromRGB(102, 102, 108),
 		AccentInverse = Color3.fromRGB(255, 255, 255),
 		ElevatedPillBg = Color3.fromRGB(56, 56, 60),
-		ToggleOnBg = Color3.fromRGB(104, 104, 110),
+		ToggleOnBg = Color3.fromRGB(10, 132, 255),
 		ToggleOffBg = Color3.fromRGB(46, 46, 50),
 		ToggleThumbOn = Color3.fromRGB(255, 255, 255),
 		ToggleThumbOff = Color3.fromRGB(200, 200, 206),
@@ -160,7 +155,7 @@ local Definitions = {
 		Accent = Color3.fromRGB(118, 118, 124),
 		AccentInverse = Color3.fromRGB(255, 255, 255),
 		ElevatedPillBg = Color3.fromRGB(244, 244, 247),
-		ToggleOnBg = Color3.fromRGB(118, 118, 124),
+		ToggleOnBg = Color3.fromRGB(0, 122, 255),
 		ToggleOffBg = Color3.fromRGB(186, 186, 192),
 		ToggleThumbOn = Color3.fromRGB(255, 255, 255),
 		ToggleThumbOff = Color3.fromRGB(255, 255, 255),
@@ -215,7 +210,7 @@ local Definitions = {
 		Accent = Color3.fromRGB(116, 116, 122),
 		AccentInverse = Color3.fromRGB(255, 255, 255),
 		ElevatedPillBg = Color3.fromRGB(252, 252, 254),
-		ToggleOnBg = Color3.fromRGB(116, 116, 122),
+		ToggleOnBg = Color3.fromRGB(0, 122, 255),
 		ToggleOffBg = Color3.fromRGB(200, 200, 206),
 		ToggleThumbOn = Color3.fromRGB(255, 255, 255),
 		ToggleThumbOff = Color3.fromRGB(255, 255, 255),
@@ -239,27 +234,13 @@ local Definitions = {
 }
 
 local currentName = "MacBookDark"
-local currentAccent = "Graphite"
+local currentAccent = "Blue"
 local changedSignal = Signal.new()
 local bindings = {}
 
 local function applyAccentOverrides(baseTheme)
-	if currentAccent == "Graphite" then
-		return baseTheme
-	end
-	local preset = AccentPresets[currentAccent]
-	if not preset then
-		return baseTheme
-	end
-	local merged = table.clone(baseTheme)
-	local accentColor = merged.IsLight and preset.Light or preset.Dark
-	merged.Accent = accentColor
-	merged.ToggleOnBg = accentColor
-	merged.CheckboxCheckedBg = accentColor
-	merged.SidebarActiveBg = accentColor
-	merged.SidebarActiveTrans = 0.14
-	merged.SidebarActiveText = Color3.fromRGB(255, 255, 255)
-	return merged
+	-- Pure monochrome UI across every surface and control; only toggles carry macOS Blue
+	return baseTheme
 end
 
 local function refreshAllBindings()
@@ -311,7 +292,7 @@ function Themes.GetAccentNames()
 end
 
 function Themes.GetAccentColor(accentName, isLight)
-	local preset = AccentPresets[accentName] or AccentPresets.Graphite
+	local preset = AccentPresets[accentName] or AccentPresets.Blue
 	if isLight == nil then
 		return preset.Dot
 	end

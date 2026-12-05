@@ -636,13 +636,8 @@ function Window.New(lib, cfg)
 			return
 		end
 
-		local accentName = Themes.GetAccentName()
 		local hlHex, strokeHex, strokeThick
-		if accentName ~= "Graphite" then
-			hlHex = SearchUtil.ColorToHex(theme.Accent)
-			strokeHex = hlHex
-			strokeThick = "0.35"
-		elseif theme.IsLight then
+		if theme.IsLight then
 			hlHex = "#0A0A0C"
 			strokeHex = "#C2C2CC"
 			strokeThick = "0.9"
@@ -823,8 +818,7 @@ function Window.New(lib, cfg)
 
 	trove:Connect(tabSearchBox.Focused, function()
 		local t = Themes.Get()
-		local focusColor = (Themes.GetAccentName() ~= "Graphite") and t.Accent or t.TextSecondary
-		Spring.Tween(searchStroke, { Color = focusColor, Transparency = 0.25 }, "Fast")
+		Spring.Tween(searchStroke, { Color = t.TextSecondary, Transparency = 0.25 }, "Fast")
 	end)
 
 	trove:Connect(tabSearchBox.FocusLost, function()
@@ -1017,12 +1011,8 @@ function Window:NavigateToSearchItem(entry)
 	local padB = pad and pad.PaddingBottom.Offset or 0
 
 	local theme = Themes.Get()
-	local accentName = Themes.GetAccentName()
 	local hlFill, hlStrokeColor
-	if accentName ~= "Graphite" then
-		hlFill = theme.Accent
-		hlStrokeColor = theme.Accent
-	elseif theme.IsLight then
+	if theme.IsLight then
 		hlFill = Color3.fromRGB(24, 24, 28)
 		hlStrokeColor = Color3.fromRGB(90, 90, 98)
 	else

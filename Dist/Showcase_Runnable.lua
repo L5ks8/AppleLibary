@@ -1000,15 +1000,10 @@ local Library = (function()
 		local Themes = {}
 
 		local AccentPresets = {
-			Graphite = { Name = "Graphite", Dark = Color3.fromRGB(114, 114, 120), Light = Color3.fromRGB(118, 118, 124), Dot = Color3.fromRGB(122, 122, 128) },
 			Blue = { Name = "Blue", Dark = Color3.fromRGB(10, 132, 255), Light = Color3.fromRGB(0, 122, 255), Dot = Color3.fromRGB(10, 132, 255) },
-			Green = { Name = "Green", Dark = Color3.fromRGB(48, 209, 88), Light = Color3.fromRGB(52, 199, 89), Dot = Color3.fromRGB(48, 209, 88) },
-			Purple = { Name = "Purple", Dark = Color3.fromRGB(191, 90, 242), Light = Color3.fromRGB(175, 82, 222), Dot = Color3.fromRGB(191, 90, 242) },
-			Orange = { Name = "Orange", Dark = Color3.fromRGB(255, 159, 10), Light = Color3.fromRGB(255, 149, 0), Dot = Color3.fromRGB(255, 159, 10) },
-			Red = { Name = "Red", Dark = Color3.fromRGB(255, 69, 58), Light = Color3.fromRGB(255, 59, 48), Dot = Color3.fromRGB(255, 69, 58) },
 		}
 
-		local AccentOrder = { "Graphite", "Blue", "Green", "Purple", "Orange", "Red" }
+		local AccentOrder = { "Blue" }
 
 		local Definitions = {
 			MacBookDark = {
@@ -1044,7 +1039,7 @@ local Library = (function()
 				Accent = Color3.fromRGB(114, 114, 120),
 				AccentInverse = Color3.fromRGB(255, 255, 255),
 				ElevatedPillBg = Color3.fromRGB(74, 74, 78),
-				ToggleOnBg = Color3.fromRGB(110, 110, 116),
+				ToggleOnBg = Color3.fromRGB(10, 132, 255),
 				ToggleOffBg = Color3.fromRGB(64, 64, 68),
 				ToggleThumbOn = Color3.fromRGB(255, 255, 255),
 				ToggleThumbOff = Color3.fromRGB(220, 220, 224),
@@ -1099,7 +1094,7 @@ local Library = (function()
 				Accent = Color3.fromRGB(102, 102, 108),
 				AccentInverse = Color3.fromRGB(255, 255, 255),
 				ElevatedPillBg = Color3.fromRGB(56, 56, 60),
-				ToggleOnBg = Color3.fromRGB(104, 104, 110),
+				ToggleOnBg = Color3.fromRGB(10, 132, 255),
 				ToggleOffBg = Color3.fromRGB(46, 46, 50),
 				ToggleThumbOn = Color3.fromRGB(255, 255, 255),
 				ToggleThumbOff = Color3.fromRGB(200, 200, 206),
@@ -1154,7 +1149,7 @@ local Library = (function()
 				Accent = Color3.fromRGB(118, 118, 124),
 				AccentInverse = Color3.fromRGB(255, 255, 255),
 				ElevatedPillBg = Color3.fromRGB(244, 244, 247),
-				ToggleOnBg = Color3.fromRGB(118, 118, 124),
+				ToggleOnBg = Color3.fromRGB(0, 122, 255),
 				ToggleOffBg = Color3.fromRGB(186, 186, 192),
 				ToggleThumbOn = Color3.fromRGB(255, 255, 255),
 				ToggleThumbOff = Color3.fromRGB(255, 255, 255),
@@ -1209,7 +1204,7 @@ local Library = (function()
 				Accent = Color3.fromRGB(116, 116, 122),
 				AccentInverse = Color3.fromRGB(255, 255, 255),
 				ElevatedPillBg = Color3.fromRGB(252, 252, 254),
-				ToggleOnBg = Color3.fromRGB(116, 116, 122),
+				ToggleOnBg = Color3.fromRGB(0, 122, 255),
 				ToggleOffBg = Color3.fromRGB(200, 200, 206),
 				ToggleThumbOn = Color3.fromRGB(255, 255, 255),
 				ToggleThumbOff = Color3.fromRGB(255, 255, 255),
@@ -1233,27 +1228,13 @@ local Library = (function()
 		}
 
 		local currentName = "MacBookDark"
-		local currentAccent = "Graphite"
+		local currentAccent = "Blue"
 		local changedSignal = Signal.new()
 		local bindings = {}
 
 		local function applyAccentOverrides(baseTheme)
-			if currentAccent == "Graphite" then
-				return baseTheme
-			end
-			local preset = AccentPresets[currentAccent]
-			if not preset then
-				return baseTheme
-			end
-			local merged = table.clone(baseTheme)
-			local accentColor = merged.IsLight and preset.Light or preset.Dark
-			merged.Accent = accentColor
-			merged.ToggleOnBg = accentColor
-			merged.CheckboxCheckedBg = accentColor
-			merged.SidebarActiveBg = accentColor
-			merged.SidebarActiveTrans = 0.14
-			merged.SidebarActiveText = Color3.fromRGB(255, 255, 255)
-			return merged
+			-- Pure monochrome UI across every surface and control; only toggles carry macOS Blue
+			return baseTheme
 		end
 
 		local function refreshAllBindings()
@@ -1305,7 +1286,7 @@ local Library = (function()
 		end
 
 		function Themes.GetAccentColor(accentName, isLight)
-			local preset = AccentPresets[accentName] or AccentPresets.Graphite
+			local preset = AccentPresets[accentName] or AccentPresets.Blue
 			if isLight == nil then
 				return preset.Dot
 			end
@@ -4762,13 +4743,8 @@ local Library = (function()
 					return
 				end
 
-				local accentName = Themes.GetAccentName()
 				local hlHex, strokeHex, strokeThick
-				if accentName ~= "Graphite" then
-					hlHex = SearchUtil.ColorToHex(theme.Accent)
-					strokeHex = hlHex
-					strokeThick = "0.35"
-				elseif theme.IsLight then
+				if theme.IsLight then
 					hlHex = "#0A0A0C"
 					strokeHex = "#C2C2CC"
 					strokeThick = "0.9"
@@ -4949,8 +4925,7 @@ local Library = (function()
 
 			trove:Connect(tabSearchBox.Focused, function()
 				local t = Themes.Get()
-				local focusColor = (Themes.GetAccentName() ~= "Graphite") and t.Accent or t.TextSecondary
-				Spring.Tween(searchStroke, { Color = focusColor, Transparency = 0.25 }, "Fast")
+				Spring.Tween(searchStroke, { Color = t.TextSecondary, Transparency = 0.25 }, "Fast")
 			end)
 
 			trove:Connect(tabSearchBox.FocusLost, function()
@@ -5143,12 +5118,8 @@ local Library = (function()
 			local padB = pad and pad.PaddingBottom.Offset or 0
 
 			local theme = Themes.Get()
-			local accentName = Themes.GetAccentName()
 			local hlFill, hlStrokeColor
-			if accentName ~= "Graphite" then
-				hlFill = theme.Accent
-				hlStrokeColor = theme.Accent
-			elseif theme.IsLight then
+			if theme.IsLight then
 				hlFill = Color3.fromRGB(24, 24, 28)
 				hlStrokeColor = Color3.fromRGB(90, 90, 98)
 			else
@@ -5664,11 +5635,6 @@ ThemeGroup:AddDropdown("ActiveThemePicker", {
 	end,
 })
 
-ThemeGroup:AddAccentPicker("AccentColor", {
-	Title = "Accent Color",
-	Default = "Graphite",
-})
-
 ThemeGroup:AddSmallDropdown("GlassQualityPicker", {
 	Title = "Glass Quality",
 	Searchable = false,
@@ -5717,6 +5683,6 @@ ThemeGroup:AddParagraph({
 
 Library:Notify({
 	Title = "System Settings",
-	Content = "Ready. Pick an Accent Color (Green, Blue, etc.) inside Appearance.",
+	Content = "Ready. Use Appearance or sidebar Search to customize settings.",
 	Duration = 6,
 })

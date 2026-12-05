@@ -11,9 +11,9 @@ A modular **macOS & visionOS Liquid Glass** UI library for Roblox Luau, designed
   - Signature macOS `GroupedFormStyle` sections (header outside above `10px` card, flat rows with `12px`-inset `1px` hairlines — zero nested boxes)
   - Smooth **Apple Scale-to-Pill** Minimize & Restore animations (`RightControl` or yellow traffic dot), native **`UIShadow`** Gaussian window/popover elevation, and optional background vibrancy blur / dim vignette
   - Dedicated top-level `OverlayLayer` (`ZIndex = 500+`) with inset-immune `NSMenu` placement
-- **Interactive Controls (100% Pure Monochrome):**
-  - **Toggles:** Native `38×22px` macOS switch (`18×18px` knob)
-  - **Checkboxes:** Crisp `16×16px` (`Radius = 4`) rounded macOS checkbox
+- **Interactive Controls (Monochrome Chrome + macOS Blue Toggles):**
+  - **Toggles:** Native `38×22px` macOS switch (`18×18px` knob, macOS Blue when enabled)
+  - **Checkboxes:** Crisp `16×16px` (`Radius = 4`) rounded macOS monochrome checkbox
   - **Sliders:** Wide `26px` MacBook Control Center capsule bars with integrated circular knob & clean right value readout
   - **Dropdowns (`NSPopUpButton` + `NSMenu`, all variants):**
     - `Small Dropdown` (with & without searchbar)
@@ -21,9 +21,8 @@ A modular **macOS & visionOS Liquid Glass** UI library for Roblox Luau, designed
     - `Multi-Select Dropdown` (with & without searchbar, leading checkbox column)
   - **Buttons:** Native `24px` (`Radius = 6`) macOS push buttons (`Primary`, `Secondary`, `Destructive` outlined)
   - **Paragraphs & Notifications:** Flat info rows & 1:1 macOS Sonoma/Sequoia top-right notification banners (`36×36` squircle bell badge, hover close button, pause on hover)
-- **4 Live Monochrome MacBook Themes, Accent Colors & Glass Quality Levels:**
-  - Themes: `MacBookDark`, `MacBookBlack`, `MacBookGrey`, `MacBookWhite` (pure black, dark charcoal, light grey & crisp white frosted glass)
-  - Accent Colors: `Graphite` (default monochrome), `Blue`, `Green`, `Purple`, `Orange`, `Red` via `Appearance -> Accent Color` or `Library:SetAccent(...)`
+- **4 Live Monochrome MacBook Themes & Glass Quality Levels:**
+  - Themes: `MacBookDark`, `MacBookBlack`, `MacBookGrey`, `MacBookWhite` (pure black, dark charcoal, light grey & crisp white frosted glass; only toggles are macOS Blue)
   - Quality: `High`, `Medium`, `Low`, `Off`
 
 ---
