@@ -138,7 +138,7 @@ Dieser Bereich dient als lebendiges Logbuch für alle künftigen Design-Ideen, R
 
 ## Eintrag #18 — 2026-12-05: Apple macOS `@2x` Pointer-System (`src/Utils/Pointer.lua`)
 - **Idee / Entscheidung:** Umsetzung der Apple *Pointing Devices* HIG (`PointingHand` `38×38`, `OpenHand` `38×38`, `ClosedHand` `36×36`, `IBeam` `36×36`, `Crosshair` `34×34`, `Disappearing` `40×40` — Creator-Hub Decal-IDs auf reale Image-Texture-IDs aufgelöst + `PreloadAsync` + `rbxthumb://`-Fallback), während `Default` gezielt auf dem nativen **Roblox Standard-Cursor** bleibt.
-- **Theme-Adaptiv (Dark vs. Light):** Im Dark Mode werden für `IBeam`, `Crosshair` und `Disappearing` die weißen Assets (`83278411243661` → `88548460544262`, `81344339903452`, `125509469256546`) genutzt, im Light Mode automatisch die dunkel gefüllten/weiß umrandeten Pendants (`Pointer.SetLightMode(theme.IsLight)`).
+- **Theme-Adaptiv (Dark vs. Light):** Im Dark Mode werden für `IBeam`, `Crosshair` und `Disappearing` die weißen Assets (`83278411243661` → `88548460544262`, `81344339903452`, `102391487013075` → `106877592126257`) genutzt, im Light Mode automatisch die dunkel gefüllten/weiß umrandeten Pendants (`Pointer.SetLightMode(theme.IsLight)`).
 - **Integration:** Gebunden an alle UI-Controls, Slider, Textfelder (`IBeam`), Clear-Buttons (`Disappearing`), `ColorPicker`-Canvas (`Crosshair`), `Wheels` und `Titlebar`-Drag (`OpenHand` → `ClosedHand`); auf `Default`-Flächen und außerhalb der UI bleibt der normale Roblox-Cursor aktiv. Live auf `qay_1098` verifiziert (0 Konsolenfehler) → [[14_Action_Notifications_LiveActivities_Snippets_And_Pointers]].
 
 ---

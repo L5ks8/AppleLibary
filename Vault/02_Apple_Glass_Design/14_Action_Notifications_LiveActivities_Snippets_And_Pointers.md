@@ -52,6 +52,6 @@ Umgesetzt auf Basis der offiziellen Apple Human Interface Guidelines für **Noti
 | **`ClosedHand`** | `36×36` | `123522601687931` → `71670544754732` | `123522601687931` → `71670544754732` | Aktiv während Dragging von Window, Slider oder Wheels |
 | **`IBeam`** | `36×36` | `83278411243661` → `88548460544262` | `107161185736754` → `81535770602642` | Sidebar-Suche, `Input`-Felder, Dropdown-Suche, Hex-Box |
 | **`Crosshair`** | `34×34` | `81344339903452` → `71757030577518` | `75031354600767` → `95462472020429` | `ColorPicker` HSV `SVCanvas` |
-| **`Disappearing`** | `40×40` | `125509469256546` → `115349950364538` | `94141545049837` → `119837220039681` | Clear-Buttons (`SidebarSearch` `×`, `Input` `×`) |
+| **`Disappearing`** | `40×40` | `102391487013075` → `106877592126257` | `94141545049837` → `119837220039681` | Clear-Buttons (`SidebarSearch` `×`, `Input` `×`) |
 
 - **Sichere Isolation:** `PointerLayer` (`ZIndex = 9990`, Cursor `9999`, `Active = false`) blendet `UserInputService.MouseIconEnabled = false` nur ein, wenn `MouseBehavior == Default` ist und der Mauszeiger über einer registrierten UI-Surface (`WindowRoot`, `RestorePill`, offene Popups/Dialoge/Toasts) liegt. Beim Verlassen oder Unload wird der normale Game-Cursor sofort wiederhergestellt; abschaltbar über `Window:SetPointersEnabled(false)` / `Library:SetPointersEnabled(false)`.

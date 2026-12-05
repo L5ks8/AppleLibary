@@ -677,10 +677,8 @@ local Library = (function()
 				Anchor = Vector2.new(0.5, 0.5),
 			},
 			Disappearing = {
-				Image = "rbxassetid://115349950364538",
-				Fallback = "rbxthumb://type=Asset&id=125509469256546&w=150&h=150",
+				Image = "rbxassetid://106877592126257",
 				LightImage = "rbxassetid://119837220039681",
-				LightFallback = "rbxthumb://type=Asset&id=94141545049837&w=150&h=150",
 				Size = Vector2.new(40, 40),
 				Anchor = Vector2.new(0.24, 0.15),
 			},
@@ -816,15 +814,9 @@ local Library = (function()
 				activeKind = kind
 				activeIsLight = isLightTheme
 				local imgId = (isLightTheme and spec.LightImage) or spec.Image
-				local fallbackId = (isLightTheme and spec.LightFallback) or spec.Fallback
 				cursorImg.Image = imgId
 				cursorImg.AnchorPoint = spec.Anchor
 				cursorImg.Size = UDim2.fromOffset(spec.Size.X, spec.Size.Y)
-				task.delay(0.5, function()
-					if cursorImg and activeKind == kind and activeIsLight == isLightTheme and not cursorImg.IsLoaded then
-						cursorImg.Image = fallbackId
-					end
-				end)
 			end
 		end
 
