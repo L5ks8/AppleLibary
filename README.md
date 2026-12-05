@@ -7,20 +7,20 @@ A modular **macOS & visionOS Liquid Glass** UI library for Roblox Luau, designed
 ## Features
 
 - **MainFrame & Chrome (`Window`, `Tab`, `Section`):**
-  - Two-column macOS translucent split-view window (`840×530`) with darker left sidebar & crisp `1px` vertical hairline divider
-  - Traffic-light dots (`Close`, `Minimize`, `Theme Info`), circular player `AvatarHeadShot` + `@username`, sliding active tab indicator, white pill footer CTA & compact minimize button
-  - Floating glass restore pill & configurable toggle keybind (`RightControl` by default)
-  - Dedicated top-level `OverlayLayer` (`ZIndex = 500+`) and automatic `Lighting` `BlurEffect` cleanup
-- **Interactive Controls:**
-  - **Toggles:** iOS-style pill switch with spring thumb animation
-  - **Checkboxes:** Rounded Apple glass checkbox with crisp `✓` indicator
-  - **Sliders:** Chunky `36px–40px` tall Apple Control Center liquid-glass capsule bars (full-height fill, inline Title + Value readout, locks window drag while sliding)
-  - **Dropdowns (all variants):**
-    - `Small Dropdown` (with and without searchbar)
-    - `Big Dropdown` (with optional description, with and without searchbar)
-    - `Multi-Select Dropdown` (with and without searchbar, live selection summary)
-  - **Buttons:** `Primary` (high-contrast white pill), `Accent`, `Secondary`, `Destructive`
-  - **Paragraphs & Notifications:** Status/info cards and floating glass toast notifications with countdown progress bars
+  - Authentic 1:1 macOS Sonoma / Sequoia System Settings split-view (`740×500`, `12px` outer radius): flush `215px` translucent sidebar (`28px` rows, Search, Avatar profile), `52px` unified titlebar with working `< >` history buttons, and `1px` dividers
+  - Signature macOS `GroupedFormStyle` sections (header outside above `10px` card, flat rows with `12px`-inset `1px` hairlines — zero nested boxes)
+  - Floating restore pill & configurable toggle keybind (`RightControl` by default)
+  - Dedicated top-level `OverlayLayer` (`ZIndex = 500+`) with inset-immune `NSMenu` placement
+- **Interactive Controls (100% Pure Monochrome):**
+  - **Toggles:** Native `38×22px` macOS switch (`18×18px` knob)
+  - **Checkboxes:** Crisp `16×16px` (`Radius = 4`) rounded macOS checkbox
+  - **Sliders:** Wide `26px` MacBook Control Center capsule bars with integrated circular knob & clean right value readout
+  - **Dropdowns (`NSPopUpButton` + `NSMenu`, all variants):**
+    - `Small Dropdown` (with & without searchbar)
+    - `Big Dropdown` (with optional description, with & without searchbar)
+    - `Multi-Select Dropdown` (with & without searchbar, leading checkbox column)
+  - **Buttons:** Native `24px` (`Radius = 6`) macOS push buttons (`Primary`, `Secondary`, `Destructive` outlined)
+  - **Paragraphs & Notifications:** Flat info rows & frosted toast notifications
 - **4 Live Monochrome MacBook Themes & Glass Quality Levels:**
   - Themes: `MacBookDark`, `MacBookBlack`, `MacBookGrey`, `MacBookWhite` (pure black, dark charcoal, light grey & crisp white frosted glass)
   - Quality: `High`, `Medium`, `Low`, `Off`

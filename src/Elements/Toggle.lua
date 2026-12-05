@@ -1,9 +1,8 @@
 --!nocheck
--- Elements/Toggle.lua: Monochrome MacBook frosted pill switch (52x28 track, 28x22 thumb, zero blue/green)
+-- Elements/Toggle.lua: 1:1 macOS System Settings flat grouped row with native 38x22 NSSwitch
 
 local InstanceUtil = require("Utils/Instance")
 local Themes = require("Themes/Themes")
-local GlassSurface = require("Glass/GlassSurface")
 local Spring = require("Motion/Spring")
 local Signal = require("Core/Signal")
 
@@ -16,25 +15,23 @@ function Toggle.New(section, cfg, flag)
 	local desc = cfg.Description and tostring(cfg.Description) or nil
 	local default = cfg.Default == true
 	local hasDesc = desc ~= nil and desc ~= ""
-	local rowH = hasDesc and 54 or 42
+	local rowH = hasDesc and 52 or 40
 
 	local row = InstanceUtil.Create("TextButton", {
 		Name = "Toggle_" .. (flag or title),
 		Size = UDim2.new(1, 0, 0, rowH),
+		BackgroundTransparency = 1,
 		AutoButtonColor = false,
 		Text = "",
-		LayoutOrder = section:_nextOrder(),
 		ZIndex = 22,
-		Parent = section.Container,
 	})
-	GlassSurface.Apply(row, { Role = "Control", Radius = 12 })
-	InstanceUtil.AddPadding(row, 8, 12, 8, 14)
+	InstanceUtil.AddPadding(row, 8, 12, 8, 12)
 
 	local titleLbl = InstanceUtil.Create("TextLabel", {
 		Position = UDim2.new(0, 0, 0, hasDesc and 1 or 0),
-		Size = UDim2.new(1, -68, 0, hasDesc and 19 or (rowH - 16)),
+		Size = UDim2.new(1, -54, 0, hasDesc and 18 or (rowH - 16)),
 		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamSemibold,
+		Font = Enum.Font.GothamMedium,
 		Text = title,
 		TextSize = 13,
 		TextXAlignment = Enum.TextXAlignment.Left,
@@ -46,8 +43,8 @@ function Toggle.New(section, cfg, flag)
 
 	if hasDesc then
 		local descLbl = InstanceUtil.Create("TextLabel", {
-			Position = UDim2.new(0, 0, 0, 21),
-			Size = UDim2.new(1, -68, 0, 16),
+			Position = UDim2.new(0, 0, 0, 19),
+			Size = UDim2.new(1, -54, 0, 15),
 			BackgroundTransparency = 1,
 			Font = Enum.Font.Gotham,
 			Text = desc,
@@ -60,29 +57,30 @@ function Toggle.New(section, cfg, flag)
 		Themes.Bind(descLbl, { TextColor3 = "TextMuted" })
 	end
 
+	-- Native macOS 38x22px Switch with 18x18px circular knob
 	local track = InstanceUtil.Create("Frame", {
 		Name = "SwitchTrack",
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, 0, 0.5, 0),
-		Size = UDim2.new(0, 52, 0, 28),
+		Size = UDim2.new(0, 38, 0, 22),
 		BorderSizePixel = 0,
 		ZIndex = 23,
 		Parent = row,
 	})
-	InstanceUtil.AddCorner(track, 999)
-	local trackStroke = InstanceUtil.AddStroke(track, Color3.new(1, 1, 1), 1, 0.78)
-	Themes.Bind(trackStroke, { Color = "SpecularStroke" })
+	InstanceUtil.AddCorner(track, 11)
+	local trackStroke = InstanceUtil.AddStroke(track, Color3.new(1, 1, 1), 1, 0.85)
+	Themes.Bind(trackStroke, { Color = "Hairline" })
 
 	local thumb = InstanceUtil.Create("Frame", {
 		Name = "SwitchThumb",
 		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 3, 0.5, 0),
-		Size = UDim2.new(0, 28, 0, 22),
+		Position = UDim2.new(0, 2, 0.5, 0),
+		Size = UDim2.new(0, 18, 0, 18),
 		BorderSizePixel = 0,
 		ZIndex = 24,
 		Parent = track,
 	})
-	InstanceUtil.AddCorner(thumb, 999)
+	InstanceUtil.AddCorner(thumb, 9)
 
 	local changedSignal = Signal.new()
 	local self = setmetatable({
@@ -97,10 +95,10 @@ function Toggle.New(section, cfg, flag)
 		local theme = Themes.Get()
 		local targetColor = self.Value and theme.ToggleOnBg or theme.ToggleOffBg
 		local thumbColor = self.Value and theme.ToggleThumbOn or theme.ToggleThumbOff
-		local targetPos = self.Value and UDim2.new(0, 21, 0.5, 0) or UDim2.new(0, 3, 0.5, 0)
+		local targetPos = self.Value and UDim2.new(0, 18, 0.5, 0) or UDim2.new(0, 2, 0.5, 0)
 		if animate then
 			Spring.Tween(track, { BackgroundColor3 = targetColor }, "Snappy")
-			Spring.Tween(thumb, { Position = targetPos, BackgroundColor3 = thumbColor }, "Bouncy")
+			Spring.Tween(thumb, { Position = targetPos, BackgroundColor3 = thumbColor }, "Snappy")
 		else
 			track.BackgroundColor3 = targetColor
 			thumb.BackgroundColor3 = thumbColor
@@ -142,6 +140,7 @@ function Toggle.New(section, cfg, flag)
 	end)
 
 	render(false)
+	section:AttachRow(row)
 	return self
 end
 

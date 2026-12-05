@@ -1,206 +1,175 @@
 --!nocheck
--- Examples/Showcase.lua: Monochrome MacBook Frosted Glass Showcase (Black, Dark Grey, Light Grey, White)
+-- Examples/Showcase.lua: 1:1 Native macOS System Settings Showcase
 
 local Library = getgenv and getgenv().__APPLE_GLASS_LIB__ or _G.__APPLE_GLASS_LIB__
 assert(Library, "AppleGlassUI library not loaded")
 
 local Window = Library:CreateWindow({
-	Title = "MacBook Glass UI",
-	Subtitle = "Monochrome macOS Frosted System",
+	Title = "System Settings",
 	Theme = "MacBookDark",
 	GlassQuality = "High",
 	WorldBlur = false,
-	Width = 860,
-	Height = 540,
-	FooterButtonText = "Cycle Theme",
+	Width = 740,
+	Height = 500,
 })
 
-local ControlsTab = Window:AddTab({
-	Title = "Controls",
-	Subtitle = "Monochrome Pill Buttons, Toggles & Checkboxes",
+local GeneralTab = Window:AddTab({
+	Title = "General",
 })
 
-local ButtonsSection = ControlsTab:AddSection({
-	Title = "MacBook Glass Buttons",
+local ActionsGroup = GeneralTab:AddSection({
+	Title = "Actions & Profiles",
 })
 
-ButtonsSection:AddButton({
-	Title = "Primary Action Pill",
+ActionsGroup:AddButton({
+	Title = "Primary Action",
+	Description = "Confirm and apply current settings",
 	Style = "Primary",
-	FullWidth = true,
+	ActionText = "Apply",
 	Callback = function()
 		Library:Notify({
-			Title = "Primary Action",
-			Content = "Monochrome MacBook primary pill triggered.",
-			Duration = 3,
-		})
-	end,
-})
-
-ButtonsSection:AddButton({
-	Title = "Frosted Accent Pill",
-	Style = "Accent",
-	FullWidth = true,
-	Callback = function()
-		Library:Notify({
-			Title = "Accent Pill",
-			Content = "Brushed graphite glass pill pressed.",
+			Title = "General",
+			Content = "Settings applied.",
 			Duration = 2.5,
 		})
 	end,
 })
 
-ButtonsSection:AddButton({
-	Title = "Sync Preset Configuration",
-	Description = "Settings-row layout with trailing frosted capsule pill",
+ActionsGroup:AddButton({
+	Title = "Sync Configuration",
+	Description = "Reload saved configuration values",
 	Style = "Secondary",
-	ActionText = "Sync",
+	ActionText = "Sync...",
 	Callback = function()
 		Library:Notify({
-			Title = "Synced",
-			Content = "Preset configuration refreshed.",
+			Title = "Configuration",
+			Content = "Presets synced.",
 			Duration = 2,
 		})
 	end,
 })
 
-ButtonsSection:AddButton({
-	Title = "Reset Settings",
-	Description = "Restore active monochrome MacBook tokens to defaults",
+ActionsGroup:AddButton({
+	Title = "Reset All Settings",
 	Style = "Destructive",
-	ActionText = "Reset",
+	ActionText = "Reset...",
 	Callback = function()
 		Library:Notify({
-			Title = "Reset Action",
-			Content = "Monochrome outlined reset triggered.",
+			Title = "Reset",
+			Content = "Defaults restored.",
 			Duration = 2.5,
 		})
 	end,
 })
 
-local SwitchesSection = ControlsTab:AddSection({
-	Title = "Toggles & Checkboxes",
+local TogglesGroup = GeneralTab:AddSection({
+	Title = "Options",
 })
 
-SwitchesSection:AddToggle("GlassAutoSync", {
-	Title = "Monochrome Pill Switch",
-	Description = "MacBook white/charcoal track with smooth spring thumb",
+TogglesGroup:AddToggle("AutoSync", {
+	Title = "Automatic Sync",
+	Description = "Keep settings synchronized across sessions",
 	Default = true,
 	Callback = function(v)
-		print("[Showcase] GlassAutoSync =", v)
+		print("[macOS UI] AutoSync =", v)
 	end,
 })
 
-SwitchesSection:AddToggle("CompactModeToggle", {
-	Title = "Vibrancy Boost",
+TogglesGroup:AddToggle("BackgroundAssist", {
+	Title = "Background Vibrancy",
 	Default = false,
 })
 
-SwitchesSection:AddCheckbox("SpecularBordersCheck", {
-	Title = "Specular 1px Rim Lighting",
-	Description = "Pure-geometry monochrome checkmark with spring bounce",
+TogglesGroup:AddCheckbox("ShowBorders", {
+	Title = "Show Subtle Hairline Borders",
 	Default = true,
-	Callback = function(v)
-		print("[Showcase] SpecularBordersCheck =", v)
-	end,
 })
 
-SwitchesSection:AddCheckbox("AutoSavePresetCheck", {
-	Title = "Remember Active Theme",
+TogglesGroup:AddCheckbox("RememberTab", {
+	Title = "Remember Last Opened Section",
 	Default = false,
 })
 
--- Tab 2: Tall Chunky Control Center Monochrome Sliders
+-- Tab 2: Control Center Sliders
 local SlidersTab = Window:AddTab({
-	Title = "Sliders",
-	Subtitle = "Control Center Monochrome Frosted Capsule Bars",
+	Title = "Control Center",
 })
 
-local SlidersSection = SlidersTab:AddSection({
-	Title = "Control Center Glass Sliders",
+local SlidersGroup = SlidersTab:AddSection({
+	Title = "Sound & Display",
 })
 
-SlidersSection:AddSlider("MasterOpacity", {
-	Title = "Window Transparency & Frost",
+SlidersGroup:AddSlider("MasterOpacity", {
+	Title = "Window Transparency",
 	Min = 0,
 	Max = 100,
 	Default = 72,
 	Rounding = 0,
 	Suffix = "%",
-	Height = 40,
+	Height = 26,
 	Callback = function(v)
-		print("[Showcase] MasterOpacity =", v)
+		print("[macOS UI] MasterOpacity =", v)
 	end,
 })
 
-SlidersSection:AddSlider("SpringTension", {
-	Title = "Motion Spring Stiffness",
+SlidersGroup:AddSlider("SpringTension", {
+	Title = "Motion Response",
 	Min = 10,
 	Max = 120,
 	Default = 68,
 	Rounding = 1,
 	Suffix = " hz",
-	Height = 38,
+	Height = 26,
 })
 
-SlidersSection:AddSlider("WalkSpeedBoost", {
-	Title = "Control Center Intensity",
+SlidersGroup:AddSlider("WalkSpeedBoost", {
+	Title = "Tracking Speed",
 	Min = 16,
 	Max = 250,
 	Default = 140,
 	Rounding = 0,
 	Suffix = " px",
-	Height = 42,
+	Height = 28,
 })
 
--- Tab 3: All Dropdown Variants
+-- Tab 3: Dropdowns (Small, Big, Searchable, Multi-Select)
 local DropdownsTab = Window:AddTab({
 	Title = "Dropdowns",
-	Subtitle = "Small, Big, Searchable & Multi-Select Glass Popovers",
 })
 
-local SmallDropdownSec = DropdownsTab:AddSection({
-	Title = "Small Dropdowns",
+local PopUpGroup = DropdownsTab:AddSection({
+	Title = "Pop-up Menus",
 })
 
-SmallDropdownSec:AddSmallDropdown("SmallNoSearch", {
-	Title = "Small Dropdown (No Search)",
+PopUpGroup:AddSmallDropdown("SmallNoSearch", {
+	Title = "Small Menu (No Search)",
 	Searchable = false,
 	Values = { "Preset Alpha", "Preset Beta", "Preset Gamma", "Preset Delta" },
 	Default = "Preset Alpha",
-	Callback = function(v)
-		print("[Showcase] SmallNoSearch =", v)
-	end,
 })
 
-SmallDropdownSec:AddSmallDropdown("SmallWithSearch", {
-	Title = "Small Dropdown (Searchbar)",
+PopUpGroup:AddSmallDropdown("SmallWithSearch", {
+	Title = "Small Menu (Search)",
 	Searchable = true,
 	Values = { "San Francisco", "Cupertino", "Berlin", "Munich", "Tokyo", "Zurich", "Vienna", "London" },
 	Default = "Berlin",
-	Callback = function(v)
-		print("[Showcase] SmallWithSearch =", v)
-	end,
 })
 
-local BigDropdownSec = DropdownsTab:AddSection({
-	Title = "Big & Multi-Select Dropdowns",
+local BigPopUpGroup = DropdownsTab:AddSection({
+	Title = "Extended & Multi-Select",
 })
 
-BigDropdownSec:AddBigDropdown("BigNoSearch", {
-	Title = "Big Dropdown (No Search)",
-	Description = "Spacious header + tall frosted popover rows",
+BigPopUpGroup:AddBigDropdown("BigNoSearch", {
+	Title = "Big Menu (No Search)",
+	Description = "Wider trigger with taller menu items",
 	Searchable = false,
-	Values = { "High Performance", "Balanced Glass", "Battery Saver", "Ultra Frosted" },
-	Default = "Balanced Glass",
-	Callback = function(v)
-		print("[Showcase] BigNoSearch =", v)
-	end,
+	Values = { "High Performance", "Balanced", "Low Power", "Minimal" },
+	Default = "Balanced",
 })
 
-BigDropdownSec:AddBigDropdown("BigWithSearch", {
-	Title = "Big Dropdown (With Searchbar)",
-	Description = "Live search filtering across large lists",
+BigPopUpGroup:AddBigDropdown("BigWithSearch", {
+	Title = "Big Menu (With Search)",
+	Description = "Searchable macOS NSMenu popover",
 	Searchable = true,
 	Values = {
 		"Sea Beast Hunter",
@@ -212,47 +181,37 @@ BigDropdownSec:AddBigDropdown("BigWithSearch", {
 		"Prehistoric Volcano",
 	},
 	Default = "Leviathan Radar",
-	Callback = function(v)
-		print("[Showcase] BigWithSearch =", v)
-	end,
 })
 
-BigDropdownSec:AddMultiDropdown("MultiNoSearch", {
-	Title = "Multi-Select (No Searchbar)",
-	Description = "Pick multiple simultaneous filters",
+BigPopUpGroup:AddMultiDropdown("MultiNoSearch", {
+	Title = "Multi-Select (No Search)",
+	Description = "Toggle multiple active options",
 	Size = "Big",
 	Searchable = false,
 	Values = { "Aura", "Instinct", "Race V4", "Auto Dash", "Air Jump" },
 	Default = { "Aura", "Race V4" },
-	Callback = function(list)
-		print("[Showcase] MultiNoSearch count =", #list)
-	end,
 })
 
-BigDropdownSec:AddMultiDropdown("MultiWithSearch", {
-	Title = "Multi-Select (With Searchbar)",
+BigPopUpGroup:AddMultiDropdown("MultiWithSearch", {
+	Title = "Multi-Select (Search)",
 	Description = "Searchable multi-checkbox popover",
 	Size = "Big",
 	Searchable = true,
 	Values = { "Saber", "Dark Blade", "Cursed Dual Katana", "True Triple Katana", "Shark Anchor", "Soul Guitar", "Dragonheart" },
 	Default = { "Dark Blade", "Shark Anchor" },
-	Callback = function(list)
-		print("[Showcase] MultiWithSearch count =", #list)
-	end,
 })
 
--- Tab 4: Themes & Glass Quality
+-- Tab 4: Appearance
 local AppearanceTab = Window:AddTab({
 	Title = "Appearance",
-	Subtitle = "MacBook Monochrome Themes (Dark, Black, Grey, White)",
 })
 
-local ThemeSection = AppearanceTab:AddSection({
-	Title = "Theme & Quality",
+local ThemeGroup = AppearanceTab:AddSection({
+	Title = "Appearance",
 })
 
-ThemeSection:AddDropdown("ActiveThemePicker", {
-	Title = "MacBook Theme Preset",
+ThemeGroup:AddDropdown("ActiveThemePicker", {
+	Title = "Theme",
 	Size = "Big",
 	Searchable = false,
 	Values = Library.Themes.GetThemeNames(),
@@ -262,7 +221,7 @@ ThemeSection:AddDropdown("ActiveThemePicker", {
 	end,
 })
 
-ThemeSection:AddSmallDropdown("GlassQualityPicker", {
+ThemeGroup:AddSmallDropdown("GlassQualityPicker", {
 	Title = "Glass Quality",
 	Searchable = false,
 	Values = { "High", "Medium", "Low", "Off" },
@@ -272,22 +231,16 @@ ThemeSection:AddSmallDropdown("GlassQualityPicker", {
 	end,
 })
 
-ThemeSection:AddToggle("WorldBlurToggle", {
+ThemeGroup:AddToggle("WorldBlurToggle", {
 	Title = "Background 3D World Blur",
-	Description = "Optional Lighting BlurEffect behind window (Off by default)",
+	Description = "Optional Lighting BlurEffect behind window",
 	Default = false,
 	Callback = function(v)
 		Library:SetWorldBlur(v)
 	end,
 })
 
-ThemeSection:AddParagraph({
-	Title = "MacBook Glass UI",
-	Content = "Pure monochrome macOS glass: MacBookDark, MacBookBlack, MacBookGrey & MacBookWhite. Drag window by header or sidebar dots, toggle anytime with RightControl.",
-})
-
-Library:Notify({
-	Title = "MacBook Glass UI Ready",
-	Content = "Pure monochrome frosted glass theme active (MacBookDark).",
-	Duration = 4,
+ThemeGroup:AddParagraph({
+	Title = "About System Settings UI",
+	Content = "1:1 macOS GroupedFormStyle monochrome interface (MacBookDark, MacBookBlack, MacBookGrey, MacBookWhite). Use the traffic lights top-left or RightControl to toggle.",
 })

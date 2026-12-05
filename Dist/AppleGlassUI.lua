@@ -147,7 +147,7 @@ __MODULES["Utils/Instance"] = function(require)
 end
 
 __MODULES["Utils/Icons"] = function(require)
-	-- Utils/Icons.lua: Pure-geometry Luau UI icons built from Frame primitives (no Unicode tofu bugs)
+	-- Utils/Icons.lua: Pure-geometry macOS vector icons built from Frame primitives
 
 	local InstanceUtil = require("Utils/Instance")
 
@@ -167,14 +167,14 @@ __MODULES["Utils/Icons"] = function(require)
 	function Icons.Chevron(parent, color, size, zIndex)
 		local sz = size or 14
 		local holder = makeContainer(parent, "Icon_Chevron", sz, zIndex)
-		local thickness = math.max(2, math.round(sz * 0.14))
+		local thickness = math.max(1.8, sz * 0.14)
 		local armLen = math.round(sz * 0.48)
 		local z = (zIndex or 24) + 1
 
 		local leftArm = InstanceUtil.Create("Frame", {
 			Name = "LeftArm",
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.new(0.5, -math.round(sz * 0.16), 0.5, 0),
+			Position = UDim2.new(0.5, -math.round(sz * 0.15), 0.5, 0),
 			Size = UDim2.new(0, armLen, 0, thickness),
 			BackgroundColor3 = color or Color3.new(1, 1, 1),
 			BorderSizePixel = 0,
@@ -182,12 +182,12 @@ __MODULES["Utils/Icons"] = function(require)
 			ZIndex = z,
 			Parent = holder,
 		})
-		InstanceUtil.AddCorner(leftArm, thickness)
+		InstanceUtil.AddCorner(leftArm, 2)
 
 		local rightArm = InstanceUtil.Create("Frame", {
 			Name = "RightArm",
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.new(0.5, math.round(sz * 0.16), 0.5, 0),
+			Position = UDim2.new(0.5, math.round(sz * 0.15), 0.5, 0),
 			Size = UDim2.new(0, armLen, 0, thickness),
 			BackgroundColor3 = color or Color3.new(1, 1, 1),
 			BorderSizePixel = 0,
@@ -195,9 +195,16 @@ __MODULES["Utils/Icons"] = function(require)
 			ZIndex = z,
 			Parent = holder,
 		})
-		InstanceUtil.AddCorner(rightArm, thickness)
+		InstanceUtil.AddCorner(rightArm, 2)
 
 		return holder, { leftArm, rightArm }
+	end
+
+	function Icons.ChevronLeft(parent, color, size, zIndex)
+		local holder, parts = Icons.Chevron(parent, color, size, zIndex)
+		holder.Name = "Icon_ChevronLeft"
+		holder.Rotation = 90
+		return holder, parts
 	end
 
 	function Icons.ArrowRight(parent, color, size, zIndex)
@@ -207,10 +214,35 @@ __MODULES["Utils/Icons"] = function(require)
 		return holder, parts
 	end
 
+	function Icons.DoubleChevron(parent, color, size, zIndex)
+		local sz = size or 12
+		local holder = makeContainer(parent, "Icon_DoubleChevron", sz, zIndex)
+		local z = (zIndex or 24) + 1
+		local miniSize = math.max(8, math.round(sz * 0.72))
+
+		local upChevron, upParts = Icons.Chevron(holder, color, miniSize, z)
+		upChevron.AnchorPoint = Vector2.new(0.5, 0.5)
+		upChevron.Position = UDim2.new(0.5, 0, 0.28, 0)
+		upChevron.Rotation = 180
+
+		local downChevron, downParts = Icons.Chevron(holder, color, miniSize, z)
+		downChevron.AnchorPoint = Vector2.new(0.5, 0.5)
+		downChevron.Position = UDim2.new(0.5, 0, 0.72, 0)
+
+		local parts = {}
+		for _, p in ipairs(upParts) do
+			table.insert(parts, p)
+		end
+		for _, p in ipairs(downParts) do
+			table.insert(parts, p)
+		end
+		return holder, parts
+	end
+
 	function Icons.Checkmark(parent, color, size, zIndex)
-		local sz = size or 14
+		local sz = size or 12
 		local holder = makeContainer(parent, "Icon_Checkmark", sz, zIndex)
-		local thickness = math.max(2, math.round(sz * 0.16))
+		local thickness = math.max(1.8, sz * 0.16)
 		local z = (zIndex or 24) + 1
 
 		local shortArm = InstanceUtil.Create("Frame", {
@@ -224,7 +256,7 @@ __MODULES["Utils/Icons"] = function(require)
 			ZIndex = z,
 			Parent = holder,
 		})
-		InstanceUtil.AddCorner(shortArm, thickness)
+		InstanceUtil.AddCorner(shortArm, 2)
 
 		local longArm = InstanceUtil.Create("Frame", {
 			Name = "LongArm",
@@ -237,13 +269,13 @@ __MODULES["Utils/Icons"] = function(require)
 			ZIndex = z,
 			Parent = holder,
 		})
-		InstanceUtil.AddCorner(longArm, thickness)
+		InstanceUtil.AddCorner(longArm, 2)
 
 		return holder, { shortArm, longArm }
 	end
 
 	function Icons.Search(parent, color, size, zIndex)
-		local sz = size or 14
+		local sz = size or 12
 		local holder = makeContainer(parent, "Icon_Search", sz, zIndex)
 		local z = (zIndex or 24) + 1
 		local ringSz = math.round(sz * 0.62)
@@ -257,13 +289,13 @@ __MODULES["Utils/Icons"] = function(require)
 			Parent = holder,
 		})
 		InstanceUtil.AddCorner(ring, ringSz)
-		local stroke = InstanceUtil.AddStroke(ring, color or Color3.new(1, 1, 1), 1.6, 0)
+		local stroke = InstanceUtil.AddStroke(ring, color or Color3.new(1, 1, 1), 1.4, 0)
 
 		local stem = InstanceUtil.Create("Frame", {
 			Name = "Handle",
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.new(0.76, 0, 0.76, 0),
-			Size = UDim2.new(0, math.round(sz * 0.36), 0, 2),
+			Size = UDim2.new(0, math.round(sz * 0.36), 0, 1.8),
 			BackgroundColor3 = color or Color3.new(1, 1, 1),
 			BorderSizePixel = 0,
 			Rotation = 45,
@@ -276,9 +308,9 @@ __MODULES["Utils/Icons"] = function(require)
 	end
 
 	function Icons.Close(parent, color, size, zIndex)
-		local sz = size or 12
+		local sz = size or 11
 		local holder = makeContainer(parent, "Icon_Close", sz, zIndex)
-		local thickness = math.max(1.8, sz * 0.15)
+		local thickness = math.max(1.6, sz * 0.15)
 		local barLen = math.round(sz * 0.78)
 		local z = (zIndex or 24) + 1
 
@@ -312,7 +344,7 @@ __MODULES["Utils/Icons"] = function(require)
 	end
 
 	function Icons.Minus(parent, color, size, zIndex)
-		local sz = size or 14
+		local sz = size or 12
 		local holder = makeContainer(parent, "Icon_Minus", sz, zIndex)
 		local bar = InstanceUtil.Create("Frame", {
 			Name = "Bar",
@@ -332,7 +364,7 @@ __MODULES["Utils/Icons"] = function(require)
 		if type(iconParts) ~= "table" then
 			return
 		end
-		for k, part in pairs(iconParts) do
+		for _, part in pairs(iconParts) do
 			if typeof(part) == "Instance" then
 				if part:IsA("UIStroke") then
 					part.Color = color
@@ -679,7 +711,7 @@ __MODULES["Motion/Spring"] = function(require)
 end
 
 __MODULES["Themes/Themes"] = function(require)
-	-- Themes/Themes.lua: Pure Monochrome MacBook Frosted Glass Themes (Black, Dark Grey, Light Grey, White)
+	-- Themes/Themes.lua: Native macOS Sonoma/Sequoia System Settings Monochrome Themes (Dark, Black, Grey, White)
 
 	local Signal = require("Core/Signal")
 
@@ -689,185 +721,209 @@ __MODULES["Themes/Themes"] = function(require)
 		MacBookDark = {
 			Name = "MacBookDark",
 			IsLight = false,
-			WindowBg = Color3.fromRGB(22, 22, 24),
-			WindowTransparency = 0.16,
-			SidebarBg = Color3.fromRGB(16, 16, 18),
-			SidebarTransparency = 0.20,
-			CardBg = Color3.fromRGB(32, 32, 34),
-			CardTransparency = 0.28,
-			CardHover = Color3.fromRGB(44, 44, 46),
-			ControlBg = Color3.fromRGB(42, 42, 45),
-			ControlTransparency = 0.32,
-			ControlHover = Color3.fromRGB(58, 58, 62),
-			PopoverBg = Color3.fromRGB(24, 24, 26),
-			PopoverTransparency = 0.08,
-			ValuePillBg = Color3.fromRGB(18, 18, 20),
+			WindowBg = Color3.fromRGB(30, 30, 32), -- #1E1E20 Right pane
+			WindowTransparency = 0.08,
+			SidebarBg = Color3.fromRGB(38, 38, 40), -- #262628 Translucent left sidebar
+			SidebarTransparency = 0.14,
+			CardBg = Color3.fromRGB(43, 43, 45), -- GroupedFormStyle box
+			CardTransparency = 0.22,
+			CardHover = Color3.fromRGB(56, 56, 59),
+			ControlBg = Color3.fromRGB(68, 68, 72), -- Push button / PopUp badge fill
+			ControlTransparency = 0.16,
+			ControlHover = Color3.fromRGB(84, 84, 88),
+			PopoverBg = Color3.fromRGB(40, 40, 42), -- NSMenu Dark
+			PopoverTransparency = 0.06,
+			ValuePillBg = Color3.fromRGB(64, 64, 68),
 			ValuePillTransparency = 0.18,
-			Hairline = Color3.fromRGB(56, 56, 60),
+			SidebarActiveBg = Color3.fromRGB(74, 74, 78),
+			SidebarActiveTrans = 0.24,
+			SidebarActiveText = Color3.fromRGB(255, 255, 255),
+			Hairline = Color3.fromRGB(58, 58, 62),
+			RowDivider = Color3.fromRGB(62, 62, 66),
+			RowDividerTrans = 0.35,
+			SearchBg = Color3.fromRGB(54, 54, 58),
+			SearchTrans = 0.24,
 			SpecularStroke = Color3.fromRGB(255, 255, 255),
-			SpecularTransparency = 0.80,
-			SpecularTopTrans = 0.68,
+			SpecularTransparency = 0.86,
+			SpecularTopTrans = 0.78,
 			SpecularMidTrans = 0.90,
-			SpecularBotTrans = 0.82,
-			Accent = Color3.fromRGB(242, 242, 245),
-			AccentInverse = Color3.fromRGB(18, 18, 20),
-			ElevatedPillBg = Color3.fromRGB(66, 66, 70),
-			Success = Color3.fromRGB(235, 235, 240),
-			Purple = Color3.fromRGB(200, 200, 205),
-			Warning = Color3.fromRGB(210, 210, 215),
-			Danger = Color3.fromRGB(220, 220, 225),
-			ToggleOnBg = Color3.fromRGB(236, 236, 240),
-			ToggleOffBg = Color3.fromRGB(54, 54, 58),
-			ToggleThumbOn = Color3.fromRGB(20, 20, 22),
-			ToggleThumbOff = Color3.fromRGB(180, 180, 186),
-			SliderFill = Color3.fromRGB(245, 245, 248),
-			SliderFillTransparency = 0.72,
+			SpecularBotTrans = 0.86,
+			Accent = Color3.fromRGB(114, 114, 120), -- Monochrome Graphite accent
+			AccentInverse = Color3.fromRGB(255, 255, 255),
+			ElevatedPillBg = Color3.fromRGB(74, 74, 78),
+			ToggleOnBg = Color3.fromRGB(110, 110, 116),
+			ToggleOffBg = Color3.fromRGB(64, 64, 68),
+			ToggleThumbOn = Color3.fromRGB(255, 255, 255),
+			ToggleThumbOff = Color3.fromRGB(220, 220, 224),
+			CheckboxCheckedBg = Color3.fromRGB(110, 110, 116),
+			CheckboxUncheckedBg = Color3.fromRGB(52, 52, 56),
+			SliderTrackBg = Color3.fromRGB(58, 58, 62),
+			SliderFill = Color3.fromRGB(245, 245, 247),
+			SliderFillTransparency = 0.06,
 			SliderEdge = Color3.fromRGB(255, 255, 255),
-			TextPrimary = Color3.fromRGB(245, 245, 247),
-			TextSecondary = Color3.fromRGB(176, 176, 182),
+			TextPrimary = Color3.fromRGB(238, 238, 240),
+			TextSecondary = Color3.fromRGB(168, 168, 174),
 			TextMuted = Color3.fromRGB(124, 124, 130),
-			PillPrimaryBg = Color3.fromRGB(245, 245, 247),
-			PillPrimaryText = Color3.fromRGB(16, 16, 18),
-			KnobColor = Color3.fromRGB(245, 245, 247),
-			ScrollBar = Color3.fromRGB(148, 148, 154),
+			PillPrimaryBg = Color3.fromRGB(238, 238, 240),
+			PillPrimaryText = Color3.fromRGB(24, 24, 26),
+			KnobColor = Color3.fromRGB(255, 255, 255),
+			ScrollBar = Color3.fromRGB(130, 130, 136),
 		},
 
 		MacBookBlack = {
 			Name = "MacBookBlack",
 			IsLight = false,
-			WindowBg = Color3.fromRGB(10, 10, 11),
-			WindowTransparency = 0.12,
-			SidebarBg = Color3.fromRGB(6, 6, 7),
-			SidebarTransparency = 0.14,
-			CardBg = Color3.fromRGB(18, 18, 20),
-			CardTransparency = 0.22,
-			CardHover = Color3.fromRGB(28, 28, 31),
-			ControlBg = Color3.fromRGB(26, 26, 28),
-			ControlTransparency = 0.26,
-			ControlHover = Color3.fromRGB(40, 40, 44),
-			PopoverBg = Color3.fromRGB(12, 12, 14),
-			PopoverTransparency = 0.06,
-			ValuePillBg = Color3.fromRGB(8, 8, 10),
-			ValuePillTransparency = 0.14,
-			Hairline = Color3.fromRGB(40, 40, 44),
+			WindowBg = Color3.fromRGB(14, 14, 16),
+			WindowTransparency = 0.06,
+			SidebarBg = Color3.fromRGB(20, 20, 22),
+			SidebarTransparency = 0.12,
+			CardBg = Color3.fromRGB(26, 26, 28),
+			CardTransparency = 0.18,
+			CardHover = Color3.fromRGB(38, 38, 41),
+			ControlBg = Color3.fromRGB(48, 48, 52),
+			ControlTransparency = 0.14,
+			ControlHover = Color3.fromRGB(64, 64, 68),
+			PopoverBg = Color3.fromRGB(22, 22, 24),
+			PopoverTransparency = 0.05,
+			ValuePillBg = Color3.fromRGB(44, 44, 48),
+			ValuePillTransparency = 0.16,
+			SidebarActiveBg = Color3.fromRGB(62, 62, 66),
+			SidebarActiveTrans = 0.18,
+			SidebarActiveText = Color3.fromRGB(255, 255, 255),
+			Hairline = Color3.fromRGB(42, 42, 46),
+			RowDivider = Color3.fromRGB(48, 48, 52),
+			RowDividerTrans = 0.30,
+			SearchBg = Color3.fromRGB(36, 36, 40),
+			SearchTrans = 0.22,
 			SpecularStroke = Color3.fromRGB(255, 255, 255),
-			SpecularTransparency = 0.82,
-			SpecularTopTrans = 0.70,
+			SpecularTransparency = 0.88,
+			SpecularTopTrans = 0.80,
 			SpecularMidTrans = 0.92,
-			SpecularBotTrans = 0.84,
-			Accent = Color3.fromRGB(255, 255, 255),
-			AccentInverse = Color3.fromRGB(10, 10, 12),
-			ElevatedPillBg = Color3.fromRGB(48, 48, 52),
-			Success = Color3.fromRGB(242, 242, 245),
-			Purple = Color3.fromRGB(210, 210, 214),
-			Warning = Color3.fromRGB(220, 220, 224),
-			Danger = Color3.fromRGB(230, 230, 234),
-			ToggleOnBg = Color3.fromRGB(245, 245, 248),
-			ToggleOffBg = Color3.fromRGB(38, 38, 42),
-			ToggleThumbOn = Color3.fromRGB(10, 10, 12),
-			ToggleThumbOff = Color3.fromRGB(165, 165, 172),
-			SliderFill = Color3.fromRGB(255, 255, 255),
-			SliderFillTransparency = 0.74,
+			SpecularBotTrans = 0.88,
+			Accent = Color3.fromRGB(102, 102, 108),
+			AccentInverse = Color3.fromRGB(255, 255, 255),
+			ElevatedPillBg = Color3.fromRGB(56, 56, 60),
+			ToggleOnBg = Color3.fromRGB(104, 104, 110),
+			ToggleOffBg = Color3.fromRGB(46, 46, 50),
+			ToggleThumbOn = Color3.fromRGB(255, 255, 255),
+			ToggleThumbOff = Color3.fromRGB(200, 200, 206),
+			CheckboxCheckedBg = Color3.fromRGB(104, 104, 110),
+			CheckboxUncheckedBg = Color3.fromRGB(36, 36, 40),
+			SliderTrackBg = Color3.fromRGB(42, 42, 46),
+			SliderFill = Color3.fromRGB(250, 250, 252),
+			SliderFillTransparency = 0.04,
 			SliderEdge = Color3.fromRGB(255, 255, 255),
-			TextPrimary = Color3.fromRGB(250, 250, 252),
-			TextSecondary = Color3.fromRGB(172, 172, 178),
+			TextPrimary = Color3.fromRGB(246, 246, 248),
+			TextSecondary = Color3.fromRGB(165, 165, 171),
 			TextMuted = Color3.fromRGB(115, 115, 122),
-			PillPrimaryBg = Color3.fromRGB(255, 255, 255),
-			PillPrimaryText = Color3.fromRGB(10, 10, 12),
+			PillPrimaryBg = Color3.fromRGB(248, 248, 250),
+			PillPrimaryText = Color3.fromRGB(14, 14, 16),
 			KnobColor = Color3.fromRGB(255, 255, 255),
-			ScrollBar = Color3.fromRGB(132, 132, 138),
+			ScrollBar = Color3.fromRGB(118, 118, 124),
 		},
 
 		MacBookGrey = {
 			Name = "MacBookGrey",
 			IsLight = true,
-			WindowBg = Color3.fromRGB(216, 216, 220),
-			WindowTransparency = 0.16,
-			SidebarBg = Color3.fromRGB(202, 202, 207),
-			SidebarTransparency = 0.20,
-			CardBg = Color3.fromRGB(232, 232, 236),
-			CardTransparency = 0.22,
-			CardHover = Color3.fromRGB(220, 220, 225),
-			ControlBg = Color3.fromRGB(222, 222, 226),
-			ControlTransparency = 0.24,
-			ControlHover = Color3.fromRGB(206, 206, 212),
-			PopoverBg = Color3.fromRGB(236, 236, 240),
-			PopoverTransparency = 0.06,
-			ValuePillBg = Color3.fromRGB(244, 244, 247),
+			WindowBg = Color3.fromRGB(228, 228, 232),
+			WindowTransparency = 0.10,
+			SidebarBg = Color3.fromRGB(214, 214, 219),
+			SidebarTransparency = 0.14,
+			CardBg = Color3.fromRGB(238, 238, 242),
+			CardTransparency = 0.16,
+			CardHover = Color3.fromRGB(224, 224, 229),
+			ControlBg = Color3.fromRGB(250, 250, 252),
+			ControlTransparency = 0.06,
+			ControlHover = Color3.fromRGB(240, 240, 244),
+			PopoverBg = Color3.fromRGB(242, 242, 246),
+			PopoverTransparency = 0.05,
+			ValuePillBg = Color3.fromRGB(218, 218, 224),
 			ValuePillTransparency = 0.14,
-			Hairline = Color3.fromRGB(176, 176, 182),
-			SpecularStroke = Color3.fromRGB(255, 255, 255),
-			SpecularTransparency = 0.42,
-			SpecularTopTrans = 0.22,
-			SpecularMidTrans = 0.72,
-			SpecularBotTrans = 0.50,
-			Accent = Color3.fromRGB(28, 28, 30),
-			AccentInverse = Color3.fromRGB(248, 248, 250),
-			ElevatedPillBg = Color3.fromRGB(188, 188, 194),
-			Success = Color3.fromRGB(36, 36, 40),
-			Purple = Color3.fromRGB(68, 68, 74),
-			Warning = Color3.fromRGB(58, 58, 64),
-			Danger = Color3.fromRGB(48, 48, 54),
-			ToggleOnBg = Color3.fromRGB(34, 34, 38),
-			ToggleOffBg = Color3.fromRGB(176, 176, 182),
-			ToggleThumbOn = Color3.fromRGB(250, 250, 252),
-			ToggleThumbOff = Color3.fromRGB(246, 246, 248),
-			SliderFill = Color3.fromRGB(36, 36, 40),
-			SliderFillTransparency = 0.78,
-			SliderEdge = Color3.fromRGB(28, 28, 30),
-			TextPrimary = Color3.fromRGB(20, 20, 22),
-			TextSecondary = Color3.fromRGB(74, 74, 80),
-			TextMuted = Color3.fromRGB(112, 112, 118),
-			PillPrimaryBg = Color3.fromRGB(24, 24, 26),
-			PillPrimaryText = Color3.fromRGB(248, 248, 250),
-			KnobColor = Color3.fromRGB(24, 24, 26),
-			ScrollBar = Color3.fromRGB(130, 130, 136),
+			SidebarActiveBg = Color3.fromRGB(132, 132, 138),
+			SidebarActiveTrans = 0.14,
+			SidebarActiveText = Color3.fromRGB(255, 255, 255),
+			Hairline = Color3.fromRGB(186, 186, 192),
+			RowDivider = Color3.fromRGB(198, 198, 204),
+			RowDividerTrans = 0.25,
+			SearchBg = Color3.fromRGB(198, 198, 204),
+			SearchTrans = 0.30,
+			SpecularStroke = Color3.fromRGB(160, 160, 166),
+			SpecularTransparency = 0.55,
+			SpecularTopTrans = 0.45,
+			SpecularMidTrans = 0.65,
+			SpecularBotTrans = 0.55,
+			Accent = Color3.fromRGB(118, 118, 124),
+			AccentInverse = Color3.fromRGB(255, 255, 255),
+			ElevatedPillBg = Color3.fromRGB(244, 244, 247),
+			ToggleOnBg = Color3.fromRGB(118, 118, 124),
+			ToggleOffBg = Color3.fromRGB(186, 186, 192),
+			ToggleThumbOn = Color3.fromRGB(255, 255, 255),
+			ToggleThumbOff = Color3.fromRGB(255, 255, 255),
+			CheckboxCheckedBg = Color3.fromRGB(118, 118, 124),
+			CheckboxUncheckedBg = Color3.fromRGB(252, 252, 254),
+			SliderTrackBg = Color3.fromRGB(198, 198, 204),
+			SliderFill = Color3.fromRGB(98, 98, 104),
+			SliderFillTransparency = 0.08,
+			SliderEdge = Color3.fromRGB(255, 255, 255),
+			TextPrimary = Color3.fromRGB(24, 24, 26),
+			TextSecondary = Color3.fromRGB(84, 84, 90),
+			TextMuted = Color3.fromRGB(122, 122, 128),
+			PillPrimaryBg = Color3.fromRGB(36, 36, 40),
+			PillPrimaryText = Color3.fromRGB(250, 250, 252),
+			KnobColor = Color3.fromRGB(255, 255, 255),
+			ScrollBar = Color3.fromRGB(142, 142, 148),
 		},
 
 		MacBookWhite = {
 			Name = "MacBookWhite",
 			IsLight = true,
-			WindowBg = Color3.fromRGB(248, 248, 250),
-			WindowTransparency = 0.12,
-			SidebarBg = Color3.fromRGB(238, 238, 242),
-			SidebarTransparency = 0.16,
-			CardBg = Color3.fromRGB(255, 255, 255),
-			CardTransparency = 0.14,
-			CardHover = Color3.fromRGB(244, 244, 247),
-			ControlBg = Color3.fromRGB(242, 242, 246),
-			ControlTransparency = 0.16,
-			ControlHover = Color3.fromRGB(228, 228, 233),
-			PopoverBg = Color3.fromRGB(252, 252, 254),
+			WindowBg = Color3.fromRGB(245, 245, 247), -- #F5F5F7 macOS Light System Settings
+			WindowTransparency = 0.06,
+			SidebarBg = Color3.fromRGB(235, 235, 238), -- #EBEBEE
+			SidebarTransparency = 0.10,
+			CardBg = Color3.fromRGB(255, 255, 255), -- Clean white GroupedFormStyle card
+			CardTransparency = 0.04,
+			CardHover = Color3.fromRGB(246, 246, 248),
+			ControlBg = Color3.fromRGB(255, 255, 255),
+			ControlTransparency = 0.02,
+			ControlHover = Color3.fromRGB(242, 242, 245),
+			PopoverBg = Color3.fromRGB(248, 248, 250),
 			PopoverTransparency = 0.04,
-			ValuePillBg = Color3.fromRGB(255, 255, 255),
-			ValuePillTransparency = 0.08,
-			Hairline = Color3.fromRGB(214, 214, 220),
-			SpecularStroke = Color3.fromRGB(255, 255, 255),
-			SpecularTransparency = 0.30,
-			SpecularTopTrans = 0.14,
-			SpecularMidTrans = 0.65,
-			SpecularBotTrans = 0.42,
-			Accent = Color3.fromRGB(22, 22, 24),
+			ValuePillBg = Color3.fromRGB(232, 232, 236),
+			ValuePillTransparency = 0.14,
+			SidebarActiveBg = Color3.fromRGB(128, 128, 134), -- Classic macOS Graphite selection
+			SidebarActiveTrans = 0.12,
+			SidebarActiveText = Color3.fromRGB(255, 255, 255),
+			Hairline = Color3.fromRGB(216, 216, 222),
+			RowDivider = Color3.fromRGB(224, 224, 229),
+			RowDividerTrans = 0.18,
+			SearchBg = Color3.fromRGB(218, 218, 224),
+			SearchTrans = 0.35,
+			SpecularStroke = Color3.fromRGB(190, 190, 196),
+			SpecularTransparency = 0.45,
+			SpecularTopTrans = 0.35,
+			SpecularMidTrans = 0.55,
+			SpecularBotTrans = 0.45,
+			Accent = Color3.fromRGB(116, 116, 122),
 			AccentInverse = Color3.fromRGB(255, 255, 255),
-			ElevatedPillBg = Color3.fromRGB(224, 224, 230),
-			Success = Color3.fromRGB(28, 28, 32),
-			Purple = Color3.fromRGB(60, 60, 66),
-			Warning = Color3.fromRGB(52, 52, 58),
-			Danger = Color3.fromRGB(40, 40, 46),
-			ToggleOnBg = Color3.fromRGB(24, 24, 26),
-			ToggleOffBg = Color3.fromRGB(198, 198, 204),
+			ElevatedPillBg = Color3.fromRGB(252, 252, 254),
+			ToggleOnBg = Color3.fromRGB(116, 116, 122),
+			ToggleOffBg = Color3.fromRGB(200, 200, 206),
 			ToggleThumbOn = Color3.fromRGB(255, 255, 255),
 			ToggleThumbOff = Color3.fromRGB(255, 255, 255),
-			SliderFill = Color3.fromRGB(28, 28, 30),
-			SliderFillTransparency = 0.82,
-			SliderEdge = Color3.fromRGB(22, 22, 24),
-			TextPrimary = Color3.fromRGB(18, 18, 20),
-			TextSecondary = Color3.fromRGB(82, 82, 88),
-			TextMuted = Color3.fromRGB(128, 128, 134),
-			PillPrimaryBg = Color3.fromRGB(22, 22, 24),
+			CheckboxCheckedBg = Color3.fromRGB(116, 116, 122),
+			CheckboxUncheckedBg = Color3.fromRGB(255, 255, 255),
+			SliderTrackBg = Color3.fromRGB(218, 218, 224),
+			SliderFill = Color3.fromRGB(92, 92, 98),
+			SliderFillTransparency = 0.06,
+			SliderEdge = Color3.fromRGB(255, 255, 255),
+			TextPrimary = Color3.fromRGB(29, 29, 31),
+			TextSecondary = Color3.fromRGB(96, 96, 102),
+			TextMuted = Color3.fromRGB(134, 134, 140),
+			PillPrimaryBg = Color3.fromRGB(40, 40, 44),
 			PillPrimaryText = Color3.fromRGB(255, 255, 255),
-			KnobColor = Color3.fromRGB(22, 22, 24),
-			ScrollBar = Color3.fromRGB(148, 148, 154),
+			KnobColor = Color3.fromRGB(255, 255, 255),
+			ScrollBar = Color3.fromRGB(154, 154, 160),
 		},
 	}
 
@@ -1286,12 +1342,12 @@ __MODULES["Components/Notification"] = function(require)
 end
 
 __MODULES["Elements/Button"] = function(require)
-	-- Elements/Button.lua: Pure Monochrome MacBook Glass Pill CTA buttons & settings-row pills
+	-- Elements/Button.lua: 1:1 macOS System Settings flat grouped row with native 24px Push Button
+
+	local TextService = game:GetService("TextService")
 
 	local InstanceUtil = require("Utils/Instance")
-	local Icons = require("Utils/Icons")
 	local Themes = require("Themes/Themes")
-	local GlassSurface = require("Glass/GlassSurface")
 	local Spring = require("Motion/Spring")
 
 	local Button = {}
@@ -1302,114 +1358,29 @@ __MODULES["Elements/Button"] = function(require)
 		local title = tostring(cfg.Title or cfg.Name or "Button")
 		local desc = cfg.Description and tostring(cfg.Description) or nil
 		local style = cfg.Style or "Secondary" -- "Primary" | "Secondary" | "Accent" | "Destructive"
+		local actionText = tostring(cfg.ActionText or (style == "Destructive" and "Reset..." or "Run"))
 		local callback = cfg.Callback
 
 		local hasDesc = desc ~= nil and desc ~= ""
-		local isFullPill = (cfg.FullWidth == true) or (not hasDesc and style ~= "Secondary")
+		local rowH = hasDesc and 52 or 40
 
-		if isFullPill then
-			local pillBtn = InstanceUtil.Create("TextButton", {
-				Name = "Button_" .. title,
-				Size = UDim2.new(1, 0, 0, 40),
-				AutoButtonColor = false,
-				Text = "",
-				LayoutOrder = section:_nextOrder(),
-				ZIndex = 22,
-				Parent = section.Container,
-			})
+		local labelBounds = TextService:GetTextSize(actionText, 12, Enum.Font.GothamMedium, Vector2.new(300, 24))
+		local btnW = math.clamp(math.ceil(labelBounds.X) + 22, 66, 136)
 
-			local btnScale = InstanceUtil.Create("UIScale", { Scale = 1, Parent = pillBtn })
-
-			if style == "Primary" then
-				InstanceUtil.AddCorner(pillBtn, 999)
-				Themes.Bind(pillBtn, { BackgroundColor3 = "PillPrimaryBg" })
-				pillBtn.BackgroundTransparency = 0
-			elseif style == "Accent" then
-				InstanceUtil.AddCorner(pillBtn, 999)
-				Themes.Bind(pillBtn, { BackgroundColor3 = "ElevatedPillBg" })
-				pillBtn.BackgroundTransparency = 0.16
-				local st = InstanceUtil.AddStroke(pillBtn, Color3.new(1, 1, 1), 1, 0.72)
-				Themes.Bind(st, { Color = "SpecularStroke" })
-			elseif style == "Destructive" then
-				InstanceUtil.AddCorner(pillBtn, 999)
-				Themes.Bind(pillBtn, { BackgroundColor3 = "ControlBg" })
-				pillBtn.BackgroundTransparency = 0.24
-				local st = InstanceUtil.AddStroke(pillBtn, Color3.new(1, 1, 1), 1, 0.35)
-				Themes.Bind(st, { Color = "Accent" })
-			else
-				GlassSurface.Apply(pillBtn, { Role = "Control", Radius = 999 })
-			end
-
-			local textToken = style == "Primary" and "PillPrimaryText" or "TextPrimary"
-
-			local titleLbl = InstanceUtil.Create("TextLabel", {
-				Position = UDim2.new(0, 16, 0, 0),
-				Size = UDim2.new(1, -46, 1, 0),
-				BackgroundTransparency = 1,
-				Font = Enum.Font.GothamBold,
-				Text = title,
-				TextSize = 13,
-				TextXAlignment = Enum.TextXAlignment.Left,
-				TextTruncate = Enum.TextTruncate.AtEnd,
-				ZIndex = 23,
-				Parent = pillBtn,
-			})
-			Themes.Bind(titleLbl, { TextColor3 = textToken })
-
-			local arrowIcon, arrowParts = Icons.ArrowRight(pillBtn, Themes.Get()[textToken], 12, 23)
-			arrowIcon.AnchorPoint = Vector2.new(1, 0.5)
-			arrowIcon.Position = UDim2.new(1, -16, 0.5, 0)
-
-			local trove = section.Window.Trove
-			trove:Add(Themes.OnChanged(function(theme)
-				Icons.SetColor(arrowParts, theme[textToken])
-			end))
-
-			trove:Connect(pillBtn.MouseEnter, function()
-				Spring.Tween(btnScale, { Scale = 1.01 }, "Fast")
-			end)
-			trove:Connect(pillBtn.MouseLeave, function()
-				Spring.Tween(btnScale, { Scale = 1.0 }, "Fast")
-			end)
-			trove:Connect(pillBtn.MouseButton1Click, function()
-				Spring.Tween(arrowIcon, { Position = UDim2.new(1, -12, 0.5, 0) }, "Fast")
-				task.delay(0.10, function()
-					if arrowIcon.Parent then
-						Spring.Tween(arrowIcon, { Position = UDim2.new(1, -16, 0.5, 0) }, "Snappy")
-					end
-				end)
-				if type(callback) == "function" then
-					task.spawn(callback)
-				end
-			end)
-
-			return setmetatable({
-				Instance = pillBtn,
-				TitleLabel = titleLbl,
-				SetTitle = function(_, newTitle)
-					titleLbl.Text = tostring(newTitle)
-				end,
-			}, Button)
-		end
-
-		-- Settings-row layout with fixed right capsule button (strict monochrome)
-		local rowH = hasDesc and 56 or 44
 		local row = InstanceUtil.Create("Frame", {
 			Name = "ButtonRow_" .. title,
 			Size = UDim2.new(1, 0, 0, rowH),
-			ZIndex = 22,
-			Parent = section.Container,
-			LayoutOrder = section:_nextOrder(),
-		})
-		GlassSurface.Apply(row, { Role = "Control", Radius = 12 })
-		InstanceUtil.AddPadding(row, 8, 12, 8, 14)
-
-		local textLimitW = -120
-		local titleLbl = InstanceUtil.Create("TextLabel", {
-			Position = UDim2.new(0, 0, 0, hasDesc and 2 or 0),
-			Size = UDim2.new(1, textLimitW, 0, hasDesc and 20 or (rowH - 16)),
 			BackgroundTransparency = 1,
-			Font = Enum.Font.GothamBold,
+			ZIndex = 22,
+		})
+		InstanceUtil.AddPadding(row, 8, 12, 8, 12)
+
+		local textLimitW = -(btnW + 14)
+		local titleLbl = InstanceUtil.Create("TextLabel", {
+			Position = UDim2.new(0, 0, 0, hasDesc and 1 or 0),
+			Size = UDim2.new(1, textLimitW, 0, hasDesc and 18 or (rowH - 16)),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.GothamMedium,
 			Text = title,
 			TextSize = 13,
 			TextXAlignment = Enum.TextXAlignment.Left,
@@ -1421,8 +1392,8 @@ __MODULES["Elements/Button"] = function(require)
 
 		if hasDesc then
 			local descLbl = InstanceUtil.Create("TextLabel", {
-				Position = UDim2.new(0, 0, 0, 22),
-				Size = UDim2.new(1, textLimitW, 0, 16),
+				Position = UDim2.new(0, 0, 0, 19),
+				Size = UDim2.new(1, textLimitW, 0, 15),
 				BackgroundTransparency = 1,
 				Font = Enum.Font.Gotham,
 				Text = desc,
@@ -1435,51 +1406,58 @@ __MODULES["Elements/Button"] = function(require)
 			Themes.Bind(descLbl, { TextColor3 = "TextMuted" })
 		end
 
-		local actionText = tostring(cfg.ActionText or (style == "Destructive" and "Reset" or "Run"))
-		local actionPill = InstanceUtil.Create("TextButton", {
-			Name = "ActionPill",
+		-- Native macOS 24px Push Button (Radius = 6)
+		local pushBtn = InstanceUtil.Create("TextButton", {
+			Name = "PushButton",
 			AnchorPoint = Vector2.new(1, 0.5),
 			Position = UDim2.new(1, 0, 0.5, 0),
-			Size = UDim2.new(0, 102, 0, 28),
+			Size = UDim2.new(0, btnW, 0, 24),
 			AutoButtonColor = false,
-			Font = Enum.Font.GothamBold,
+			Font = Enum.Font.GothamMedium,
 			Text = actionText,
 			TextSize = 12,
 			BorderSizePixel = 0,
 			ZIndex = 24,
 			Parent = row,
 		})
-		InstanceUtil.AddCorner(actionPill, 999)
-
-		local pillScale = InstanceUtil.Create("UIScale", { Scale = 1, Parent = actionPill })
+		InstanceUtil.AddCorner(pushBtn, 6)
 
 		if style == "Primary" then
-			Themes.Bind(actionPill, { BackgroundColor3 = "PillPrimaryBg", TextColor3 = "PillPrimaryText" })
-			actionPill.BackgroundTransparency = 0
+			Themes.Bind(pushBtn, { BackgroundColor3 = "PillPrimaryBg", TextColor3 = "PillPrimaryText" })
+			pushBtn.BackgroundTransparency = 0
 		elseif style == "Destructive" then
-			Themes.Bind(actionPill, { BackgroundColor3 = "ControlBg", TextColor3 = "TextPrimary" })
-			actionPill.BackgroundTransparency = 0.14
-			local st = InstanceUtil.AddStroke(actionPill, Color3.new(1, 1, 1), 1, 0.35)
+			Themes.Bind(pushBtn, { BackgroundColor3 = "ControlBg", TextColor3 = "TextPrimary" })
+			pushBtn.BackgroundTransparency = 0.08
+			local st = InstanceUtil.AddStroke(pushBtn, Color3.new(1, 1, 1), 1, 0.45)
 			Themes.Bind(st, { Color = "Accent" })
 		else
-			Themes.Bind(actionPill, { BackgroundColor3 = "ElevatedPillBg", TextColor3 = "TextPrimary" })
-			actionPill.BackgroundTransparency = 0.14
-			local st = InstanceUtil.AddStroke(actionPill, Color3.new(1, 1, 1), 1, 0.72)
-			Themes.Bind(st, { Color = "SpecularStroke" })
+			Themes.Bind(pushBtn, {
+				BackgroundColor3 = "ControlBg",
+				BackgroundTransparency = "ControlTransparency",
+				TextColor3 = "TextPrimary",
+			})
+			local st = InstanceUtil.AddStroke(pushBtn, Color3.new(1, 1, 1), 1, 0.72)
+			Themes.Bind(st, { Color = "Hairline" })
 		end
 
 		local trove = section.Window.Trove
-		trove:Connect(actionPill.MouseEnter, function()
-			Spring.Tween(pillScale, { Scale = 1.04 }, "Fast")
+		trove:Connect(pushBtn.MouseEnter, function()
+			if style ~= "Primary" then
+				Spring.Tween(pushBtn, { BackgroundColor3 = Themes.Get().ControlHover }, "Fast")
+			end
 		end)
-		trove:Connect(actionPill.MouseLeave, function()
-			Spring.Tween(pillScale, { Scale = 1.0 }, "Fast")
+		trove:Connect(pushBtn.MouseLeave, function()
+			if style ~= "Primary" then
+				Spring.Tween(pushBtn, { BackgroundColor3 = Themes.Get().ControlBg }, "Fast")
+			end
 		end)
-		trove:Connect(actionPill.MouseButton1Click, function()
-			Spring.Tween(pillScale, { Scale = 0.96 }, "Fast")
-			task.delay(0.08, function()
-				if actionPill.Parent then
-					Spring.Tween(pillScale, { Scale = 1.0 }, "Snappy")
+		trove:Connect(pushBtn.MouseButton1Click, function()
+			local prevTrans = pushBtn.BackgroundTransparency
+			Spring.Tween(pushBtn, { BackgroundTransparency = math.min(0.4, prevTrans + 0.14) }, "Fast")
+			task.delay(0.09, function()
+				if pushBtn.Parent then
+					local target = style == "Primary" and 0 or (style == "Destructive" and 0.08 or Themes.Get().ControlTransparency)
+					Spring.Tween(pushBtn, { BackgroundTransparency = target }, "Fast")
 				end
 			end)
 			if type(callback) == "function" then
@@ -1487,9 +1465,11 @@ __MODULES["Elements/Button"] = function(require)
 			end
 		end)
 
+		section:AttachRow(row)
+
 		return setmetatable({
 			Instance = row,
-			ActionButton = actionPill,
+			ActionButton = pushBtn,
 			TitleLabel = titleLbl,
 			SetTitle = function(_, newTitle)
 				titleLbl.Text = tostring(newTitle)
@@ -1501,11 +1481,10 @@ __MODULES["Elements/Button"] = function(require)
 end
 
 __MODULES["Elements/Toggle"] = function(require)
-	-- Elements/Toggle.lua: Monochrome MacBook frosted pill switch (52x28 track, 28x22 thumb, zero blue/green)
+	-- Elements/Toggle.lua: 1:1 macOS System Settings flat grouped row with native 38x22 NSSwitch
 
 	local InstanceUtil = require("Utils/Instance")
 	local Themes = require("Themes/Themes")
-	local GlassSurface = require("Glass/GlassSurface")
 	local Spring = require("Motion/Spring")
 	local Signal = require("Core/Signal")
 
@@ -1518,25 +1497,23 @@ __MODULES["Elements/Toggle"] = function(require)
 		local desc = cfg.Description and tostring(cfg.Description) or nil
 		local default = cfg.Default == true
 		local hasDesc = desc ~= nil and desc ~= ""
-		local rowH = hasDesc and 54 or 42
+		local rowH = hasDesc and 52 or 40
 
 		local row = InstanceUtil.Create("TextButton", {
 			Name = "Toggle_" .. (flag or title),
 			Size = UDim2.new(1, 0, 0, rowH),
+			BackgroundTransparency = 1,
 			AutoButtonColor = false,
 			Text = "",
-			LayoutOrder = section:_nextOrder(),
 			ZIndex = 22,
-			Parent = section.Container,
 		})
-		GlassSurface.Apply(row, { Role = "Control", Radius = 12 })
-		InstanceUtil.AddPadding(row, 8, 12, 8, 14)
+		InstanceUtil.AddPadding(row, 8, 12, 8, 12)
 
 		local titleLbl = InstanceUtil.Create("TextLabel", {
 			Position = UDim2.new(0, 0, 0, hasDesc and 1 or 0),
-			Size = UDim2.new(1, -68, 0, hasDesc and 19 or (rowH - 16)),
+			Size = UDim2.new(1, -54, 0, hasDesc and 18 or (rowH - 16)),
 			BackgroundTransparency = 1,
-			Font = Enum.Font.GothamSemibold,
+			Font = Enum.Font.GothamMedium,
 			Text = title,
 			TextSize = 13,
 			TextXAlignment = Enum.TextXAlignment.Left,
@@ -1548,8 +1525,8 @@ __MODULES["Elements/Toggle"] = function(require)
 
 		if hasDesc then
 			local descLbl = InstanceUtil.Create("TextLabel", {
-				Position = UDim2.new(0, 0, 0, 21),
-				Size = UDim2.new(1, -68, 0, 16),
+				Position = UDim2.new(0, 0, 0, 19),
+				Size = UDim2.new(1, -54, 0, 15),
 				BackgroundTransparency = 1,
 				Font = Enum.Font.Gotham,
 				Text = desc,
@@ -1562,29 +1539,30 @@ __MODULES["Elements/Toggle"] = function(require)
 			Themes.Bind(descLbl, { TextColor3 = "TextMuted" })
 		end
 
+		-- Native macOS 38x22px Switch with 18x18px circular knob
 		local track = InstanceUtil.Create("Frame", {
 			Name = "SwitchTrack",
 			AnchorPoint = Vector2.new(1, 0.5),
 			Position = UDim2.new(1, 0, 0.5, 0),
-			Size = UDim2.new(0, 52, 0, 28),
+			Size = UDim2.new(0, 38, 0, 22),
 			BorderSizePixel = 0,
 			ZIndex = 23,
 			Parent = row,
 		})
-		InstanceUtil.AddCorner(track, 999)
-		local trackStroke = InstanceUtil.AddStroke(track, Color3.new(1, 1, 1), 1, 0.78)
-		Themes.Bind(trackStroke, { Color = "SpecularStroke" })
+		InstanceUtil.AddCorner(track, 11)
+		local trackStroke = InstanceUtil.AddStroke(track, Color3.new(1, 1, 1), 1, 0.85)
+		Themes.Bind(trackStroke, { Color = "Hairline" })
 
 		local thumb = InstanceUtil.Create("Frame", {
 			Name = "SwitchThumb",
 			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.new(0, 3, 0.5, 0),
-			Size = UDim2.new(0, 28, 0, 22),
+			Position = UDim2.new(0, 2, 0.5, 0),
+			Size = UDim2.new(0, 18, 0, 18),
 			BorderSizePixel = 0,
 			ZIndex = 24,
 			Parent = track,
 		})
-		InstanceUtil.AddCorner(thumb, 999)
+		InstanceUtil.AddCorner(thumb, 9)
 
 		local changedSignal = Signal.new()
 		local self = setmetatable({
@@ -1599,10 +1577,10 @@ __MODULES["Elements/Toggle"] = function(require)
 			local theme = Themes.Get()
 			local targetColor = self.Value and theme.ToggleOnBg or theme.ToggleOffBg
 			local thumbColor = self.Value and theme.ToggleThumbOn or theme.ToggleThumbOff
-			local targetPos = self.Value and UDim2.new(0, 21, 0.5, 0) or UDim2.new(0, 3, 0.5, 0)
+			local targetPos = self.Value and UDim2.new(0, 18, 0.5, 0) or UDim2.new(0, 2, 0.5, 0)
 			if animate then
 				Spring.Tween(track, { BackgroundColor3 = targetColor }, "Snappy")
-				Spring.Tween(thumb, { Position = targetPos, BackgroundColor3 = thumbColor }, "Bouncy")
+				Spring.Tween(thumb, { Position = targetPos, BackgroundColor3 = thumbColor }, "Snappy")
 			else
 				track.BackgroundColor3 = targetColor
 				thumb.BackgroundColor3 = thumbColor
@@ -1644,6 +1622,7 @@ __MODULES["Elements/Toggle"] = function(require)
 		end)
 
 		render(false)
+		section:AttachRow(row)
 		return self
 	end
 
@@ -1651,12 +1630,11 @@ __MODULES["Elements/Toggle"] = function(require)
 end
 
 __MODULES["Elements/Checkbox"] = function(require)
-	-- Elements/Checkbox.lua: Monochrome MacBook frosted checkbox with contrasting Accent/AccentInverse checkmark
+	-- Elements/Checkbox.lua: 1:1 macOS System Settings flat grouped row with native 16x16 Checkbox
 
 	local InstanceUtil = require("Utils/Instance")
 	local Icons = require("Utils/Icons")
 	local Themes = require("Themes/Themes")
-	local GlassSurface = require("Glass/GlassSurface")
 	local Spring = require("Motion/Spring")
 	local Signal = require("Core/Signal")
 
@@ -1669,25 +1647,23 @@ __MODULES["Elements/Checkbox"] = function(require)
 		local desc = cfg.Description and tostring(cfg.Description) or nil
 		local default = cfg.Default == true
 		local hasDesc = desc ~= nil and desc ~= ""
-		local rowH = hasDesc and 54 or 42
+		local rowH = hasDesc and 52 or 40
 
 		local row = InstanceUtil.Create("TextButton", {
 			Name = "Checkbox_" .. (flag or title),
 			Size = UDim2.new(1, 0, 0, rowH),
+			BackgroundTransparency = 1,
 			AutoButtonColor = false,
 			Text = "",
-			LayoutOrder = section:_nextOrder(),
 			ZIndex = 22,
-			Parent = section.Container,
 		})
-		GlassSurface.Apply(row, { Role = "Control", Radius = 12 })
-		InstanceUtil.AddPadding(row, 8, 12, 8, 14)
+		InstanceUtil.AddPadding(row, 8, 12, 8, 12)
 
 		local titleLbl = InstanceUtil.Create("TextLabel", {
 			Position = UDim2.new(0, 0, 0, hasDesc and 1 or 0),
-			Size = UDim2.new(1, -42, 0, hasDesc and 19 or (rowH - 16)),
+			Size = UDim2.new(1, -32, 0, hasDesc and 18 or (rowH - 16)),
 			BackgroundTransparency = 1,
-			Font = Enum.Font.GothamSemibold,
+			Font = Enum.Font.GothamMedium,
 			Text = title,
 			TextSize = 13,
 			TextXAlignment = Enum.TextXAlignment.Left,
@@ -1699,8 +1675,8 @@ __MODULES["Elements/Checkbox"] = function(require)
 
 		if hasDesc then
 			local descLbl = InstanceUtil.Create("TextLabel", {
-				Position = UDim2.new(0, 0, 0, 21),
-				Size = UDim2.new(1, -42, 0, 16),
+				Position = UDim2.new(0, 0, 0, 19),
+				Size = UDim2.new(1, -32, 0, 15),
 				BackgroundTransparency = 1,
 				Font = Enum.Font.Gotham,
 				Text = desc,
@@ -1713,19 +1689,20 @@ __MODULES["Elements/Checkbox"] = function(require)
 			Themes.Bind(descLbl, { TextColor3 = "TextMuted" })
 		end
 
+		-- Authentic macOS 16x16px checkbox (Radius = 4)
 		local box = InstanceUtil.Create("Frame", {
 			Name = "CheckBoxSquare",
 			AnchorPoint = Vector2.new(1, 0.5),
 			Position = UDim2.new(1, 0, 0.5, 0),
-			Size = UDim2.new(0, 24, 0, 24),
+			Size = UDim2.new(0, 16, 0, 16),
 			BorderSizePixel = 0,
 			ZIndex = 23,
 			Parent = row,
 		})
-		InstanceUtil.AddCorner(box, 8)
-		local boxStroke = InstanceUtil.AddStroke(box, Color3.new(1, 1, 1), 1, 0.72)
+		InstanceUtil.AddCorner(box, 4)
+		local boxStroke = InstanceUtil.AddStroke(box, Color3.new(1, 1, 1), 1, 0.65)
 
-		local markIcon, markParts = Icons.Checkmark(box, Themes.Get().AccentInverse, 14, 24)
+		local markIcon, markParts = Icons.Checkmark(box, Themes.Get().AccentInverse, 11, 24)
 		markIcon.AnchorPoint = Vector2.new(0.5, 0.5)
 		markIcon.Position = UDim2.new(0.5, 0, 0.5, 0)
 		local markScale = InstanceUtil.Create("UIScale", { Scale = 1, Parent = markIcon })
@@ -1741,10 +1718,10 @@ __MODULES["Elements/Checkbox"] = function(require)
 
 		local function render(animate)
 			local theme = Themes.Get()
-			local bgColor = self.Value and theme.Accent or theme.ToggleOffBg
-			local bgTrans = self.Value and 0.04 or 0.45
-			local strokeColor = self.Value and theme.Accent or theme.SpecularStroke
-			local strokeTrans = self.Value and 0.25 or 0.72
+			local bgColor = self.Value and theme.CheckboxCheckedBg or theme.CheckboxUncheckedBg
+			local bgTrans = self.Value and 0.04 or 0.10
+			local strokeColor = self.Value and theme.CheckboxCheckedBg or theme.Hairline
+			local strokeTrans = self.Value and 0.15 or 0.35
 			local targetScale = self.Value and 1 or 0
 			markIcon.Visible = self.Value
 			Icons.SetColor(markParts, theme.AccentInverse)
@@ -1753,7 +1730,7 @@ __MODULES["Elements/Checkbox"] = function(require)
 				Spring.Tween(box, { BackgroundColor3 = bgColor, BackgroundTransparency = bgTrans }, "Snappy")
 				Spring.Tween(boxStroke, { Color = strokeColor, Transparency = strokeTrans }, "Snappy")
 				if self.Value then
-					markScale.Scale = 0.4
+					markScale.Scale = 0.5
 					Spring.Tween(markScale, { Scale = 1 }, "Bouncy")
 				end
 			else
@@ -1799,6 +1776,7 @@ __MODULES["Elements/Checkbox"] = function(require)
 		end)
 
 		render(false)
+		section:AttachRow(row)
 		return self
 	end
 
@@ -1806,14 +1784,12 @@ __MODULES["Elements/Checkbox"] = function(require)
 end
 
 __MODULES["Elements/Slider"] = function(require)
-	-- Elements/Slider.lua: Chunky MacBook Control Center frosted monochrome glass capsule slider (no blue/color)
+	-- Elements/Slider.lua: 1:1 MacBook Control Center Capsule Slider inside a clean flat macOS grouped row
 
 	local UserInputService = game:GetService("UserInputService")
 
 	local InstanceUtil = require("Utils/Instance")
 	local Themes = require("Themes/Themes")
-	local GlassSurface = require("Glass/GlassSurface")
-	local Spring = require("Motion/Spring")
 	local Signal = require("Core/Signal")
 
 	local Slider = {}
@@ -1846,16 +1822,62 @@ __MODULES["Elements/Slider"] = function(require)
 		local suffix = cfg.Suffix and tostring(cfg.Suffix) or ""
 		local defaultVal = math.clamp(tonumber(cfg.Default) or minVal, minVal, maxVal)
 
-		local barH = math.max(36, tonumber(cfg.Height) or 40)
-		local capsule = InstanceUtil.Create("Frame", {
+		local trackH = math.clamp(tonumber(cfg.Height) or 26, 22, 34)
+		local rowH = 38 + trackH
+
+		local row = InstanceUtil.Create("Frame", {
 			Name = "Slider_" .. (flag or title),
-			Size = UDim2.new(1, 0, 0, barH),
-			ClipsDescendants = true,
-			LayoutOrder = section:_nextOrder(),
+			Size = UDim2.new(1, 0, 0, rowH),
+			BackgroundTransparency = 1,
 			ZIndex = 22,
-			Parent = section.Container,
 		})
-		GlassSurface.Apply(capsule, { Role = "Control", Radius = 14 })
+		InstanceUtil.AddPadding(row, 10, 12, 10, 12)
+
+		-- Clean top row: 13px Label left + clean 12px Value readout right (zero extra boxes)
+		local titleLbl = InstanceUtil.Create("TextLabel", {
+			Position = UDim2.new(0, 0, 0, 0),
+			Size = UDim2.new(1, -86, 0, 18),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.GothamMedium,
+			Text = title,
+			TextSize = 13,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			ZIndex = 23,
+			Parent = row,
+		})
+		Themes.Bind(titleLbl, { TextColor3 = "TextPrimary" })
+
+		local valueLbl = InstanceUtil.Create("TextLabel", {
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, 0, 0, 0),
+			Size = UDim2.new(0, 80, 0, 18),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.GothamSemibold,
+			Text = formatNum(defaultVal, rounding) .. suffix,
+			TextSize = 12,
+			TextXAlignment = Enum.TextXAlignment.Right,
+			ZIndex = 23,
+			Parent = row,
+		})
+		Themes.Bind(valueLbl, { TextColor3 = "TextSecondary" })
+
+		-- Authentic MacBook Control Center wide Capsule Track (26px tall, zero thin lines)
+		local capsule = InstanceUtil.Create("Frame", {
+			Name = "ControlCenterCapsule",
+			Position = UDim2.new(0, 0, 0, 22),
+			Size = UDim2.new(1, 0, 0, trackH),
+			ClipsDescendants = true,
+			ZIndex = 23,
+			Parent = row,
+		})
+		InstanceUtil.AddCorner(capsule, 999)
+		Themes.Bind(capsule, {
+			BackgroundColor3 = "SliderTrackBg",
+			BackgroundTransparency = 0.25,
+		})
+		local capStroke = InstanceUtil.AddStroke(capsule, Color3.new(1, 1, 1), 1, 0.72)
+		Themes.Bind(capStroke, { Color = "Hairline" })
 
 		local fillTrack = InstanceUtil.Create("Frame", {
 			Name = "FillTrack",
@@ -1863,86 +1885,37 @@ __MODULES["Elements/Slider"] = function(require)
 			Size = UDim2.new(1, -4, 1, -4),
 			BackgroundTransparency = 1,
 			ClipsDescendants = true,
-			ZIndex = 23,
+			ZIndex = 24,
 			Parent = capsule,
 		})
-		InstanceUtil.AddCorner(fillTrack, 12)
+		InstanceUtil.AddCorner(fillTrack, 999)
 
-		-- Monochrome translucent frosted fill bar
 		local fill = InstanceUtil.Create("Frame", {
 			Name = "CapsuleFill",
-			Size = UDim2.new(0, 0, 1, 0),
+			Size = UDim2.new(0, trackH - 4, 1, 0),
 			BorderSizePixel = 0,
-			ZIndex = 23,
+			ZIndex = 24,
 			Parent = fillTrack,
 		})
-		InstanceUtil.AddCorner(fill, 12)
+		InstanceUtil.AddCorner(fill, 999)
 		Themes.Bind(fill, {
 			BackgroundColor3 = "SliderFill",
 			BackgroundTransparency = "SliderFillTransparency",
 		})
 
-		local fillGrad = Instance.new("UIGradient")
-		fillGrad.Rotation = 90
-		fillGrad.Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 0.0),
-			NumberSequenceKeypoint.new(0.6, 0.14),
-			NumberSequenceKeypoint.new(1, 0.28),
-		})
-		fillGrad.Parent = fill
-
-		-- Crisp monochrome leading edge indicator bar
-		local edgeHighlight = InstanceUtil.Create("Frame", {
-			Name = "LeadingEdge",
+		local knobSize = trackH - 4
+		local knob = InstanceUtil.Create("Frame", {
+			Name = "SliderKnob",
 			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.new(1, -4, 0.5, 0),
-			Size = UDim2.new(0, 3, 0, 20),
-			BackgroundTransparency = 0.12,
+			Position = UDim2.new(1, 0, 0.5, 0),
+			Size = UDim2.new(0, knobSize, 0, knobSize),
 			BorderSizePixel = 0,
-			ZIndex = 24,
+			ZIndex = 25,
 			Parent = fill,
 		})
-		InstanceUtil.AddCorner(edgeHighlight, 2)
-		Themes.Bind(edgeHighlight, { BackgroundColor3 = "SliderEdge" })
-
-		local titleLbl = InstanceUtil.Create("TextLabel", {
-			Position = UDim2.new(0, 14, 0, 0),
-			Size = UDim2.new(1, -108, 1, 0),
-			BackgroundTransparency = 1,
-			Font = Enum.Font.GothamSemibold,
-			Text = title,
-			TextSize = 13,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			TextTruncate = Enum.TextTruncate.AtEnd,
-			ZIndex = 25,
-			Parent = capsule,
-		})
-		Themes.Bind(titleLbl, { TextColor3 = "TextPrimary" })
-
-		local valueBadge = InstanceUtil.Create("Frame", {
-			Name = "ValueBadge",
-			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.new(1, -8, 0.5, 0),
-			Size = UDim2.new(0, 78, 0, 24),
-			BorderSizePixel = 0,
-			ZIndex = 25,
-			Parent = capsule,
-		})
-		GlassSurface.Apply(valueBadge, { Role = "ValuePill", Radius = 8, SpecularGradient = false })
-
-		local valueLbl = InstanceUtil.Create("TextLabel", {
-			Size = UDim2.new(1, -8, 1, 0),
-			Position = UDim2.new(0, 4, 0, 0),
-			BackgroundTransparency = 1,
-			Font = Enum.Font.GothamBold,
-			Text = formatNum(defaultVal, rounding) .. suffix,
-			TextSize = 12,
-			TextXAlignment = Enum.TextXAlignment.Center,
-			TextTruncate = Enum.TextTruncate.AtEnd,
-			ZIndex = 26,
-			Parent = valueBadge,
-		})
-		Themes.Bind(valueLbl, { TextColor3 = "TextPrimary" })
+		InstanceUtil.AddCorner(knob, 999)
+		Themes.Bind(knob, { BackgroundColor3 = "KnobColor" })
+		InstanceUtil.AddStroke(knob, Color3.new(0, 0, 0), 1, 0.84)
 
 		local hitArea = InstanceUtil.Create("TextButton", {
 			Name = "HitArea",
@@ -1950,7 +1923,7 @@ __MODULES["Elements/Slider"] = function(require)
 			BackgroundTransparency = 1,
 			Text = "",
 			AutoButtonColor = false,
-			ZIndex = 27,
+			ZIndex = 26,
 			Parent = capsule,
 		})
 
@@ -1964,18 +1937,18 @@ __MODULES["Elements/Slider"] = function(require)
 			Value = roundStep(defaultVal, rounding),
 			Callback = cfg.Callback,
 			Changed = changedSignal,
-			Instance = capsule,
+			Instance = row,
 		}, Slider)
 
-		local function render(animate)
+		local function render()
 			local alpha = math.clamp((self.Value - minVal) / (maxVal - minVal), 0, 1)
-			local targetSize = UDim2.new(alpha, 0, 1, 0)
+			local trackW = fillTrack.AbsoluteSize.X
 			valueLbl.Text = formatNum(self.Value, rounding) .. suffix
-			edgeHighlight.Visible = alpha > 0.04
-			if animate then
-				Spring.Tween(fill, { Size = targetSize }, "Fast")
+			if trackW > knobSize then
+				local pxW = knobSize + alpha * (trackW - knobSize)
+				fill.Size = UDim2.new(0, math.round(pxW), 1, 0)
 			else
-				fill.Size = targetSize
+				fill.Size = UDim2.new(math.max(0.08, alpha), 0, 1, 0)
 			end
 		end
 
@@ -1984,7 +1957,7 @@ __MODULES["Elements/Slider"] = function(require)
 			local stepped = math.clamp(roundStep(clamped, rounding), minVal, maxVal)
 			local changed = stepped ~= self.Value
 			self.Value = stepped
-			render(false)
+			render()
 			if changed and not silent then
 				changedSignal:Fire(self.Value)
 				if type(self.Callback) == "function" then
@@ -2002,12 +1975,12 @@ __MODULES["Elements/Slider"] = function(require)
 		end
 
 		local function updateFromInput(posX)
-			local absPos = capsule.AbsolutePosition.X
-			local absSize = capsule.AbsoluteSize.X
-			if absSize <= 0 then
+			local absPos = capsule.AbsolutePosition.X + (knobSize * 0.5)
+			local usableW = capsule.AbsoluteSize.X - knobSize
+			if usableW <= 1 then
 				return
 			end
-			local alpha = math.clamp((posX - absPos) / absSize, 0, 1)
+			local alpha = math.clamp((posX - absPos) / usableW, 0, 1)
 			local raw = minVal + (maxVal - minVal) * alpha
 			self:SetValue(raw, false)
 		end
@@ -2015,12 +1988,12 @@ __MODULES["Elements/Slider"] = function(require)
 		local sliding = false
 		local trove = section.Window.Trove
 		trove:Add(changedSignal)
+		trove:Connect(fillTrack:GetPropertyChangedSignal("AbsoluteSize"), render)
 
 		trove:Connect(hitArea.InputBegan, function(input)
 			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 				sliding = true
 				section.Window.WindowDragLocked = true
-				fill.BackgroundTransparency = math.max(0.45, (Themes.Get().SliderFillTransparency or 0.72) - 0.12)
 				updateFromInput(input.Position.X)
 			end
 		end)
@@ -2035,11 +2008,12 @@ __MODULES["Elements/Slider"] = function(require)
 			if sliding and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
 				sliding = false
 				section.Window.WindowDragLocked = false
-				fill.BackgroundTransparency = Themes.Get().SliderFillTransparency or 0.72
 			end
 		end)
 
-		render(false)
+		render()
+		task.defer(render)
+		section:AttachRow(row)
 		return self
 	end
 
@@ -2047,7 +2021,7 @@ __MODULES["Elements/Slider"] = function(require)
 end
 
 __MODULES["Elements/Dropdown"] = function(require)
-	-- Elements/Dropdown.lua: Monochrome MacBook Frosted Glass Small, Big, Searchable & Multi-Select Dropdown
+	-- Elements/Dropdown.lua: 1:1 macOS NSPopUpButton + NSMenu Popover (Small, Big, Searchable, Multi-Select, zero double-boxes)
 
 	local InstanceUtil = require("Utils/Instance")
 	local Icons = require("Utils/Icons")
@@ -2080,30 +2054,28 @@ __MODULES["Elements/Dropdown"] = function(require)
 		end
 
 		local hasDesc = isBig and desc ~= nil and desc ~= ""
-		local rowH = hasDesc and 58 or (isBig and 46 or 42)
-		local pillW = isBig and 212 or 182
-		local pillH = isBig and 30 or 26
-		local textCut = -(pillW + 18)
+		local rowH = hasDesc and 52 or 40
+		local triggerW = isBig and 208 or 172
+		local textCut = -(triggerW + 14)
 
+		-- Flat transparent macOS GroupedFormStyle row (no nested border box!)
 		local row = InstanceUtil.Create("TextButton", {
 			Name = "Dropdown_" .. (flag or title),
 			Size = UDim2.new(1, 0, 0, rowH),
+			BackgroundTransparency = 1,
 			AutoButtonColor = false,
 			Text = "",
-			LayoutOrder = section:_nextOrder(),
 			ZIndex = 22,
-			Parent = section.Container,
 		})
-		GlassSurface.Apply(row, { Role = "Control", Radius = 12 })
-		InstanceUtil.AddPadding(row, 8, 12, 8, 14)
+		InstanceUtil.AddPadding(row, 8, 12, 8, 12)
 
 		local titleLbl = InstanceUtil.Create("TextLabel", {
-			Position = UDim2.new(0, 0, 0, hasDesc and 2 or 0),
-			Size = UDim2.new(1, textCut, 0, hasDesc and 20 or (rowH - 16)),
+			Position = UDim2.new(0, 0, 0, hasDesc and 1 or 0),
+			Size = UDim2.new(1, textCut, 0, hasDesc and 18 or (rowH - 16)),
 			BackgroundTransparency = 1,
-			Font = Enum.Font.GothamSemibold,
+			Font = Enum.Font.GothamMedium,
 			Text = title,
-			TextSize = isBig and 13 or 12,
+			TextSize = 13,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextTruncate = Enum.TextTruncate.AtEnd,
 			ZIndex = 23,
@@ -2113,8 +2085,8 @@ __MODULES["Elements/Dropdown"] = function(require)
 
 		if hasDesc then
 			local descLbl = InstanceUtil.Create("TextLabel", {
-				Position = UDim2.new(0, 0, 0, 22),
-				Size = UDim2.new(1, textCut, 0, 16),
+				Position = UDim2.new(0, 0, 0, 19),
+				Size = UDim2.new(1, textCut, 0, 15),
 				BackgroundTransparency = 1,
 				Font = Enum.Font.Gotham,
 				Text = desc,
@@ -2127,34 +2099,49 @@ __MODULES["Elements/Dropdown"] = function(require)
 			Themes.Bind(descLbl, { TextColor3 = "TextMuted" })
 		end
 
-		local valuePill = InstanceUtil.Create("Frame", {
+		-- Authentic macOS inline NSPopUpButton trigger: right-aligned label + 18x18 double-chevron badge
+		local triggerFrame = InstanceUtil.Create("Frame", {
 			Name = "ValuePill",
 			AnchorPoint = Vector2.new(1, 0.5),
 			Position = UDim2.new(1, 0, 0.5, 0),
-			Size = UDim2.new(0, pillW, 0, pillH),
-			BorderSizePixel = 0,
+			Size = UDim2.new(0, triggerW, 0, 24),
+			BackgroundTransparency = 1,
 			ZIndex = 23,
 			Parent = row,
 		})
-		GlassSurface.Apply(valuePill, { Role = "ValuePill", Radius = 9, SpecularGradient = false })
 
 		local valueText = InstanceUtil.Create("TextLabel", {
-			Size = UDim2.new(1, -28, 1, 0),
-			Position = UDim2.new(0, 10, 0, 0),
+			Size = UDim2.new(1, -26, 1, 0),
+			Position = UDim2.new(0, 0, 0, 0),
 			BackgroundTransparency = 1,
-			Font = Enum.Font.GothamSemibold,
+			Font = Enum.Font.Gotham,
 			Text = "Select...",
-			TextSize = 11,
-			TextXAlignment = Enum.TextXAlignment.Left,
+			TextSize = 12,
+			TextXAlignment = Enum.TextXAlignment.Right,
 			TextTruncate = Enum.TextTruncate.AtEnd,
 			ZIndex = 24,
-			Parent = valuePill,
+			Parent = triggerFrame,
 		})
 		Themes.Bind(valueText, { TextColor3 = "TextSecondary" })
 
-		local chevronIcon, chevronParts = Icons.Chevron(valuePill, Themes.Get().TextMuted, 11, 24)
-		chevronIcon.AnchorPoint = Vector2.new(1, 0.5)
-		chevronIcon.Position = UDim2.new(1, -9, 0.5, 0)
+		local arrowBadge = InstanceUtil.Create("Frame", {
+			Name = "ArrowBadge",
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, 0, 0.5, 0),
+			Size = UDim2.new(0, 18, 0, 18),
+			BorderSizePixel = 0,
+			ZIndex = 24,
+			Parent = triggerFrame,
+		})
+		InstanceUtil.AddCorner(arrowBadge, 4)
+		Themes.Bind(arrowBadge, {
+			BackgroundColor3 = "ValuePillBg",
+			BackgroundTransparency = "ValuePillTransparency",
+		})
+
+		local doubleIcon, doubleParts = Icons.DoubleChevron(arrowBadge, Themes.Get().TextPrimary, 11, 25)
+		doubleIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+		doubleIcon.Position = UDim2.new(0.5, 0, 0.5, 0)
 
 		local changedSignal = Signal.new()
 
@@ -2184,7 +2171,7 @@ __MODULES["Elements/Dropdown"] = function(require)
 			Callback = cfg.Callback,
 			Changed = changedSignal,
 			Instance = row,
-			ValuePill = valuePill,
+			ValuePill = triggerFrame,
 			IsOpen = false,
 		}, Dropdown)
 
@@ -2207,7 +2194,7 @@ __MODULES["Elements/Dropdown"] = function(require)
 					end
 				end
 				if #picked == 0 then
-					return "None selected"
+					return "None"
 				elseif #picked <= 2 then
 					return table.concat(picked, ", ")
 				else
@@ -2226,7 +2213,6 @@ __MODULES["Elements/Dropdown"] = function(require)
 				return
 			end
 			self.IsOpen = false
-			Spring.Tween(chevronIcon, { Rotation = 0 }, "Snappy")
 			if activePopover then
 				pcall(function()
 					activePopover:Destroy()
@@ -2317,7 +2303,6 @@ __MODULES["Elements/Dropdown"] = function(require)
 
 			section.Window:SetActivePopover(closePopover)
 			self.IsOpen = true
-			Spring.Tween(chevronIcon, { Rotation = 180 }, "Snappy")
 
 			local overlay = section.Window.OverlayLayer
 			local blocker = InstanceUtil.Create("TextButton", {
@@ -2333,34 +2318,29 @@ __MODULES["Elements/Dropdown"] = function(require)
 				section.Window:CloseActivePopover()
 			end)
 
-			local itemH = isBig and 34 or 30
-			local searchH = searchable and 40 or 0
-			local multiBarH = multi and 28 or 0
-			local maxListH = isBig and 220 or 148
+			local itemH = isBig and 28 or 24
+			local searchH = searchable and 33 or 0
+			local multiBarH = multi and 24 or 0
+			local maxListH = isBig and 200 or 140
 			local visibleRows = math.max(1, #self.Options)
-			local listContentH = math.min(visibleRows * (itemH + 4), maxListH)
-			local popH = math.max(60, searchH + multiBarH + listContentH + 20)
-			local popW = isBig and math.max(260, math.min(row.AbsoluteSize.X, 420)) or 236
+			local listContentH = math.min(visibleRows * (itemH + 2), maxListH)
+			local popH = math.max(40, searchH + multiBarH + listContentH + 14)
+			local popW = isBig and 240 or 200
 
 			local origin = overlay.AbsolutePosition
 			local overlaySize = overlay.AbsoluteSize
 			local rowPos = row.AbsolutePosition
 			local rowSize = row.AbsoluteSize
-			local pillPos = valuePill.AbsolutePosition
-			local pillSize = valuePill.AbsoluteSize
+			local trigPos = triggerFrame.AbsolutePosition
+			local trigSize = triggerFrame.AbsoluteSize
 
-			local targetX
-			if isBig then
-				targetX = math.clamp(rowPos.X - origin.X, 8, math.max(8, overlaySize.X - popW - 8))
-			else
-				targetX = math.clamp((pillPos.X - origin.X) + pillSize.X - popW, 8, math.max(8, overlaySize.X - popW - 8))
-			end
-
-			local targetY = (rowPos.Y - origin.Y) + rowSize.Y + 6
+			local targetX = math.clamp((trigPos.X - origin.X) + trigSize.X - popW, 8, math.max(8, overlaySize.X - popW - 8))
+			local targetY = (rowPos.Y - origin.Y) + rowSize.Y + 4
 			if targetY + popH > overlaySize.Y - 12 then
-				targetY = math.max(12, (rowPos.Y - origin.Y) - popH - 6)
+				targetY = math.max(12, (rowPos.Y - origin.Y) - popH - 4)
 			end
 
+			-- Native macOS NSMenu Popover (8px corner radius, 5px inner padding)
 			local popoverHolder = InstanceUtil.Create("Frame", {
 				Name = "DropdownPopoverHolder",
 				Position = UDim2.new(0, targetX, 0, targetY),
@@ -2372,7 +2352,7 @@ __MODULES["Elements/Dropdown"] = function(require)
 			activePopover = popoverHolder
 			self.ActivePopover = popoverHolder
 
-			GlassSurface.AddShadow(popoverHolder, 16, 548)
+			GlassSurface.AddShadow(popoverHolder, 8, 548)
 
 			local popover = InstanceUtil.Create("Frame", {
 				Name = "DropdownPopover",
@@ -2381,11 +2361,17 @@ __MODULES["Elements/Dropdown"] = function(require)
 				ZIndex = 550,
 				Parent = popoverHolder,
 			})
-			GlassSurface.Apply(popover, { Role = "Popover", Radius = 16 })
-			InstanceUtil.AddPadding(popover, 8, 8, 8, 8)
+			InstanceUtil.AddCorner(popover, 8)
+			Themes.Bind(popover, {
+				BackgroundColor3 = "PopoverBg",
+				BackgroundTransparency = "PopoverTransparency",
+			})
+			local popStroke = InstanceUtil.AddStroke(popover, Color3.new(1, 1, 1), 1, 0.72)
+			Themes.Bind(popStroke, { Color = "Hairline" })
+			InstanceUtil.AddPadding(popover, 5, 5, 5, 5)
 
-			local popScale = InstanceUtil.Create("UIScale", { Scale = 0.92, Parent = popoverHolder })
-			Spring.Tween(popScale, { Scale = 1 }, "Bouncy")
+			local popScale = InstanceUtil.Create("UIScale", { Scale = 0.96, Parent = popoverHolder })
+			Spring.Tween(popScale, { Scale = 1 }, "Fast")
 
 			local yCursor = 0
 			local searchBox = nil
@@ -2394,37 +2380,42 @@ __MODULES["Elements/Dropdown"] = function(require)
 				local searchWrap = InstanceUtil.Create("Frame", {
 					Name = "SearchWrap",
 					Position = UDim2.new(0, 0, 0, yCursor),
-					Size = UDim2.new(1, 0, 0, 32),
+					Size = UDim2.new(1, 0, 0, 26),
+					BorderSizePixel = 0,
 					ZIndex = 552,
 					Parent = popover,
 				})
-				GlassSurface.Apply(searchWrap, { Role = "Control", Radius = 999, SpecularGradient = false })
+				InstanceUtil.AddCorner(searchWrap, 6)
+				Themes.Bind(searchWrap, {
+					BackgroundColor3 = "SearchBg",
+					BackgroundTransparency = "SearchTrans",
+				})
 
-				local sIcon = Icons.Search(searchWrap, Themes.Get().TextMuted, 13, 553)
+				local sIcon = Icons.Search(searchWrap, Themes.Get().TextMuted, 11, 553)
 				sIcon.AnchorPoint = Vector2.new(0, 0.5)
-				sIcon.Position = UDim2.new(0, 11, 0.5, 0)
+				sIcon.Position = UDim2.new(0, 8, 0.5, 0)
 
 				local clearBtn = InstanceUtil.Create("TextButton", {
 					Name = "ClearSearch",
 					AnchorPoint = Vector2.new(1, 0.5),
-					Position = UDim2.new(1, -6, 0.5, 0),
-					Size = UDim2.new(0, 20, 0, 20),
+					Position = UDim2.new(1, -4, 0.5, 0),
+					Size = UDim2.new(0, 18, 0, 18),
 					BackgroundTransparency = 1,
 					Text = "",
 					Visible = false,
 					ZIndex = 554,
 					Parent = searchWrap,
 				})
-				local cIcon = Icons.Close(clearBtn, Themes.Get().TextMuted, 10, 555)
+				local cIcon = Icons.Close(clearBtn, Themes.Get().TextMuted, 9, 555)
 				cIcon.AnchorPoint = Vector2.new(0.5, 0.5)
 				cIcon.Position = UDim2.new(0.5, 0, 0.5, 0)
 
 				searchBox = InstanceUtil.Create("TextBox", {
-					Position = UDim2.new(0, 30, 0, 0),
-					Size = UDim2.new(1, -56, 1, 0),
+					Position = UDim2.new(0, 24, 0, 0),
+					Size = UDim2.new(1, -44, 1, 0),
 					BackgroundTransparency = 1,
 					Font = Enum.Font.Gotham,
-					PlaceholderText = "Search...",
+					PlaceholderText = "Search",
 					Text = "",
 					TextSize = 12,
 					TextXAlignment = Enum.TextXAlignment.Left,
@@ -2440,29 +2431,37 @@ __MODULES["Elements/Dropdown"] = function(require)
 				clearBtn.MouseButton1Click:Connect(function()
 					searchBox.Text = ""
 				end)
-
 				searchBox:GetPropertyChangedSignal("Text"):Connect(function()
 					clearBtn.Visible = searchBox.Text ~= ""
 				end)
 
-				yCursor += 38
+				local sep = InstanceUtil.Create("Frame", {
+					Position = UDim2.new(0, 2, 0, yCursor + 29),
+					Size = UDim2.new(1, -4, 0, 1),
+					BorderSizePixel = 0,
+					ZIndex = 552,
+					Parent = popover,
+				})
+				Themes.Bind(sep, { BackgroundColor3 = "RowDivider", BackgroundTransparency = "RowDividerTrans" })
+
+				yCursor += 33
 			end
 
 			local multiCountLbl = nil
 			if multi then
 				local statusBar = InstanceUtil.Create("Frame", {
 					Name = "MultiStatusBar",
-					Position = UDim2.new(0, 2, 0, yCursor),
-					Size = UDim2.new(1, -4, 0, 22),
+					Position = UDim2.new(0, 4, 0, yCursor),
+					Size = UDim2.new(1, -8, 0, 20),
 					BackgroundTransparency = 1,
 					ZIndex = 552,
 					Parent = popover,
 				})
 
 				multiCountLbl = InstanceUtil.Create("TextLabel", {
-					Size = UDim2.new(1, -60, 1, 0),
+					Size = UDim2.new(1, -50, 1, 0),
 					BackgroundTransparency = 1,
-					Font = Enum.Font.GothamSemibold,
+					Font = Enum.Font.GothamMedium,
 					Text = string.format("%d selected", countSelected()),
 					TextSize = 11,
 					TextXAlignment = Enum.TextXAlignment.Left,
@@ -2474,19 +2473,19 @@ __MODULES["Elements/Dropdown"] = function(require)
 				local clearAllBtn = InstanceUtil.Create("TextButton", {
 					AnchorPoint = Vector2.new(1, 0.5),
 					Position = UDim2.new(1, 0, 0.5, 0),
-					Size = UDim2.new(0, 50, 0, 18),
+					Size = UDim2.new(0, 42, 0, 16),
 					AutoButtonColor = false,
-					Font = Enum.Font.GothamBold,
+					Font = Enum.Font.GothamMedium,
 					Text = "Clear",
 					TextSize = 10,
 					BorderSizePixel = 0,
 					ZIndex = 553,
 					Parent = statusBar,
 				})
-				InstanceUtil.AddCorner(clearAllBtn, 999)
+				InstanceUtil.AddCorner(clearAllBtn, 4)
 				Themes.Bind(clearAllBtn, { BackgroundColor3 = "ControlBg", TextColor3 = "TextSecondary" })
 
-				yCursor += 26
+				yCursor += 24
 			end
 
 			local scroll = InstanceUtil.Create("ScrollingFrame", {
@@ -2496,7 +2495,7 @@ __MODULES["Elements/Dropdown"] = function(require)
 				BackgroundTransparency = 1,
 				BorderSizePixel = 0,
 				ScrollBarThickness = 2,
-				ScrollBarImageTransparency = 0.45,
+				ScrollBarImageTransparency = 0.5,
 				CanvasSize = UDim2.new(0, 0, 0, 0),
 				AutomaticCanvasSize = Enum.AutomaticSize.None,
 				ScrollingDirection = Enum.ScrollingDirection.Y,
@@ -2504,10 +2503,10 @@ __MODULES["Elements/Dropdown"] = function(require)
 				Parent = popover,
 			})
 			Themes.Bind(scroll, { ScrollBarImageColor3 = "ScrollBar" })
-			local scrollLayout = InstanceUtil.AddListLayout(scroll, 4, Enum.FillDirection.Vertical, Enum.SortOrder.LayoutOrder)
+			local scrollLayout = InstanceUtil.AddListLayout(scroll, 2, Enum.FillDirection.Vertical, Enum.SortOrder.LayoutOrder)
 
 			local function syncScrollCanvas()
-				scroll.CanvasSize = UDim2.new(0, 0, 0, scrollLayout.AbsoluteContentSize.Y + 4)
+				scroll.CanvasSize = UDim2.new(0, 0, 0, scrollLayout.AbsoluteContentSize.Y + 2)
 			end
 
 			local itemEntries = {}
@@ -2520,16 +2519,15 @@ __MODULES["Elements/Dropdown"] = function(require)
 				for optName, entry in pairs(itemEntries) do
 					local selected = multi and (self.Value[optName] == true) or (self.Value == optName)
 					entry.Label.TextColor3 = selected and theme.TextPrimary or theme.TextSecondary
-					entry.Label.Font = selected and Enum.Font.GothamBold or Enum.Font.GothamSemibold
-					entry.Button.BackgroundColor3 = selected and theme.ControlHover or theme.ControlBg
-					entry.Button.BackgroundTransparency = selected and 0.16 or 0.62
+					entry.Label.Font = selected and Enum.Font.GothamSemibold or Enum.Font.Gotham
+					entry.Button.BackgroundTransparency = selected and 0.40 or 1
 					entry.CheckHolder.Visible = selected
 					if entry.Box then
-						entry.Box.BackgroundColor3 = selected and theme.Accent or theme.ToggleOffBg
-						entry.Box.BackgroundTransparency = selected and 0.04 or 0.45
+						entry.Box.BackgroundColor3 = selected and theme.CheckboxCheckedBg or theme.CheckboxUncheckedBg
+						entry.Box.BackgroundTransparency = selected and 0.05 or 0.15
 						Icons.SetColor(entry.CheckParts, theme.AccentInverse)
 					else
-						Icons.SetColor(entry.CheckParts, theme.Accent)
+						Icons.SetColor(entry.CheckParts, theme.TextPrimary)
 					end
 				end
 			end
@@ -2537,7 +2535,7 @@ __MODULES["Elements/Dropdown"] = function(require)
 			for i, optName in ipairs(self.Options) do
 				local itemBtn = InstanceUtil.Create("TextButton", {
 					Name = "Opt_" .. optName,
-					Size = UDim2.new(1, -4, 0, itemH),
+					Size = UDim2.new(1, -2, 0, itemH),
 					AutoButtonColor = false,
 					Text = "",
 					BorderSizePixel = 0,
@@ -2545,41 +2543,42 @@ __MODULES["Elements/Dropdown"] = function(require)
 					ZIndex = 553,
 					Parent = scroll,
 				})
-				InstanceUtil.AddCorner(itemBtn, 9)
-				Themes.Bind(itemBtn, { BackgroundColor3 = "ControlBg" })
+				InstanceUtil.AddCorner(itemBtn, 5)
+				Themes.Bind(itemBtn, { BackgroundColor3 = "SidebarActiveBg" })
+
+				-- Native macOS leading checkmark / checkbox column on LEFT
+				local checkHolder, checkParts, boxFrame
+				if multi then
+					boxFrame = InstanceUtil.Create("Frame", {
+						AnchorPoint = Vector2.new(0, 0.5),
+						Position = UDim2.new(0, 6, 0.5, 0),
+						Size = UDim2.new(0, 14, 0, 14),
+						BorderSizePixel = 0,
+						ZIndex = 554,
+						Parent = itemBtn,
+					})
+					InstanceUtil.AddCorner(boxFrame, 4)
+					checkHolder, checkParts = Icons.Checkmark(boxFrame, Themes.Get().AccentInverse, 9, 555)
+					checkHolder.AnchorPoint = Vector2.new(0.5, 0.5)
+					checkHolder.Position = UDim2.new(0.5, 0, 0.5, 0)
+				else
+					checkHolder, checkParts = Icons.Checkmark(itemBtn, Themes.Get().TextPrimary, 10, 554)
+					checkHolder.AnchorPoint = Vector2.new(0, 0.5)
+					checkHolder.Position = UDim2.new(0, 7, 0.5, 0)
+				end
 
 				local lbl = InstanceUtil.Create("TextLabel", {
-					Position = UDim2.new(0, 10, 0, 0),
-					Size = UDim2.new(1, -36, 1, 0),
+					Position = UDim2.new(0, 24, 0, 0),
+					Size = UDim2.new(1, -28, 1, 0),
 					BackgroundTransparency = 1,
-					Font = Enum.Font.GothamSemibold,
+					Font = Enum.Font.Gotham,
 					Text = optName,
-					TextSize = isBig and 12 or 11,
+					TextSize = 12,
 					TextXAlignment = Enum.TextXAlignment.Left,
 					TextTruncate = Enum.TextTruncate.AtEnd,
 					ZIndex = 554,
 					Parent = itemBtn,
 				})
-
-				local checkHolder, checkParts, boxFrame
-				if multi then
-					boxFrame = InstanceUtil.Create("Frame", {
-						AnchorPoint = Vector2.new(1, 0.5),
-						Position = UDim2.new(1, -8, 0.5, 0),
-						Size = UDim2.new(0, 18, 0, 18),
-						BorderSizePixel = 0,
-						ZIndex = 554,
-						Parent = itemBtn,
-					})
-					InstanceUtil.AddCorner(boxFrame, 5)
-					checkHolder, checkParts = Icons.Checkmark(boxFrame, Themes.Get().AccentInverse, 11, 555)
-					checkHolder.AnchorPoint = Vector2.new(0.5, 0.5)
-					checkHolder.Position = UDim2.new(0.5, 0, 0.5, 0)
-				else
-					checkHolder, checkParts = Icons.Checkmark(itemBtn, Themes.Get().Accent, 12, 554)
-					checkHolder.AnchorPoint = Vector2.new(1, 0.5)
-					checkHolder.Position = UDim2.new(1, -10, 0.5, 0)
-				end
 
 				itemEntries[optName] = {
 					Button = itemBtn,
@@ -2590,7 +2589,8 @@ __MODULES["Elements/Dropdown"] = function(require)
 				}
 
 				itemBtn.MouseEnter:Connect(function()
-					itemBtn.BackgroundColor3 = Themes.Get().ControlHover
+					itemBtn.BackgroundTransparency = Themes.Get().SidebarActiveTrans
+					lbl.TextColor3 = Themes.Get().SidebarActiveText
 				end)
 				itemBtn.MouseLeave:Connect(function()
 					refreshItems()
@@ -2645,13 +2645,14 @@ __MODULES["Elements/Dropdown"] = function(require)
 		trove:Add(changedSignal)
 		trove:Add(closePopover)
 		trove:Add(Themes.OnChanged(function(theme)
-			Icons.SetColor(chevronParts, theme.TextMuted)
+			Icons.SetColor(doubleParts, theme.TextPrimary)
 		end))
 		trove:Connect(row.MouseButton1Click, function()
 			openPopover()
 		end)
 
 		updateHeaderText()
+		section:AttachRow(row)
 		return self
 	end
 
@@ -2659,40 +2660,37 @@ __MODULES["Elements/Dropdown"] = function(require)
 end
 
 __MODULES["Elements/Paragraph"] = function(require)
-	-- Elements/Paragraph.lua: Explicit TextService-measured glass info block (zero AutomaticSize overlap bugs)
+	-- Elements/Paragraph.lua: 1:1 macOS GroupedFormStyle flat info row with explicit TextService height
 
 	local TextService = game:GetService("TextService")
 
 	local InstanceUtil = require("Utils/Instance")
 	local Themes = require("Themes/Themes")
-	local GlassSurface = require("Glass/GlassSurface")
 
 	local Paragraph = {}
 	Paragraph.__index = Paragraph
 
 	function Paragraph.New(section, cfg)
 		cfg = cfg or {}
-		local title = tostring(cfg.Title or "Status")
+		local title = tostring(cfg.Title or "Info")
 		local content = tostring(cfg.Content or cfg.Desc or "")
 
 		local card = InstanceUtil.Create("Frame", {
 			Name = "Paragraph_" .. title,
-			Size = UDim2.new(1, 0, 0, 56),
+			Size = UDim2.new(1, 0, 0, 52),
+			BackgroundTransparency = 1,
 			AutomaticSize = Enum.AutomaticSize.None,
-			LayoutOrder = section:_nextOrder(),
 			ZIndex = 22,
-			Parent = section.Container,
 		})
-		GlassSurface.Apply(card, { Role = "Control", Radius = 12 })
-		InstanceUtil.AddPadding(card, 10, 14, 12, 14)
+		InstanceUtil.AddPadding(card, 10, 12, 10, 12)
 
 		local titleLbl = InstanceUtil.Create("TextLabel", {
 			Position = UDim2.new(0, 0, 0, 0),
 			Size = UDim2.new(1, 0, 0, 18),
 			BackgroundTransparency = 1,
-			Font = Enum.Font.GothamBold,
+			Font = Enum.Font.GothamMedium,
 			Text = title,
-			TextSize = 12,
+			TextSize = 13,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextTruncate = Enum.TextTruncate.AtEnd,
 			ZIndex = 23,
@@ -2701,26 +2699,26 @@ __MODULES["Elements/Paragraph"] = function(require)
 		Themes.Bind(titleLbl, { TextColor3 = "TextPrimary" })
 
 		local bodyLbl = InstanceUtil.Create("TextLabel", {
-			Position = UDim2.new(0, 0, 0, 21),
-			Size = UDim2.new(1, 0, 0, 18),
+			Position = UDim2.new(0, 0, 0, 20),
+			Size = UDim2.new(1, 0, 0, 16),
 			BackgroundTransparency = 1,
 			Font = Enum.Font.Gotham,
 			Text = content,
-			TextSize = 12,
+			TextSize = 11,
 			TextWrapped = true,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextYAlignment = Enum.TextYAlignment.Top,
 			ZIndex = 23,
 			Parent = card,
 		})
-		Themes.Bind(bodyLbl, { TextColor3 = "TextSecondary" })
+		Themes.Bind(bodyLbl, { TextColor3 = "TextMuted" })
 
 		local function recomputeHeight()
-			local availW = math.max(180, (card.AbsoluteSize.X > 0 and card.AbsoluteSize.X - 28) or 500)
-			local bounds = TextService:GetTextSize(bodyLbl.Text, 12, Enum.Font.Gotham, Vector2.new(availW, 2000))
-			local bodyH = math.max(16, math.ceil(bounds.Y) + 2)
+			local availW = math.max(180, (card.AbsoluteSize.X > 0 and card.AbsoluteSize.X - 24) or 440)
+			local bounds = TextService:GetTextSize(bodyLbl.Text, 11, Enum.Font.Gotham, Vector2.new(availW, 2000))
+			local bodyH = math.max(14, math.ceil(bounds.Y) + 2)
 			bodyLbl.Size = UDim2.new(1, 0, 0, bodyH)
-			card.Size = UDim2.new(1, 0, 0, 21 + bodyH + 22)
+			card.Size = UDim2.new(1, 0, 0, 20 + bodyH + 20)
 			if section and section.UpdateLayout then
 				section:UpdateLayout()
 			end
@@ -2748,6 +2746,7 @@ __MODULES["Elements/Paragraph"] = function(require)
 			self:SetContent(newContent)
 		end
 
+		section:AttachRow(card)
 		recomputeHeight()
 		task.defer(recomputeHeight)
 
@@ -2758,11 +2757,10 @@ __MODULES["Elements/Paragraph"] = function(require)
 end
 
 __MODULES["Components/Section"] = function(require)
-	-- Components/Section.lua: Deterministic zero-overlap glass card container
+	-- Components/Section.lua: 1:1 macOS GroupedFormStyle box (outer header above 10px card, flat rows + 12px inset dividers)
 
 	local InstanceUtil = require("Utils/Instance")
 	local Themes = require("Themes/Themes")
-	local GlassSurface = require("Glass/GlassSurface")
 
 	local ButtonElement = require("Elements/Button")
 	local ToggleElement = require("Elements/Toggle")
@@ -2774,69 +2772,70 @@ __MODULES["Components/Section"] = function(require)
 	local Section = {}
 	Section.__index = Section
 
-	local PAD_TOP = 14
-	local PAD_BOTTOM = 14
-	local PAD_LR = 14
-
 	function Section.New(tabObj, cfg)
 		cfg = cfg or {}
-		local title = tostring(cfg.Title or cfg.Name or "Section")
+		local rawTitle = cfg.Title or cfg.Name
+		local hasTitle = rawTitle ~= nil and tostring(rawTitle) ~= ""
+		local title = hasTitle and tostring(rawTitle) or ""
 		local order = tabObj:_nextOrder()
 
-		-- AutomaticSize = None + explicit UIListLayout.AbsoluteContentSize calculation prevents nested ScrollingFrame overlap bugs
-		local card = InstanceUtil.Create("Frame", {
-			Name = "Section_" .. title,
-			Size = UDim2.new(1, 0, 0, 62),
+		local wrapper = InstanceUtil.Create("Frame", {
+			Name = "Section_" .. (hasTitle and title or tostring(order)),
+			Size = UDim2.new(1, 0, 0, 60),
+			BackgroundTransparency = 1,
 			AutomaticSize = Enum.AutomaticSize.None,
 			LayoutOrder = order,
-			ZIndex = 20,
+			ZIndex = 19,
 			Parent = tabObj.Page,
 		})
-		GlassSurface.Apply(card, { Role = "Card", Radius = 14 })
-		InstanceUtil.AddPadding(card, PAD_TOP, PAD_LR, PAD_BOTTOM, PAD_LR)
 
-		local list = InstanceUtil.AddListLayout(card, 8, Enum.FillDirection.Vertical, Enum.SortOrder.LayoutOrder)
+		local cardTopOffset = 0
+		if hasTitle then
+			cardTopOffset = 22
+			local headerLbl = InstanceUtil.Create("TextLabel", {
+				Name = "ExternalHeader",
+				Position = UDim2.new(0, 6, 0, 0),
+				Size = UDim2.new(1, -12, 0, 18),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.GothamBold,
+				Text = title,
+				TextSize = 13,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextTruncate = Enum.TextTruncate.AtEnd,
+				ZIndex = 20,
+				Parent = wrapper,
+			})
+			Themes.Bind(headerLbl, { TextColor3 = "TextPrimary" })
+		end
+
+		-- Single outer 10px macOS GroupedFormStyle container holding FLAT rows
+		local card = InstanceUtil.Create("Frame", {
+			Name = "GroupedCard",
+			Position = UDim2.new(0, 0, 0, cardTopOffset),
+			Size = UDim2.new(1, 0, 0, 40),
+			AutomaticSize = Enum.AutomaticSize.None,
+			ClipsDescendants = true,
+			ZIndex = 20,
+			Parent = wrapper,
+		})
+		InstanceUtil.AddCorner(card, 10)
+		Themes.Bind(card, {
+			BackgroundColor3 = "CardBg",
+			BackgroundTransparency = "CardTransparency",
+		})
+		local cardStroke = InstanceUtil.AddStroke(card, Color3.new(1, 1, 1), 1, 0.72)
+		Themes.Bind(cardStroke, { Color = "Hairline" })
+
+		local list = InstanceUtil.AddListLayout(card, 0, Enum.FillDirection.Vertical, Enum.SortOrder.LayoutOrder)
 		list.HorizontalAlignment = Enum.HorizontalAlignment.Left
 
-		local header = InstanceUtil.Create("Frame", {
-			Name = "SectionHeader",
-			Size = UDim2.new(1, 0, 0, 18),
-			BackgroundTransparency = 1,
-			LayoutOrder = 1,
-			ZIndex = 21,
-			Parent = card,
-		})
-
-		local titleLbl = InstanceUtil.Create("TextLabel", {
-			Position = UDim2.new(0, 0, 0, 0),
-			Size = UDim2.new(1, 0, 1, 0),
-			BackgroundTransparency = 1,
-			Font = Enum.Font.GothamBold,
-			Text = title,
-			TextSize = 12,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			TextTruncate = Enum.TextTruncate.AtEnd,
-			ZIndex = 22,
-			Parent = header,
-		})
-		Themes.Bind(titleLbl, { TextColor3 = "TextMuted" })
-
-		local divider = InstanceUtil.Create("Frame", {
-			Name = "Divider",
-			Size = UDim2.new(1, 0, 0, 1),
-			BorderSizePixel = 0,
-			LayoutOrder = 2,
-			ZIndex = 21,
-			Parent = card,
-		})
-		Themes.Bind(divider, { BackgroundColor3 = "Hairline" })
-
 		local function updateSectionHeight()
-			if not card.Parent then
+			if not wrapper.Parent then
 				return
 			end
 			local contentH = list.AbsoluteContentSize.Y
-			card.Size = UDim2.new(1, 0, 0, contentH + PAD_TOP + PAD_BOTTOM)
+			card.Size = UDim2.new(1, 0, 0, contentH)
+			wrapper.Size = UDim2.new(1, 0, 0, cardTopOffset + contentH)
 			if tabObj and tabObj._syncCanvas then
 				tabObj:_syncCanvas()
 			end
@@ -2849,9 +2848,11 @@ __MODULES["Components/Section"] = function(require)
 			Tab = tabObj,
 			Window = tabObj.Window,
 			Library = tabObj.Window.Library,
+			Wrapper = wrapper,
 			Container = card,
 			ListLayout = list,
-			_order = 2,
+			_order = 0,
+			_rowCount = 0,
 			_updateHeight = updateSectionHeight,
 		}, Section)
 
@@ -2872,6 +2873,40 @@ __MODULES["Components/Section"] = function(require)
 		return self._order
 	end
 
+	-- Automatically inserts a 12px-inset 1px hairline divider before every flat row after row 1
+	function Section:AttachRow(rowFrame)
+		if self._rowCount > 0 then
+			local divHolder = InstanceUtil.Create("Frame", {
+				Name = "RowDividerHolder",
+				Size = UDim2.new(1, 0, 0, 1),
+				BackgroundTransparency = 1,
+				LayoutOrder = self:_nextOrder(),
+				ZIndex = 21,
+				Parent = self.Container,
+			})
+			local line = InstanceUtil.Create("Frame", {
+				Name = "Hairline",
+				Position = UDim2.new(0, 12, 0, 0),
+				Size = UDim2.new(1, -24, 0, 1),
+				BorderSizePixel = 0,
+				ZIndex = 21,
+				Parent = divHolder,
+			})
+			Themes.Bind(line, {
+				BackgroundColor3 = "RowDivider",
+				BackgroundTransparency = "RowDividerTrans",
+			})
+		end
+
+		self._rowCount += 1
+		rowFrame.LayoutOrder = self:_nextOrder()
+		rowFrame.Parent = self.Container
+		self:UpdateLayout()
+		task.defer(function()
+			self:UpdateLayout()
+		end)
+	end
+
 	function Section:_registerOption(flag, control)
 		if flag and self.Library and self.Library.Options then
 			self.Library.Options[flag] = control
@@ -2884,12 +2919,7 @@ __MODULES["Components/Section"] = function(require)
 	end
 
 	function Section:AddButton(cfg)
-		local ctrl = ButtonElement.New(self, cfg)
-		self:UpdateLayout()
-		task.defer(function()
-			self:UpdateLayout()
-		end)
-		return ctrl
+		return ButtonElement.New(self, cfg)
 	end
 
 	function Section:AddToggle(flag, cfg)
@@ -2962,19 +2992,14 @@ __MODULES["Components/Section"] = function(require)
 	end
 
 	function Section:AddParagraph(cfg)
-		local ctrl = ParagraphElement.New(self, cfg)
-		self:UpdateLayout()
-		task.defer(function()
-			self:UpdateLayout()
-		end)
-		return ctrl
+		return ParagraphElement.New(self, cfg)
 	end
 
 	return Section
 end
 
 __MODULES["Components/Tab"] = function(require)
-	-- Components/Tab.lua: Floating sidebar tab button + deterministic CanvasSize scrollable page
+	-- Components/Tab.lua: 1:1 macOS System Settings 28px sidebar item & scrollable GroupedFormStyle pane
 
 	local InstanceUtil = require("Utils/Instance")
 	local Themes = require("Themes/Themes")
@@ -2987,12 +3012,12 @@ __MODULES["Components/Tab"] = function(require)
 	function Tab.New(windowObj, cfg)
 		cfg = cfg or {}
 		local title = tostring(cfg.Title or cfg.Name or "Tab")
-		local subtitle = tostring(cfg.Subtitle or cfg.Description or "Configure module controls and presets")
 		local order = windowObj:_nextTabOrder()
 
+		-- Authentic 28px macOS System Settings sidebar row (Radius = 6, zero stroke/bar clutter)
 		local navButton = InstanceUtil.Create("TextButton", {
 			Name = "Nav_" .. title,
-			Size = UDim2.new(1, -2, 0, 34),
+			Size = UDim2.new(1, 0, 0, 28),
 			AutoButtonColor = false,
 			BackgroundTransparency = 1,
 			Text = "",
@@ -3000,7 +3025,6 @@ __MODULES["Components/Tab"] = function(require)
 			ZIndex = 13,
 			Parent = windowObj.NavList,
 		})
-		InstanceUtil.AddCorner(navButton, 10)
 
 		local activePill = InstanceUtil.Create("Frame", {
 			Name = "ActivePill",
@@ -3010,17 +3034,15 @@ __MODULES["Components/Tab"] = function(require)
 			ZIndex = 13,
 			Parent = navButton,
 		})
-		InstanceUtil.AddCorner(activePill, 10)
-		local pillStroke = InstanceUtil.AddStroke(activePill, Color3.new(1, 1, 1), 1, 1)
-		Themes.Bind(activePill, { BackgroundColor3 = "ControlHover" })
-		Themes.Bind(pillStroke, { Color = "SpecularStroke" })
+		InstanceUtil.AddCorner(activePill, 6)
+		Themes.Bind(activePill, { BackgroundColor3 = "SidebarActiveBg" })
 
 		local titleLabel = InstanceUtil.Create("TextLabel", {
 			Name = "TabLabel",
-			Position = UDim2.new(0, 12, 0, 0),
-			Size = UDim2.new(1, -20, 1, 0),
+			Position = UDim2.new(0, 10, 0, 0),
+			Size = UDim2.new(1, -18, 1, 0),
 			BackgroundTransparency = 1,
-			Font = Enum.Font.GothamSemibold,
+			Font = Enum.Font.GothamMedium,
 			Text = title,
 			TextSize = 13,
 			TextXAlignment = Enum.TextXAlignment.Left,
@@ -3029,14 +3051,14 @@ __MODULES["Components/Tab"] = function(require)
 			Parent = navButton,
 		})
 
-		-- Explicit CanvasSize synced with UIListLayout.AbsoluteContentSize avoids AutomaticCanvasSize bugs
+		-- Explicit CanvasSize synced with UIListLayout.AbsoluteContentSize (prevents overlap)
 		local page = InstanceUtil.Create("ScrollingFrame", {
 			Name = "Page_" .. title,
 			Size = UDim2.new(1, 0, 1, 0),
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
 			ScrollBarThickness = 3,
-			ScrollBarImageTransparency = 0.45,
+			ScrollBarImageTransparency = 0.55,
 			CanvasSize = UDim2.new(0, 0, 0, 0),
 			AutomaticCanvasSize = Enum.AutomaticSize.None,
 			ScrollingDirection = Enum.ScrollingDirection.Y,
@@ -3045,22 +3067,20 @@ __MODULES["Components/Tab"] = function(require)
 			Parent = windowObj.PageContainer,
 		})
 		Themes.Bind(page, { ScrollBarImageColor3 = "ScrollBar" })
-		InstanceUtil.AddPadding(page, 4, 10, 18, 6)
-		local pageList = InstanceUtil.AddListLayout(page, 12, Enum.FillDirection.Vertical, Enum.SortOrder.LayoutOrder)
+		InstanceUtil.AddPadding(page, 18, 20, 22, 20)
+		local pageList = InstanceUtil.AddListLayout(page, 18, Enum.FillDirection.Vertical, Enum.SortOrder.LayoutOrder)
 
 		local function syncCanvas()
 			if page.Parent then
-				page.CanvasSize = UDim2.new(0, 0, 0, pageList.AbsoluteContentSize.Y + 26)
+				page.CanvasSize = UDim2.new(0, 0, 0, pageList.AbsoluteContentSize.Y + 40)
 			end
 		end
 
 		local self = setmetatable({
 			Window = windowObj,
 			Title = title,
-			Subtitle = subtitle,
 			NavButton = navButton,
 			ActivePill = activePill,
-			ActiveStroke = pillStroke,
 			TitleLabel = titleLabel,
 			Page = page,
 			PageList = pageList,
@@ -3072,17 +3092,17 @@ __MODULES["Components/Tab"] = function(require)
 		local function refreshColors(isSelected, isHover)
 			local theme = Themes.Get()
 			if isSelected then
-				titleLabel.TextColor3 = theme.TextPrimary
-				activePill.BackgroundTransparency = 0.24
-				pillStroke.Transparency = theme.IsLight and 0.35 or 0.72
+				titleLabel.TextColor3 = theme.SidebarActiveText
+				titleLabel.Font = Enum.Font.GothamSemibold
+				activePill.BackgroundTransparency = theme.SidebarActiveTrans
 			elseif isHover then
 				titleLabel.TextColor3 = theme.TextPrimary
-				activePill.BackgroundTransparency = 0.58
-				pillStroke.Transparency = 0.90
+				titleLabel.Font = Enum.Font.GothamMedium
+				activePill.BackgroundTransparency = 0.72
 			else
 				titleLabel.TextColor3 = theme.TextSecondary
+				titleLabel.Font = Enum.Font.GothamMedium
 				activePill.BackgroundTransparency = 1
-				pillStroke.Transparency = 1
 			end
 		end
 
@@ -3103,7 +3123,7 @@ __MODULES["Components/Tab"] = function(require)
 
 		windowObj.Trove:Connect(navButton.MouseEnter, function()
 			if not self.Selected then
-				Spring.Tween(activePill, { BackgroundTransparency = 0.55 }, "Fast")
+				Spring.Tween(activePill, { BackgroundTransparency = 0.72 }, "Fast")
 				titleLabel.TextColor3 = Themes.Get().TextPrimary
 			end
 		end)
@@ -3145,7 +3165,7 @@ __MODULES["Components/Tab"] = function(require)
 end
 
 __MODULES["Components/Window"] = function(require)
-	-- Components/Window.lua: macOS 26 Tahoe floating inset Liquid Glass split-view window
+	-- Components/Window.lua: 1:1 macOS Sonoma / Sequoia System Settings Chrome (flush 215px sidebar, 52px unified titlebar)
 
 	local Players = game:GetService("Players")
 	local UserInputService = game:GetService("UserInputService")
@@ -3184,7 +3204,7 @@ __MODULES["Components/Window"] = function(require)
 	local function makeTrafficDot(parent, color, xOffset, onClick)
 		local dot = InstanceUtil.Create("TextButton", {
 			Size = UDim2.new(0, 12, 0, 12),
-			Position = UDim2.new(0, xOffset, 0.5, -6),
+			Position = UDim2.new(0, xOffset, 0, 18),
 			BackgroundColor3 = color,
 			BorderSizePixel = 0,
 			Text = "",
@@ -3193,6 +3213,7 @@ __MODULES["Components/Window"] = function(require)
 			Parent = parent,
 		})
 		InstanceUtil.AddCorner(dot, 6)
+		InstanceUtil.AddStroke(dot, Color3.new(0, 0, 0), 1, 0.86)
 		if onClick then
 			dot.MouseButton1Click:Connect(onClick)
 		end
@@ -3226,12 +3247,11 @@ __MODULES["Components/Window"] = function(require)
 		Notification.Init(overlayLayer, trove)
 
 		local viewport = (Workspace.CurrentCamera and Workspace.CurrentCamera.ViewportSize) or Vector2.new(1280, 720)
-		local reqW = cfg.Width or 860
-		local reqH = cfg.Height or 540
-		local winW = math.min(reqW, math.max(580, viewport.X - 60))
-		local winH = math.min(reqH, math.max(400, viewport.Y - 80))
+		local reqW = cfg.Width or 740
+		local reqH = cfg.Height or 500
+		local winW = math.min(reqW, math.max(540, viewport.X - 60))
+		local winH = math.min(reqH, math.max(380, viewport.Y - 80))
 
-		-- WindowRoot holds both layered shadows and clipped MainFrame + UIScale for clean Minimize/Drag
 		local windowRoot = InstanceUtil.Create("Frame", {
 			Name = "WindowRoot",
 			AnchorPoint = Vector2.new(0.5, 0.5),
@@ -3247,7 +3267,7 @@ __MODULES["Components/Window"] = function(require)
 			Parent = windowRoot,
 		})
 
-		local shadow = GlassSurface.AddShadow(windowRoot, 22, 5)
+		local shadow = GlassSurface.AddShadow(windowRoot, 12, 5)
 
 		local mainFrame = InstanceUtil.Create("Frame", {
 			Name = "MainFrame",
@@ -3256,49 +3276,96 @@ __MODULES["Components/Window"] = function(require)
 			ZIndex = 10,
 			Parent = windowRoot,
 		})
-		GlassSurface.Apply(mainFrame, { Role = "Window", Radius = 22 })
+		InstanceUtil.AddCorner(mainFrame, 12)
+		Themes.Bind(mainFrame, {
+			BackgroundColor3 = "WindowBg",
+			BackgroundTransparency = "WindowTransparency",
+		})
+		local outerStroke = InstanceUtil.AddStroke(mainFrame, Color3.new(1, 1, 1), 1, 0.84)
+		Themes.Bind(outerStroke, {
+			Color = "SpecularStroke",
+			Transparency = "SpecularTransparency",
+		})
 		GlassSurface.SetBackdropBlurActive(true)
 
-		-- Floating Inset Liquid Glass Sidebar (macOS 26 Tahoe style: 10px margin -> 14px concentric radius)
-		local sidebarW = cfg.SidebarWidth or 224
+		-- Flush Left 215px Translucent Sidebar (zero floating margin, zero footer button clutter)
+		local sidebarW = cfg.SidebarWidth or 215
 		local sidebar = InstanceUtil.Create("Frame", {
 			Name = "Sidebar",
-			Position = UDim2.new(0, 10, 0, 10),
-			Size = UDim2.new(0, sidebarW, 1, -20),
-			ClipsDescendants = true,
+			Position = UDim2.new(0, 0, 0, 0),
+			Size = UDim2.new(0, sidebarW, 1, 0),
+			BorderSizePixel = 0,
 			ZIndex = 11,
 			Parent = mainFrame,
 		})
-		GlassSurface.Apply(sidebar, { Role = "Sidebar", Radius = 14 })
-		InstanceUtil.AddPadding(sidebar, 12, 12, 12, 12)
+		Themes.Bind(sidebar, {
+			BackgroundColor3 = "SidebarBg",
+			BackgroundTransparency = "SidebarTransparency",
+		})
+
+		local vDivider = InstanceUtil.Create("Frame", {
+			Name = "VerticalDivider",
+			Position = UDim2.new(0, sidebarW, 0, 0),
+			Size = UDim2.new(0, 1, 1, 0),
+			BorderSizePixel = 0,
+			ZIndex = 16,
+			Parent = mainFrame,
+		})
+		Themes.Bind(vDivider, { BackgroundColor3 = "Hairline" })
 
 		local topDotsBar = InstanceUtil.Create("Frame", {
 			Name = "TrafficLightsBar",
-			Size = UDim2.new(1, 0, 0, 20),
+			Size = UDim2.new(1, 0, 0, 48),
 			BackgroundTransparency = 1,
 			ZIndex = 15,
 			Parent = sidebar,
 		})
 
-		local titleBadge = InstanceUtil.Create("TextLabel", {
-			Position = UDim2.new(0, 58, 0, 0),
-			Size = UDim2.new(1, -58, 1, 0),
-			BackgroundTransparency = 1,
-			Font = Enum.Font.GothamBold,
-			Text = tostring(cfg.Title or "APPLE GLASS"),
-			TextSize = 11,
-			TextXAlignment = Enum.TextXAlignment.Right,
-			TextTruncate = Enum.TextTruncate.AtEnd,
-			ZIndex = 15,
-			Parent = topDotsBar,
+		-- Native macOS Search Field (28px H, 6px Radius)
+		local searchWrap = InstanceUtil.Create("Frame", {
+			Name = "SidebarSearch",
+			Position = UDim2.new(0, 10, 0, 50),
+			Size = UDim2.new(1, -20, 0, 28),
+			BorderSizePixel = 0,
+			ZIndex = 13,
+			Parent = sidebar,
 		})
-		Themes.Bind(titleBadge, { TextColor3 = "TextMuted" })
+		InstanceUtil.AddCorner(searchWrap, 6)
+		Themes.Bind(searchWrap, {
+			BackgroundColor3 = "SearchBg",
+			BackgroundTransparency = "SearchTrans",
+		})
+		local searchStroke = InstanceUtil.AddStroke(searchWrap, Color3.new(1, 1, 1), 1, 0.88)
+		Themes.Bind(searchStroke, { Color = "Hairline" })
 
-		-- Player Avatar & Identity Header
+		local searchIcon, searchParts = Icons.Search(searchWrap, Themes.Get().TextMuted, 12, 14)
+		searchIcon.AnchorPoint = Vector2.new(0, 0.5)
+		searchIcon.Position = UDim2.new(0, 9, 0.5, 0)
+
+		local tabSearchBox = InstanceUtil.Create("TextBox", {
+			Name = "TabSearchBox",
+			Position = UDim2.new(0, 27, 0, 0),
+			Size = UDim2.new(1, -34, 1, 0),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.Gotham,
+			PlaceholderText = "Search",
+			Text = "",
+			TextSize = 12,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			ClearTextOnFocus = false,
+			ZIndex = 14,
+			Parent = searchWrap,
+		})
+		Themes.Bind(tabSearchBox, {
+			TextColor3 = "TextPrimary",
+			PlaceholderColor3 = "TextMuted",
+		})
+
+		-- Clean Apple Account Row (44px H, zero border/box)
 		local profileBox = InstanceUtil.Create("Frame", {
 			Name = "ProfileHeader",
-			Position = UDim2.new(0, 0, 0, 26),
-			Size = UDim2.new(1, 0, 0, 44),
+			Position = UDim2.new(0, 10, 0, 88),
+			Size = UDim2.new(1, -20, 0, 44),
 			BackgroundTransparency = 1,
 			ZIndex = 12,
 			Parent = sidebar,
@@ -3310,21 +3377,19 @@ __MODULES["Components/Window"] = function(require)
 		local userName = lp and lp.Name or "player"
 
 		local avatarImg = InstanceUtil.Create("ImageLabel", {
-			Size = UDim2.new(0, 36, 0, 36),
-			Position = UDim2.new(0, 0, 0.5, -18),
+			Size = UDim2.new(0, 32, 0, 32),
+			Position = UDim2.new(0, 4, 0.5, -16),
 			Image = string.format("rbxthumb://type=AvatarHeadShot&id=%d&w=150&h=150", userId),
 			BorderSizePixel = 0,
 			ZIndex = 13,
 			Parent = profileBox,
 		})
-		InstanceUtil.AddCorner(avatarImg, 18)
-		local avatarStroke = InstanceUtil.AddStroke(avatarImg, Color3.new(1, 1, 1), 1, 0.72)
+		InstanceUtil.AddCorner(avatarImg, 16)
 		Themes.Bind(avatarImg, { BackgroundColor3 = "CardBg" })
-		Themes.Bind(avatarStroke, { Color = "SpecularStroke" })
 
 		local nameLbl = InstanceUtil.Create("TextLabel", {
-			Position = UDim2.new(0, 46, 0, 3),
-			Size = UDim2.new(1, -46, 0, 18),
+			Position = UDim2.new(0, 44, 0, 6),
+			Size = UDim2.new(1, -46, 0, 16),
 			BackgroundTransparency = 1,
 			Font = Enum.Font.GothamBold,
 			Text = displayName,
@@ -3337,8 +3402,8 @@ __MODULES["Components/Window"] = function(require)
 		Themes.Bind(nameLbl, { TextColor3 = "TextPrimary" })
 
 		local handleLbl = InstanceUtil.Create("TextLabel", {
-			Position = UDim2.new(0, 46, 0, 21),
-			Size = UDim2.new(1, -46, 0, 15),
+			Position = UDim2.new(0, 44, 0, 22),
+			Size = UDim2.new(1, -46, 0, 14),
 			BackgroundTransparency = 1,
 			Font = Enum.Font.Gotham,
 			Text = "@" .. userName,
@@ -3350,199 +3415,123 @@ __MODULES["Components/Window"] = function(require)
 		})
 		Themes.Bind(handleLbl, { TextColor3 = "TextMuted" })
 
-		-- Apple Pill Sidebar Tab Searchbar (iOS 26 style)
-		local tabSearchWrap = InstanceUtil.Create("Frame", {
-			Name = "SidebarSearch",
-			Position = UDim2.new(0, 0, 0, 76),
-			Size = UDim2.new(1, 0, 0, 32),
-			ZIndex = 13,
-			Parent = sidebar,
-		})
-		GlassSurface.Apply(tabSearchWrap, { Role = "Control", Radius = 999, SpecularGradient = false })
-
-		local searchIcon, searchParts = Icons.Search(tabSearchWrap, Themes.Get().TextMuted, 13, 14)
-		searchIcon.AnchorPoint = Vector2.new(0, 0.5)
-		searchIcon.Position = UDim2.new(0, 11, 0.5, 0)
-
-		local tabSearchBox = InstanceUtil.Create("TextBox", {
-			Name = "TabSearchBox",
-			Position = UDim2.new(0, 30, 0, 0),
-			Size = UDim2.new(1, -40, 1, 0),
-			BackgroundTransparency = 1,
-			Font = Enum.Font.Gotham,
-			PlaceholderText = "Search tabs...",
-			Text = "",
-			TextSize = 12,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			ClearTextOnFocus = false,
-			ZIndex = 14,
-			Parent = tabSearchWrap,
-		})
-		Themes.Bind(tabSearchBox, {
-			TextColor3 = "TextPrimary",
-			PlaceholderColor3 = "TextMuted",
-		})
-
-		-- Scrollable Sidebar Tabs (explicit CanvasSize sync)
+		-- Scrollable Sidebar Tabs (28px rows, flush to bottom with clean padding)
 		local navList = InstanceUtil.Create("ScrollingFrame", {
 			Name = "TabNavigation",
-			Position = UDim2.new(0, 0, 0, 116),
-			Size = UDim2.new(1, 0, 1, -160),
+			Position = UDim2.new(0, 0, 0, 140),
+			Size = UDim2.new(1, 0, 1, -148),
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
 			ScrollBarThickness = 2,
-			ScrollBarImageTransparency = 0.6,
+			ScrollBarImageTransparency = 0.65,
 			CanvasSize = UDim2.new(0, 0, 0, 0),
 			AutomaticCanvasSize = Enum.AutomaticSize.None,
 			ZIndex = 12,
 			Parent = sidebar,
 		})
 		Themes.Bind(navList, { ScrollBarImageColor3 = "ScrollBar" })
-		local navLayout = InstanceUtil.AddListLayout(navList, 4, Enum.FillDirection.Vertical, Enum.SortOrder.LayoutOrder)
+		InstanceUtil.AddPadding(navList, 0, 10, 10, 10)
+		local navLayout = InstanceUtil.AddListLayout(navList, 2, Enum.FillDirection.Vertical, Enum.SortOrder.LayoutOrder)
 		trove:Connect(navLayout:GetPropertyChangedSignal("AbsoluteContentSize"), function()
-			navList.CanvasSize = UDim2.new(0, 0, 0, navLayout.AbsoluteContentSize.Y + 8)
+			navList.CanvasSize = UDim2.new(0, 0, 0, navLayout.AbsoluteContentSize.Y + 12)
 		end)
 
-		-- Sidebar Footer (crisp iOS 26 capsule primary pill + circular/rounded Minimize icon button)
-		local footerRow = InstanceUtil.Create("Frame", {
-			Name = "SidebarFooter",
-			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.new(0, 0, 1, 0),
-			Size = UDim2.new(1, 0, 0, 36),
-			BackgroundTransparency = 1,
-			ZIndex = 13,
-			Parent = sidebar,
-		})
-
-		local footerPrimaryBtn = InstanceUtil.Create("TextButton", {
-			Name = "FooterPrimaryButton",
-			Position = UDim2.new(0, 0, 0, 1),
-			Size = UDim2.new(1, -42, 0, 34),
-			Font = Enum.Font.GothamBold,
-			Text = tostring(cfg.FooterButtonText or "Cycle Theme"),
-			TextSize = 12,
-			AutoButtonColor = false,
-			BorderSizePixel = 0,
-			ZIndex = 14,
-			Parent = footerRow,
-		})
-		InstanceUtil.AddCorner(footerPrimaryBtn, 999)
-		Themes.Bind(footerPrimaryBtn, {
-			BackgroundColor3 = "PillPrimaryBg",
-			TextColor3 = "PillPrimaryText",
-		})
-
-		local minimizeBtn = InstanceUtil.Create("TextButton", {
-			Name = "FooterMinimizeBtn",
-			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.new(1, 0, 0, 1),
-			Size = UDim2.new(0, 34, 0, 34),
-			Text = "",
-			AutoButtonColor = false,
-			BorderSizePixel = 0,
-			ZIndex = 14,
-			Parent = footerRow,
-		})
-		GlassSurface.Apply(minimizeBtn, { Role = "Control", Radius = 999, SpecularGradient = false })
-		local minIcon, minParts = Icons.Minus(minimizeBtn, Themes.Get().TextPrimary, 13, 15)
-		minIcon.AnchorPoint = Vector2.new(0.5, 0.5)
-		minIcon.Position = UDim2.new(0.5, 0, 0.5, 0)
-
-		-- Right Content Column (starts after floating sidebar inset + 12px gutter)
-		local contentLeft = 10 + sidebarW + 12
+		-- Right Content Column
 		local contentPanel = InstanceUtil.Create("Frame", {
 			Name = "ContentPanel",
-			Position = UDim2.new(0, contentLeft, 0, 10),
-			Size = UDim2.new(1, -(contentLeft + 10), 1, -20),
+			Position = UDim2.new(0, sidebarW + 1, 0, 0),
+			Size = UDim2.new(1, -(sidebarW + 1), 1, 0),
 			BackgroundTransparency = 1,
 			ZIndex = 15,
 			Parent = mainFrame,
 		})
 
-		-- Top Header inside Content Panel
-		local headerRegion = InstanceUtil.Create("Frame", {
-			Name = "ContentHeader",
-			Position = UDim2.new(0, 6, 0, 4),
-			Size = UDim2.new(1, -16, 0, 62),
+		-- Unified 52px macOS Titlebar with Back/Forward chevrons + 15px Bold Page Title + 1px bottom hairline
+		local titlebar = InstanceUtil.Create("Frame", {
+			Name = "Titlebar",
+			Size = UDim2.new(1, 0, 0, 52),
 			BackgroundTransparency = 1,
 			ZIndex = 16,
 			Parent = contentPanel,
 		})
 
-		local kickerLbl = InstanceUtil.Create("TextLabel", {
-			Size = UDim2.new(1, 0, 0, 16),
+		local backBtn = InstanceUtil.Create("TextButton", {
+			Name = "BackButton",
+			Position = UDim2.new(0, 14, 0.5, -12),
+			Size = UDim2.new(0, 24, 0, 24),
 			BackgroundTransparency = 1,
-			Font = Enum.Font.GothamSemibold,
-			Text = tostring(cfg.Subtitle or "Active workspace"),
-			TextSize = 11,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			TextTruncate = Enum.TextTruncate.AtEnd,
-			ZIndex = 16,
-			Parent = headerRegion,
+			Text = "",
+			AutoButtonColor = false,
+			ZIndex = 17,
+			Parent = titlebar,
 		})
-		Themes.Bind(kickerLbl, { TextColor3 = "TextMuted" })
+		InstanceUtil.AddCorner(backBtn, 6)
+		local backIcon, backParts = Icons.ChevronLeft(backBtn, Themes.Get().TextMuted, 11, 18)
+		backIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+		backIcon.Position = UDim2.new(0.5, 0, 0.5, 0)
+
+		local fwdBtn = InstanceUtil.Create("TextButton", {
+			Name = "ForwardButton",
+			Position = UDim2.new(0, 40, 0.5, -12),
+			Size = UDim2.new(0, 24, 0, 24),
+			BackgroundTransparency = 1,
+			Text = "",
+			AutoButtonColor = false,
+			ZIndex = 17,
+			Parent = titlebar,
+		})
+		InstanceUtil.AddCorner(fwdBtn, 6)
+		local fwdIcon, fwdParts = Icons.ArrowRight(fwdBtn, Themes.Get().TextMuted, 11, 18)
+		fwdIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+		fwdIcon.Position = UDim2.new(0.5, 0, 0.5, 0)
 
 		local pageTitleLbl = InstanceUtil.Create("TextLabel", {
-			Position = UDim2.new(0, 0, 0, 17),
-			Size = UDim2.new(1, 0, 0, 26),
+			Position = UDim2.new(0, 74, 0, 0),
+			Size = UDim2.new(1, -92, 1, 0),
 			BackgroundTransparency = 1,
 			Font = Enum.Font.GothamBold,
-			Text = "Overview",
-			TextSize = 21,
+			Text = "Settings",
+			TextSize = 15,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextTruncate = Enum.TextTruncate.AtEnd,
-			ZIndex = 16,
-			Parent = headerRegion,
+			ZIndex = 17,
+			Parent = titlebar,
 		})
 		Themes.Bind(pageTitleLbl, { TextColor3 = "TextPrimary" })
 
-		local pageSubLbl = InstanceUtil.Create("TextLabel", {
-			Position = UDim2.new(0, 0, 0, 44),
-			Size = UDim2.new(1, 0, 0, 16),
-			BackgroundTransparency = 1,
-			Font = Enum.Font.GothamSemibold,
-			Text = "MacBook Frosted Glass UI",
-			TextSize = 12,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			TextTruncate = Enum.TextTruncate.AtEnd,
-			ZIndex = 16,
-			Parent = headerRegion,
-		})
-		Themes.Bind(pageSubLbl, { TextColor3 = "TextSecondary" })
-
-		local contentRule = InstanceUtil.Create("Frame", {
-			Position = UDim2.new(0, 6, 0, 69),
-			Size = UDim2.new(1, -16, 0, 1),
+		local titlebarRule = InstanceUtil.Create("Frame", {
+			Position = UDim2.new(0, 0, 0, 52),
+			Size = UDim2.new(1, 0, 0, 1),
 			BorderSizePixel = 0,
 			ZIndex = 16,
 			Parent = contentPanel,
 		})
-		Themes.Bind(contentRule, { BackgroundColor3 = "Hairline" })
+		Themes.Bind(titlebarRule, { BackgroundColor3 = "Hairline" })
 
 		local pageContainer = InstanceUtil.Create("Frame", {
 			Name = "PageContainer",
-			Position = UDim2.new(0, 0, 0, 76),
-			Size = UDim2.new(1, 0, 1, -76),
+			Position = UDim2.new(0, 0, 0, 53),
+			Size = UDim2.new(1, 0, 1, -53),
 			BackgroundTransparency = 1,
 			ZIndex = 17,
 			Parent = contentPanel,
 		})
 
-		-- Floating Glass Restore Pill (when minimized, zero tofu glyphs)
+		-- Clean Floating Restore Pill when minimized
 		local restorePill = InstanceUtil.Create("TextButton", {
 			Name = "RestorePill",
 			AnchorPoint = Vector2.new(0.5, 0),
 			Position = UDim2.new(0.5, 0, 0, 18),
-			Size = UDim2.new(0, 184, 0, 36),
-			Font = Enum.Font.GothamBold,
-			Text = tostring(cfg.Title or "Apple Glass UI"),
-			TextSize = 13,
+			Size = UDim2.new(0, 168, 0, 32),
+			Font = Enum.Font.GothamSemibold,
+			Text = tostring(cfg.Title or "System Settings"),
+			TextSize = 12,
 			AutoButtonColor = false,
 			Visible = false,
 			ZIndex = 600,
 			Parent = screenGui,
 		})
-		GlassSurface.Apply(restorePill, { Role = "Popover", Radius = 999 })
+		GlassSurface.Apply(restorePill, { Role = "Popover", Radius = 999, SpecularGradient = false })
 		Themes.Bind(restorePill, { TextColor3 = "TextPrimary" })
 
 		local self = setmetatable({
@@ -3557,7 +3546,6 @@ __MODULES["Components/Window"] = function(require)
 			NavList = navList,
 			PageContainer = pageContainer,
 			PageTitleLabel = pageTitleLbl,
-			PageSubLabel = pageSubLbl,
 			RestorePill = restorePill,
 			Tabs = {},
 			ActiveTab = nil,
@@ -3565,12 +3553,50 @@ __MODULES["Components/Window"] = function(require)
 			WindowDragLocked = false,
 			_tabOrder = 0,
 			_activePopoverCloser = nil,
+			_history = {},
+			_historyIdx = 0,
+			_navigatingHistory = false,
 		}, Window)
+
+		local function refreshHistoryButtons()
+			local t = Themes.Get()
+			local canBack = self._historyIdx > 1
+			local canFwd = self._historyIdx < #self._history
+			Icons.SetColor(backParts, canBack and t.TextPrimary or t.TextMuted)
+			Icons.SetColor(fwdParts, canFwd and t.TextPrimary or t.TextMuted)
+			for _, p in ipairs(backParts) do
+				p.BackgroundTransparency = canBack and 0.1 or 0.65
+			end
+			for _, p in ipairs(fwdParts) do
+				p.BackgroundTransparency = canFwd and 0.1 or 0.65
+			end
+		end
+		self._refreshHistory = refreshHistoryButtons
 
 		trove:Add(Themes.OnChanged(function(theme)
 			Icons.SetColor(searchParts, theme.TextMuted)
-			Icons.SetColor(minParts, theme.TextPrimary)
+			refreshHistoryButtons()
 		end))
+
+		trove:Connect(backBtn.MouseButton1Click, function()
+			if self._historyIdx > 1 then
+				self._historyIdx -= 1
+				self._navigatingHistory = true
+				self:SelectTab(self._history[self._historyIdx])
+				self._navigatingHistory = false
+				refreshHistoryButtons()
+			end
+		end)
+
+		trove:Connect(fwdBtn.MouseButton1Click, function()
+			if self._historyIdx < #self._history then
+				self._historyIdx += 1
+				self._navigatingHistory = true
+				self:SelectTab(self._history[self._historyIdx])
+				self._navigatingHistory = false
+				refreshHistoryButtons()
+			end
+		end)
 
 		trove:Connect(tabSearchBox:GetPropertyChangedSignal("Text"), function()
 			local q = string.lower(tabSearchBox.Text)
@@ -3579,54 +3605,36 @@ __MODULES["Components/Window"] = function(require)
 			end
 		end)
 
-		-- Traffic lights actions
-		makeTrafficDot(topDotsBar, Color3.fromRGB(255, 95, 86), 0, function()
+		-- Classic macOS Traffic Lights: Red=Close, Amber=Minimize, Green=Cycle Monochrome Theme
+		makeTrafficDot(topDotsBar, Color3.fromRGB(255, 95, 87), 18, function()
 			self:Destroy()
 		end)
-		makeTrafficDot(topDotsBar, Color3.fromRGB(255, 189, 46), 18, function()
+		makeTrafficDot(topDotsBar, Color3.fromRGB(254, 188, 46), 38, function()
 			self:Minimize()
 		end)
-		makeTrafficDot(topDotsBar, Color3.fromRGB(39, 201, 63), 36, function()
+		makeTrafficDot(topDotsBar, Color3.fromRGB(40, 200, 64), 58, function()
+			local names = Themes.GetThemeNames()
+			local current = Themes.GetCurrentName()
+			local nextIdx = 1
+			for i, n in ipairs(names) do
+				if n == current then
+					nextIdx = (i % #names) + 1
+					break
+				end
+			end
+			self:SetTheme(names[nextIdx])
 			lib:Notify({
-				Title = cfg.Title or "Apple Glass UI",
-				Content = "Active theme: " .. Themes.GetCurrentName(),
-				Duration = 3,
-				Type = "Info",
+				Title = "Appearance",
+				Content = "Theme: " .. names[nextIdx],
+				Duration = 2,
 			})
-		end)
-
-		trove:Connect(minimizeBtn.MouseButton1Click, function()
-			self:Minimize()
 		end)
 
 		trove:Connect(restorePill.MouseButton1Click, function()
 			self:Restore()
 		end)
 
-		trove:Connect(footerPrimaryBtn.MouseButton1Click, function()
-			if type(cfg.OnFooterClick) == "function" then
-				cfg.OnFooterClick(self)
-			else
-				local names = Themes.GetThemeNames()
-				local current = Themes.GetCurrentName()
-				local nextIdx = 1
-				for i, n in ipairs(names) do
-					if n == current then
-						nextIdx = (i % #names) + 1
-						break
-					end
-				end
-				self:SetTheme(names[nextIdx])
-				lib:Notify({
-					Title = "Theme Switched",
-					Content = "Active preset: " .. names[nextIdx],
-					Duration = 2.5,
-					Type = "Success",
-				})
-			end
-		end)
-
-		-- Smooth Window Dragging (moves WindowRoot so MainFrame & Shadow stay aligned)
+		-- Smooth Window Dragging via TrafficLightsBar or Right Titlebar
 		local dragging = false
 		local dragStart = nil
 		local startPos = nil
@@ -3646,7 +3654,7 @@ __MODULES["Components/Window"] = function(require)
 		end
 
 		attachDrag(topDotsBar)
-		attachDrag(headerRegion)
+		attachDrag(titlebar)
 
 		trove:Connect(UserInputService.InputChanged, function(input)
 			if dragging and not self.WindowDragLocked and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
@@ -3673,6 +3681,7 @@ __MODULES["Components/Window"] = function(require)
 			end
 		end)
 
+		refreshHistoryButtons()
 		return self
 	end
 
@@ -3710,10 +3719,19 @@ __MODULES["Components/Window"] = function(require)
 		for _, t in ipairs(self.Tabs) do
 			t:SetSelected(t == targetTab)
 		end
+		if targetTab and not self._navigatingHistory and targetTab ~= self.ActiveTab then
+			while #self._history > self._historyIdx do
+				table.remove(self._history)
+			end
+			table.insert(self._history, targetTab)
+			self._historyIdx = #self._history
+		end
 		self.ActiveTab = targetTab
 		if targetTab then
 			self.PageTitleLabel.Text = targetTab.Title
-			self.PageSubLabel.Text = targetTab.Subtitle
+		end
+		if self._refreshHistory then
+			self._refreshHistory()
 		end
 	end
 
@@ -3728,7 +3746,7 @@ __MODULES["Components/Window"] = function(require)
 		self:CloseActivePopover()
 		self.Minimized = true
 		GlassSurface.SetBackdropBlurActive(false)
-		Spring.Tween(self.RootScale, { Scale = 0.92 }, "Fast")
+		Spring.Tween(self.RootScale, { Scale = 0.94 }, "Fast")
 		task.delay(0.14, function()
 			if self.Minimized and self.WindowRoot.Parent then
 				self.WindowRoot.Visible = false
@@ -3743,10 +3761,10 @@ __MODULES["Components/Window"] = function(require)
 		end
 		self.Minimized = false
 		self.RestorePill.Visible = false
-		self.RootScale.Scale = 0.94
+		self.RootScale.Scale = 0.95
 		self.WindowRoot.Visible = true
 		GlassSurface.SetBackdropBlurActive(true)
-		Spring.Tween(self.RootScale, { Scale = 1 }, "Bouncy")
+		Spring.Tween(self.RootScale, { Scale = 1 }, "Snappy")
 	end
 
 	function Window:Destroy()

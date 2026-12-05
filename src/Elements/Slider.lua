@@ -1,12 +1,10 @@
 --!nocheck
--- Elements/Slider.lua: Chunky MacBook Control Center frosted monochrome glass capsule slider (no blue/color)
+-- Elements/Slider.lua: 1:1 MacBook Control Center Capsule Slider inside a clean flat macOS grouped row
 
 local UserInputService = game:GetService("UserInputService")
 
 local InstanceUtil = require("Utils/Instance")
 local Themes = require("Themes/Themes")
-local GlassSurface = require("Glass/GlassSurface")
-local Spring = require("Motion/Spring")
 local Signal = require("Core/Signal")
 
 local Slider = {}
@@ -39,16 +37,62 @@ function Slider.New(section, cfg, flag)
 	local suffix = cfg.Suffix and tostring(cfg.Suffix) or ""
 	local defaultVal = math.clamp(tonumber(cfg.Default) or minVal, minVal, maxVal)
 
-	local barH = math.max(36, tonumber(cfg.Height) or 40)
-	local capsule = InstanceUtil.Create("Frame", {
+	local trackH = math.clamp(tonumber(cfg.Height) or 26, 22, 34)
+	local rowH = 38 + trackH
+
+	local row = InstanceUtil.Create("Frame", {
 		Name = "Slider_" .. (flag or title),
-		Size = UDim2.new(1, 0, 0, barH),
-		ClipsDescendants = true,
-		LayoutOrder = section:_nextOrder(),
+		Size = UDim2.new(1, 0, 0, rowH),
+		BackgroundTransparency = 1,
 		ZIndex = 22,
-		Parent = section.Container,
 	})
-	GlassSurface.Apply(capsule, { Role = "Control", Radius = 14 })
+	InstanceUtil.AddPadding(row, 10, 12, 10, 12)
+
+	-- Clean top row: 13px Label left + clean 12px Value readout right (zero extra boxes)
+	local titleLbl = InstanceUtil.Create("TextLabel", {
+		Position = UDim2.new(0, 0, 0, 0),
+		Size = UDim2.new(1, -86, 0, 18),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamMedium,
+		Text = title,
+		TextSize = 13,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		ZIndex = 23,
+		Parent = row,
+	})
+	Themes.Bind(titleLbl, { TextColor3 = "TextPrimary" })
+
+	local valueLbl = InstanceUtil.Create("TextLabel", {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, 0, 0, 0),
+		Size = UDim2.new(0, 80, 0, 18),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamSemibold,
+		Text = formatNum(defaultVal, rounding) .. suffix,
+		TextSize = 12,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		ZIndex = 23,
+		Parent = row,
+	})
+	Themes.Bind(valueLbl, { TextColor3 = "TextSecondary" })
+
+	-- Authentic MacBook Control Center wide Capsule Track (26px tall, zero thin lines)
+	local capsule = InstanceUtil.Create("Frame", {
+		Name = "ControlCenterCapsule",
+		Position = UDim2.new(0, 0, 0, 22),
+		Size = UDim2.new(1, 0, 0, trackH),
+		ClipsDescendants = true,
+		ZIndex = 23,
+		Parent = row,
+	})
+	InstanceUtil.AddCorner(capsule, 999)
+	Themes.Bind(capsule, {
+		BackgroundColor3 = "SliderTrackBg",
+		BackgroundTransparency = 0.25,
+	})
+	local capStroke = InstanceUtil.AddStroke(capsule, Color3.new(1, 1, 1), 1, 0.72)
+	Themes.Bind(capStroke, { Color = "Hairline" })
 
 	local fillTrack = InstanceUtil.Create("Frame", {
 		Name = "FillTrack",
@@ -56,86 +100,37 @@ function Slider.New(section, cfg, flag)
 		Size = UDim2.new(1, -4, 1, -4),
 		BackgroundTransparency = 1,
 		ClipsDescendants = true,
-		ZIndex = 23,
+		ZIndex = 24,
 		Parent = capsule,
 	})
-	InstanceUtil.AddCorner(fillTrack, 12)
+	InstanceUtil.AddCorner(fillTrack, 999)
 
-	-- Monochrome translucent frosted fill bar
 	local fill = InstanceUtil.Create("Frame", {
 		Name = "CapsuleFill",
-		Size = UDim2.new(0, 0, 1, 0),
+		Size = UDim2.new(0, trackH - 4, 1, 0),
 		BorderSizePixel = 0,
-		ZIndex = 23,
+		ZIndex = 24,
 		Parent = fillTrack,
 	})
-	InstanceUtil.AddCorner(fill, 12)
+	InstanceUtil.AddCorner(fill, 999)
 	Themes.Bind(fill, {
 		BackgroundColor3 = "SliderFill",
 		BackgroundTransparency = "SliderFillTransparency",
 	})
 
-	local fillGrad = Instance.new("UIGradient")
-	fillGrad.Rotation = 90
-	fillGrad.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.0),
-		NumberSequenceKeypoint.new(0.6, 0.14),
-		NumberSequenceKeypoint.new(1, 0.28),
-	})
-	fillGrad.Parent = fill
-
-	-- Crisp monochrome leading edge indicator bar
-	local edgeHighlight = InstanceUtil.Create("Frame", {
-		Name = "LeadingEdge",
+	local knobSize = trackH - 4
+	local knob = InstanceUtil.Create("Frame", {
+		Name = "SliderKnob",
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -4, 0.5, 0),
-		Size = UDim2.new(0, 3, 0, 20),
-		BackgroundTransparency = 0.12,
+		Position = UDim2.new(1, 0, 0.5, 0),
+		Size = UDim2.new(0, knobSize, 0, knobSize),
 		BorderSizePixel = 0,
-		ZIndex = 24,
+		ZIndex = 25,
 		Parent = fill,
 	})
-	InstanceUtil.AddCorner(edgeHighlight, 2)
-	Themes.Bind(edgeHighlight, { BackgroundColor3 = "SliderEdge" })
-
-	local titleLbl = InstanceUtil.Create("TextLabel", {
-		Position = UDim2.new(0, 14, 0, 0),
-		Size = UDim2.new(1, -108, 1, 0),
-		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamSemibold,
-		Text = title,
-		TextSize = 13,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextTruncate = Enum.TextTruncate.AtEnd,
-		ZIndex = 25,
-		Parent = capsule,
-	})
-	Themes.Bind(titleLbl, { TextColor3 = "TextPrimary" })
-
-	local valueBadge = InstanceUtil.Create("Frame", {
-		Name = "ValueBadge",
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -8, 0.5, 0),
-		Size = UDim2.new(0, 78, 0, 24),
-		BorderSizePixel = 0,
-		ZIndex = 25,
-		Parent = capsule,
-	})
-	GlassSurface.Apply(valueBadge, { Role = "ValuePill", Radius = 8, SpecularGradient = false })
-
-	local valueLbl = InstanceUtil.Create("TextLabel", {
-		Size = UDim2.new(1, -8, 1, 0),
-		Position = UDim2.new(0, 4, 0, 0),
-		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamBold,
-		Text = formatNum(defaultVal, rounding) .. suffix,
-		TextSize = 12,
-		TextXAlignment = Enum.TextXAlignment.Center,
-		TextTruncate = Enum.TextTruncate.AtEnd,
-		ZIndex = 26,
-		Parent = valueBadge,
-	})
-	Themes.Bind(valueLbl, { TextColor3 = "TextPrimary" })
+	InstanceUtil.AddCorner(knob, 999)
+	Themes.Bind(knob, { BackgroundColor3 = "KnobColor" })
+	InstanceUtil.AddStroke(knob, Color3.new(0, 0, 0), 1, 0.84)
 
 	local hitArea = InstanceUtil.Create("TextButton", {
 		Name = "HitArea",
@@ -143,7 +138,7 @@ function Slider.New(section, cfg, flag)
 		BackgroundTransparency = 1,
 		Text = "",
 		AutoButtonColor = false,
-		ZIndex = 27,
+		ZIndex = 26,
 		Parent = capsule,
 	})
 
@@ -157,18 +152,18 @@ function Slider.New(section, cfg, flag)
 		Value = roundStep(defaultVal, rounding),
 		Callback = cfg.Callback,
 		Changed = changedSignal,
-		Instance = capsule,
+		Instance = row,
 	}, Slider)
 
-	local function render(animate)
+	local function render()
 		local alpha = math.clamp((self.Value - minVal) / (maxVal - minVal), 0, 1)
-		local targetSize = UDim2.new(alpha, 0, 1, 0)
+		local trackW = fillTrack.AbsoluteSize.X
 		valueLbl.Text = formatNum(self.Value, rounding) .. suffix
-		edgeHighlight.Visible = alpha > 0.04
-		if animate then
-			Spring.Tween(fill, { Size = targetSize }, "Fast")
+		if trackW > knobSize then
+			local pxW = knobSize + alpha * (trackW - knobSize)
+			fill.Size = UDim2.new(0, math.round(pxW), 1, 0)
 		else
-			fill.Size = targetSize
+			fill.Size = UDim2.new(math.max(0.08, alpha), 0, 1, 0)
 		end
 	end
 
@@ -177,7 +172,7 @@ function Slider.New(section, cfg, flag)
 		local stepped = math.clamp(roundStep(clamped, rounding), minVal, maxVal)
 		local changed = stepped ~= self.Value
 		self.Value = stepped
-		render(false)
+		render()
 		if changed and not silent then
 			changedSignal:Fire(self.Value)
 			if type(self.Callback) == "function" then
@@ -195,12 +190,12 @@ function Slider.New(section, cfg, flag)
 	end
 
 	local function updateFromInput(posX)
-		local absPos = capsule.AbsolutePosition.X
-		local absSize = capsule.AbsoluteSize.X
-		if absSize <= 0 then
+		local absPos = capsule.AbsolutePosition.X + (knobSize * 0.5)
+		local usableW = capsule.AbsoluteSize.X - knobSize
+		if usableW <= 1 then
 			return
 		end
-		local alpha = math.clamp((posX - absPos) / absSize, 0, 1)
+		local alpha = math.clamp((posX - absPos) / usableW, 0, 1)
 		local raw = minVal + (maxVal - minVal) * alpha
 		self:SetValue(raw, false)
 	end
@@ -208,12 +203,12 @@ function Slider.New(section, cfg, flag)
 	local sliding = false
 	local trove = section.Window.Trove
 	trove:Add(changedSignal)
+	trove:Connect(fillTrack:GetPropertyChangedSignal("AbsoluteSize"), render)
 
 	trove:Connect(hitArea.InputBegan, function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 			sliding = true
 			section.Window.WindowDragLocked = true
-			fill.BackgroundTransparency = math.max(0.45, (Themes.Get().SliderFillTransparency or 0.72) - 0.12)
 			updateFromInput(input.Position.X)
 		end
 	end)
@@ -228,11 +223,12 @@ function Slider.New(section, cfg, flag)
 		if sliding and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
 			sliding = false
 			section.Window.WindowDragLocked = false
-			fill.BackgroundTransparency = Themes.Get().SliderFillTransparency or 0.72
 		end
 	end)
 
-	render(false)
+	render()
+	task.defer(render)
+	section:AttachRow(row)
 	return self
 end
 

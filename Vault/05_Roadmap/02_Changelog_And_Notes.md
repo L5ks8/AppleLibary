@@ -49,6 +49,13 @@ Dieser Bereich dient als lebendiges Logbuch für alle künftigen Design-Ideen, R
 - **Hotfix bei Live-Theme-Switch:** `{ __mode = "k" }` in `Themes.lua` durch starke `bindings`-Table + `Themes.ClearBindings()` ersetzt, nachdem ein `MacBookWhite`-Screenshot zeigte, dass Luau GC einzelne Wrapper-Keys entfernt hatte. Erneut in `MacBookDark` & `MacBookWhite` per Screenshot verifiziert.
 - **Vault:** Neu angelegt [[08_MacBook_Monochrome_Design]].
 
+### Eintrag #5 — 1:1 macOS System Settings Nachbildung (Zero-Clutter GroupedFormStyle)
+- **Kompletter 1:1 Umbau nach Apple HIG / macOS Sonoma & Sequoia Specs:**
+  - `Window.lua` (`740×500`, `Radius = 12`): Bündige `215px` Sidebar ohne Footer-Clutter + echte `< >` History-Buttons in der `52px` Titlebar (`15px Bold` Titel).
+  - `Section.lua`: Echtes macOS `GroupedFormStyle` — Titel außerhalb über der `10px`-Card, flache Zeilen ohne Doppel-Rahmen und `12px`-eingerückte `1px`-Trennlinien.
+  - `Button.lua` (`24px` Push Button), `Toggle.lua` (`38×22px` Switch), `Checkbox.lua` (`16×16px`), `Slider.lua` (`26px` Control Center Capsule mit Rund-Knob), `Dropdown.lua` (`NSPopUpButton` Double-Chevron-Badge + `NSMenu`-Popover mit linker Checkmark-Spalte), `Utils/Icons.lua` (`DoubleChevron`, `ChevronLeft`).
+- **Live-Verifikation (`L5ks8`):** `Overlaps = 0`, 4 echte OS-Screenshots geprüft (*General*, *Control Center*, geöffnetes *NSMenu*-Popover, *MacBookWhite* Light Mode) & [[09_macOS_System_Settings_1to1]].
+
 ---
 
 ## Vorlage für nächste Einträge (kopieren & ergänzen)

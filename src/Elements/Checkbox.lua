@@ -1,10 +1,9 @@
 --!nocheck
--- Elements/Checkbox.lua: Monochrome MacBook frosted checkbox with contrasting Accent/AccentInverse checkmark
+-- Elements/Checkbox.lua: 1:1 macOS System Settings flat grouped row with native 16x16 Checkbox
 
 local InstanceUtil = require("Utils/Instance")
 local Icons = require("Utils/Icons")
 local Themes = require("Themes/Themes")
-local GlassSurface = require("Glass/GlassSurface")
 local Spring = require("Motion/Spring")
 local Signal = require("Core/Signal")
 
@@ -17,25 +16,23 @@ function Checkbox.New(section, cfg, flag)
 	local desc = cfg.Description and tostring(cfg.Description) or nil
 	local default = cfg.Default == true
 	local hasDesc = desc ~= nil and desc ~= ""
-	local rowH = hasDesc and 54 or 42
+	local rowH = hasDesc and 52 or 40
 
 	local row = InstanceUtil.Create("TextButton", {
 		Name = "Checkbox_" .. (flag or title),
 		Size = UDim2.new(1, 0, 0, rowH),
+		BackgroundTransparency = 1,
 		AutoButtonColor = false,
 		Text = "",
-		LayoutOrder = section:_nextOrder(),
 		ZIndex = 22,
-		Parent = section.Container,
 	})
-	GlassSurface.Apply(row, { Role = "Control", Radius = 12 })
-	InstanceUtil.AddPadding(row, 8, 12, 8, 14)
+	InstanceUtil.AddPadding(row, 8, 12, 8, 12)
 
 	local titleLbl = InstanceUtil.Create("TextLabel", {
 		Position = UDim2.new(0, 0, 0, hasDesc and 1 or 0),
-		Size = UDim2.new(1, -42, 0, hasDesc and 19 or (rowH - 16)),
+		Size = UDim2.new(1, -32, 0, hasDesc and 18 or (rowH - 16)),
 		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamSemibold,
+		Font = Enum.Font.GothamMedium,
 		Text = title,
 		TextSize = 13,
 		TextXAlignment = Enum.TextXAlignment.Left,
@@ -47,8 +44,8 @@ function Checkbox.New(section, cfg, flag)
 
 	if hasDesc then
 		local descLbl = InstanceUtil.Create("TextLabel", {
-			Position = UDim2.new(0, 0, 0, 21),
-			Size = UDim2.new(1, -42, 0, 16),
+			Position = UDim2.new(0, 0, 0, 19),
+			Size = UDim2.new(1, -32, 0, 15),
 			BackgroundTransparency = 1,
 			Font = Enum.Font.Gotham,
 			Text = desc,
@@ -61,19 +58,20 @@ function Checkbox.New(section, cfg, flag)
 		Themes.Bind(descLbl, { TextColor3 = "TextMuted" })
 	end
 
+	-- Authentic macOS 16x16px checkbox (Radius = 4)
 	local box = InstanceUtil.Create("Frame", {
 		Name = "CheckBoxSquare",
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, 0, 0.5, 0),
-		Size = UDim2.new(0, 24, 0, 24),
+		Size = UDim2.new(0, 16, 0, 16),
 		BorderSizePixel = 0,
 		ZIndex = 23,
 		Parent = row,
 	})
-	InstanceUtil.AddCorner(box, 8)
-	local boxStroke = InstanceUtil.AddStroke(box, Color3.new(1, 1, 1), 1, 0.72)
+	InstanceUtil.AddCorner(box, 4)
+	local boxStroke = InstanceUtil.AddStroke(box, Color3.new(1, 1, 1), 1, 0.65)
 
-	local markIcon, markParts = Icons.Checkmark(box, Themes.Get().AccentInverse, 14, 24)
+	local markIcon, markParts = Icons.Checkmark(box, Themes.Get().AccentInverse, 11, 24)
 	markIcon.AnchorPoint = Vector2.new(0.5, 0.5)
 	markIcon.Position = UDim2.new(0.5, 0, 0.5, 0)
 	local markScale = InstanceUtil.Create("UIScale", { Scale = 1, Parent = markIcon })
@@ -89,10 +87,10 @@ function Checkbox.New(section, cfg, flag)
 
 	local function render(animate)
 		local theme = Themes.Get()
-		local bgColor = self.Value and theme.Accent or theme.ToggleOffBg
-		local bgTrans = self.Value and 0.04 or 0.45
-		local strokeColor = self.Value and theme.Accent or theme.SpecularStroke
-		local strokeTrans = self.Value and 0.25 or 0.72
+		local bgColor = self.Value and theme.CheckboxCheckedBg or theme.CheckboxUncheckedBg
+		local bgTrans = self.Value and 0.04 or 0.10
+		local strokeColor = self.Value and theme.CheckboxCheckedBg or theme.Hairline
+		local strokeTrans = self.Value and 0.15 or 0.35
 		local targetScale = self.Value and 1 or 0
 		markIcon.Visible = self.Value
 		Icons.SetColor(markParts, theme.AccentInverse)
@@ -101,7 +99,7 @@ function Checkbox.New(section, cfg, flag)
 			Spring.Tween(box, { BackgroundColor3 = bgColor, BackgroundTransparency = bgTrans }, "Snappy")
 			Spring.Tween(boxStroke, { Color = strokeColor, Transparency = strokeTrans }, "Snappy")
 			if self.Value then
-				markScale.Scale = 0.4
+				markScale.Scale = 0.5
 				Spring.Tween(markScale, { Scale = 1 }, "Bouncy")
 			end
 		else
@@ -147,6 +145,7 @@ function Checkbox.New(section, cfg, flag)
 	end)
 
 	render(false)
+	section:AttachRow(row)
 	return self
 end
 

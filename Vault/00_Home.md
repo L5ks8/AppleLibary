@@ -79,6 +79,7 @@ flowchart TD
 - [[06_Reference_Style_And_Tips]] — Two-Column Referenz-Analyse, `36px+` Control-Center Slider & Dropdown Overlay-Tipps
 - [[07_iOS26_Liquid_Glass_Overhaul]] — Apple iOS 26 / macOS 26 Tokens, Pure-Geometry Icons & `AbsoluteContentSize`/Inset Anti-Overlap Fixes
 - [[08_MacBook_Monochrome_Design]] — 4 reine Monochrom MacBook-Themes (`MacBookDark`, `MacBookBlack`, `MacBookGrey`, `MacBookWhite`) ohne blaue/bunte UI-Akzente
+- [[09_macOS_System_Settings_1to1]] — Exakte 1:1 macOS Sonoma/Sequoia System-Settings-Nachbildung (`GroupedFormStyle`, flache Rows + Inset-Hairlines, `NSPopUpButton`)
 
 ### 03 — Komponenten & Spezifikationen
 - [[01_Window_And_Chrome]] — Traffic Lights, Translucency Sidebar, Toolbar, Drag/Resize & Mobile Pill

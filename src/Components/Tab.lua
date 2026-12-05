@@ -1,5 +1,5 @@
 --!nocheck
--- Components/Tab.lua: Floating sidebar tab button + deterministic CanvasSize scrollable page
+-- Components/Tab.lua: 1:1 macOS System Settings 28px sidebar item & scrollable GroupedFormStyle pane
 
 local InstanceUtil = require("Utils/Instance")
 local Themes = require("Themes/Themes")
@@ -12,12 +12,12 @@ Tab.__index = Tab
 function Tab.New(windowObj, cfg)
 	cfg = cfg or {}
 	local title = tostring(cfg.Title or cfg.Name or "Tab")
-	local subtitle = tostring(cfg.Subtitle or cfg.Description or "Configure module controls and presets")
 	local order = windowObj:_nextTabOrder()
 
+	-- Authentic 28px macOS System Settings sidebar row (Radius = 6, zero stroke/bar clutter)
 	local navButton = InstanceUtil.Create("TextButton", {
 		Name = "Nav_" .. title,
-		Size = UDim2.new(1, -2, 0, 34),
+		Size = UDim2.new(1, 0, 0, 28),
 		AutoButtonColor = false,
 		BackgroundTransparency = 1,
 		Text = "",
@@ -25,7 +25,6 @@ function Tab.New(windowObj, cfg)
 		ZIndex = 13,
 		Parent = windowObj.NavList,
 	})
-	InstanceUtil.AddCorner(navButton, 10)
 
 	local activePill = InstanceUtil.Create("Frame", {
 		Name = "ActivePill",
@@ -35,17 +34,15 @@ function Tab.New(windowObj, cfg)
 		ZIndex = 13,
 		Parent = navButton,
 	})
-	InstanceUtil.AddCorner(activePill, 10)
-	local pillStroke = InstanceUtil.AddStroke(activePill, Color3.new(1, 1, 1), 1, 1)
-	Themes.Bind(activePill, { BackgroundColor3 = "ControlHover" })
-	Themes.Bind(pillStroke, { Color = "SpecularStroke" })
+	InstanceUtil.AddCorner(activePill, 6)
+	Themes.Bind(activePill, { BackgroundColor3 = "SidebarActiveBg" })
 
 	local titleLabel = InstanceUtil.Create("TextLabel", {
 		Name = "TabLabel",
-		Position = UDim2.new(0, 12, 0, 0),
-		Size = UDim2.new(1, -20, 1, 0),
+		Position = UDim2.new(0, 10, 0, 0),
+		Size = UDim2.new(1, -18, 1, 0),
 		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamSemibold,
+		Font = Enum.Font.GothamMedium,
 		Text = title,
 		TextSize = 13,
 		TextXAlignment = Enum.TextXAlignment.Left,
@@ -54,14 +51,14 @@ function Tab.New(windowObj, cfg)
 		Parent = navButton,
 	})
 
-	-- Explicit CanvasSize synced with UIListLayout.AbsoluteContentSize avoids AutomaticCanvasSize bugs
+	-- Explicit CanvasSize synced with UIListLayout.AbsoluteContentSize (prevents overlap)
 	local page = InstanceUtil.Create("ScrollingFrame", {
 		Name = "Page_" .. title,
 		Size = UDim2.new(1, 0, 1, 0),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		ScrollBarThickness = 3,
-		ScrollBarImageTransparency = 0.45,
+		ScrollBarImageTransparency = 0.55,
 		CanvasSize = UDim2.new(0, 0, 0, 0),
 		AutomaticCanvasSize = Enum.AutomaticSize.None,
 		ScrollingDirection = Enum.ScrollingDirection.Y,
@@ -70,22 +67,20 @@ function Tab.New(windowObj, cfg)
 		Parent = windowObj.PageContainer,
 	})
 	Themes.Bind(page, { ScrollBarImageColor3 = "ScrollBar" })
-	InstanceUtil.AddPadding(page, 4, 10, 18, 6)
-	local pageList = InstanceUtil.AddListLayout(page, 12, Enum.FillDirection.Vertical, Enum.SortOrder.LayoutOrder)
+	InstanceUtil.AddPadding(page, 18, 20, 22, 20)
+	local pageList = InstanceUtil.AddListLayout(page, 18, Enum.FillDirection.Vertical, Enum.SortOrder.LayoutOrder)
 
 	local function syncCanvas()
 		if page.Parent then
-			page.CanvasSize = UDim2.new(0, 0, 0, pageList.AbsoluteContentSize.Y + 26)
+			page.CanvasSize = UDim2.new(0, 0, 0, pageList.AbsoluteContentSize.Y + 40)
 		end
 	end
 
 	local self = setmetatable({
 		Window = windowObj,
 		Title = title,
-		Subtitle = subtitle,
 		NavButton = navButton,
 		ActivePill = activePill,
-		ActiveStroke = pillStroke,
 		TitleLabel = titleLabel,
 		Page = page,
 		PageList = pageList,
@@ -97,17 +92,17 @@ function Tab.New(windowObj, cfg)
 	local function refreshColors(isSelected, isHover)
 		local theme = Themes.Get()
 		if isSelected then
-			titleLabel.TextColor3 = theme.TextPrimary
-			activePill.BackgroundTransparency = 0.24
-			pillStroke.Transparency = theme.IsLight and 0.35 or 0.72
+			titleLabel.TextColor3 = theme.SidebarActiveText
+			titleLabel.Font = Enum.Font.GothamSemibold
+			activePill.BackgroundTransparency = theme.SidebarActiveTrans
 		elseif isHover then
 			titleLabel.TextColor3 = theme.TextPrimary
-			activePill.BackgroundTransparency = 0.58
-			pillStroke.Transparency = 0.90
+			titleLabel.Font = Enum.Font.GothamMedium
+			activePill.BackgroundTransparency = 0.72
 		else
 			titleLabel.TextColor3 = theme.TextSecondary
+			titleLabel.Font = Enum.Font.GothamMedium
 			activePill.BackgroundTransparency = 1
-			pillStroke.Transparency = 1
 		end
 	end
 
@@ -128,7 +123,7 @@ function Tab.New(windowObj, cfg)
 
 	windowObj.Trove:Connect(navButton.MouseEnter, function()
 		if not self.Selected then
-			Spring.Tween(activePill, { BackgroundTransparency = 0.55 }, "Fast")
+			Spring.Tween(activePill, { BackgroundTransparency = 0.72 }, "Fast")
 			titleLabel.TextColor3 = Themes.Get().TextPrimary
 		end
 	end)

@@ -1,5 +1,5 @@
 --!nocheck
--- Components/Window.lua: macOS 26 Tahoe floating inset Liquid Glass split-view window
+-- Components/Window.lua: 1:1 macOS Sonoma / Sequoia System Settings Chrome (flush 215px sidebar, 52px unified titlebar)
 
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
@@ -38,7 +38,7 @@ end
 local function makeTrafficDot(parent, color, xOffset, onClick)
 	local dot = InstanceUtil.Create("TextButton", {
 		Size = UDim2.new(0, 12, 0, 12),
-		Position = UDim2.new(0, xOffset, 0.5, -6),
+		Position = UDim2.new(0, xOffset, 0, 18),
 		BackgroundColor3 = color,
 		BorderSizePixel = 0,
 		Text = "",
@@ -47,6 +47,7 @@ local function makeTrafficDot(parent, color, xOffset, onClick)
 		Parent = parent,
 	})
 	InstanceUtil.AddCorner(dot, 6)
+	InstanceUtil.AddStroke(dot, Color3.new(0, 0, 0), 1, 0.86)
 	if onClick then
 		dot.MouseButton1Click:Connect(onClick)
 	end
@@ -80,12 +81,11 @@ function Window.New(lib, cfg)
 	Notification.Init(overlayLayer, trove)
 
 	local viewport = (Workspace.CurrentCamera and Workspace.CurrentCamera.ViewportSize) or Vector2.new(1280, 720)
-	local reqW = cfg.Width or 860
-	local reqH = cfg.Height or 540
-	local winW = math.min(reqW, math.max(580, viewport.X - 60))
-	local winH = math.min(reqH, math.max(400, viewport.Y - 80))
+	local reqW = cfg.Width or 740
+	local reqH = cfg.Height or 500
+	local winW = math.min(reqW, math.max(540, viewport.X - 60))
+	local winH = math.min(reqH, math.max(380, viewport.Y - 80))
 
-	-- WindowRoot holds both layered shadows and clipped MainFrame + UIScale for clean Minimize/Drag
 	local windowRoot = InstanceUtil.Create("Frame", {
 		Name = "WindowRoot",
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -101,7 +101,7 @@ function Window.New(lib, cfg)
 		Parent = windowRoot,
 	})
 
-	local shadow = GlassSurface.AddShadow(windowRoot, 22, 5)
+	local shadow = GlassSurface.AddShadow(windowRoot, 12, 5)
 
 	local mainFrame = InstanceUtil.Create("Frame", {
 		Name = "MainFrame",
@@ -110,49 +110,96 @@ function Window.New(lib, cfg)
 		ZIndex = 10,
 		Parent = windowRoot,
 	})
-	GlassSurface.Apply(mainFrame, { Role = "Window", Radius = 22 })
+	InstanceUtil.AddCorner(mainFrame, 12)
+	Themes.Bind(mainFrame, {
+		BackgroundColor3 = "WindowBg",
+		BackgroundTransparency = "WindowTransparency",
+	})
+	local outerStroke = InstanceUtil.AddStroke(mainFrame, Color3.new(1, 1, 1), 1, 0.84)
+	Themes.Bind(outerStroke, {
+		Color = "SpecularStroke",
+		Transparency = "SpecularTransparency",
+	})
 	GlassSurface.SetBackdropBlurActive(true)
 
-	-- Floating Inset Liquid Glass Sidebar (macOS 26 Tahoe style: 10px margin -> 14px concentric radius)
-	local sidebarW = cfg.SidebarWidth or 224
+	-- Flush Left 215px Translucent Sidebar (zero floating margin, zero footer button clutter)
+	local sidebarW = cfg.SidebarWidth or 215
 	local sidebar = InstanceUtil.Create("Frame", {
 		Name = "Sidebar",
-		Position = UDim2.new(0, 10, 0, 10),
-		Size = UDim2.new(0, sidebarW, 1, -20),
-		ClipsDescendants = true,
+		Position = UDim2.new(0, 0, 0, 0),
+		Size = UDim2.new(0, sidebarW, 1, 0),
+		BorderSizePixel = 0,
 		ZIndex = 11,
 		Parent = mainFrame,
 	})
-	GlassSurface.Apply(sidebar, { Role = "Sidebar", Radius = 14 })
-	InstanceUtil.AddPadding(sidebar, 12, 12, 12, 12)
+	Themes.Bind(sidebar, {
+		BackgroundColor3 = "SidebarBg",
+		BackgroundTransparency = "SidebarTransparency",
+	})
+
+	local vDivider = InstanceUtil.Create("Frame", {
+		Name = "VerticalDivider",
+		Position = UDim2.new(0, sidebarW, 0, 0),
+		Size = UDim2.new(0, 1, 1, 0),
+		BorderSizePixel = 0,
+		ZIndex = 16,
+		Parent = mainFrame,
+	})
+	Themes.Bind(vDivider, { BackgroundColor3 = "Hairline" })
 
 	local topDotsBar = InstanceUtil.Create("Frame", {
 		Name = "TrafficLightsBar",
-		Size = UDim2.new(1, 0, 0, 20),
+		Size = UDim2.new(1, 0, 0, 48),
 		BackgroundTransparency = 1,
 		ZIndex = 15,
 		Parent = sidebar,
 	})
 
-	local titleBadge = InstanceUtil.Create("TextLabel", {
-		Position = UDim2.new(0, 58, 0, 0),
-		Size = UDim2.new(1, -58, 1, 0),
-		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamBold,
-		Text = tostring(cfg.Title or "APPLE GLASS"),
-		TextSize = 11,
-		TextXAlignment = Enum.TextXAlignment.Right,
-		TextTruncate = Enum.TextTruncate.AtEnd,
-		ZIndex = 15,
-		Parent = topDotsBar,
+	-- Native macOS Search Field (28px H, 6px Radius)
+	local searchWrap = InstanceUtil.Create("Frame", {
+		Name = "SidebarSearch",
+		Position = UDim2.new(0, 10, 0, 50),
+		Size = UDim2.new(1, -20, 0, 28),
+		BorderSizePixel = 0,
+		ZIndex = 13,
+		Parent = sidebar,
 	})
-	Themes.Bind(titleBadge, { TextColor3 = "TextMuted" })
+	InstanceUtil.AddCorner(searchWrap, 6)
+	Themes.Bind(searchWrap, {
+		BackgroundColor3 = "SearchBg",
+		BackgroundTransparency = "SearchTrans",
+	})
+	local searchStroke = InstanceUtil.AddStroke(searchWrap, Color3.new(1, 1, 1), 1, 0.88)
+	Themes.Bind(searchStroke, { Color = "Hairline" })
 
-	-- Player Avatar & Identity Header
+	local searchIcon, searchParts = Icons.Search(searchWrap, Themes.Get().TextMuted, 12, 14)
+	searchIcon.AnchorPoint = Vector2.new(0, 0.5)
+	searchIcon.Position = UDim2.new(0, 9, 0.5, 0)
+
+	local tabSearchBox = InstanceUtil.Create("TextBox", {
+		Name = "TabSearchBox",
+		Position = UDim2.new(0, 27, 0, 0),
+		Size = UDim2.new(1, -34, 1, 0),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.Gotham,
+		PlaceholderText = "Search",
+		Text = "",
+		TextSize = 12,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		ClearTextOnFocus = false,
+		ZIndex = 14,
+		Parent = searchWrap,
+	})
+	Themes.Bind(tabSearchBox, {
+		TextColor3 = "TextPrimary",
+		PlaceholderColor3 = "TextMuted",
+	})
+
+	-- Clean Apple Account Row (44px H, zero border/box)
 	local profileBox = InstanceUtil.Create("Frame", {
 		Name = "ProfileHeader",
-		Position = UDim2.new(0, 0, 0, 26),
-		Size = UDim2.new(1, 0, 0, 44),
+		Position = UDim2.new(0, 10, 0, 88),
+		Size = UDim2.new(1, -20, 0, 44),
 		BackgroundTransparency = 1,
 		ZIndex = 12,
 		Parent = sidebar,
@@ -164,21 +211,19 @@ function Window.New(lib, cfg)
 	local userName = lp and lp.Name or "player"
 
 	local avatarImg = InstanceUtil.Create("ImageLabel", {
-		Size = UDim2.new(0, 36, 0, 36),
-		Position = UDim2.new(0, 0, 0.5, -18),
+		Size = UDim2.new(0, 32, 0, 32),
+		Position = UDim2.new(0, 4, 0.5, -16),
 		Image = string.format("rbxthumb://type=AvatarHeadShot&id=%d&w=150&h=150", userId),
 		BorderSizePixel = 0,
 		ZIndex = 13,
 		Parent = profileBox,
 	})
-	InstanceUtil.AddCorner(avatarImg, 18)
-	local avatarStroke = InstanceUtil.AddStroke(avatarImg, Color3.new(1, 1, 1), 1, 0.72)
+	InstanceUtil.AddCorner(avatarImg, 16)
 	Themes.Bind(avatarImg, { BackgroundColor3 = "CardBg" })
-	Themes.Bind(avatarStroke, { Color = "SpecularStroke" })
 
 	local nameLbl = InstanceUtil.Create("TextLabel", {
-		Position = UDim2.new(0, 46, 0, 3),
-		Size = UDim2.new(1, -46, 0, 18),
+		Position = UDim2.new(0, 44, 0, 6),
+		Size = UDim2.new(1, -46, 0, 16),
 		BackgroundTransparency = 1,
 		Font = Enum.Font.GothamBold,
 		Text = displayName,
@@ -191,8 +236,8 @@ function Window.New(lib, cfg)
 	Themes.Bind(nameLbl, { TextColor3 = "TextPrimary" })
 
 	local handleLbl = InstanceUtil.Create("TextLabel", {
-		Position = UDim2.new(0, 46, 0, 21),
-		Size = UDim2.new(1, -46, 0, 15),
+		Position = UDim2.new(0, 44, 0, 22),
+		Size = UDim2.new(1, -46, 0, 14),
 		BackgroundTransparency = 1,
 		Font = Enum.Font.Gotham,
 		Text = "@" .. userName,
@@ -204,199 +249,123 @@ function Window.New(lib, cfg)
 	})
 	Themes.Bind(handleLbl, { TextColor3 = "TextMuted" })
 
-	-- Apple Pill Sidebar Tab Searchbar (iOS 26 style)
-	local tabSearchWrap = InstanceUtil.Create("Frame", {
-		Name = "SidebarSearch",
-		Position = UDim2.new(0, 0, 0, 76),
-		Size = UDim2.new(1, 0, 0, 32),
-		ZIndex = 13,
-		Parent = sidebar,
-	})
-	GlassSurface.Apply(tabSearchWrap, { Role = "Control", Radius = 999, SpecularGradient = false })
-
-	local searchIcon, searchParts = Icons.Search(tabSearchWrap, Themes.Get().TextMuted, 13, 14)
-	searchIcon.AnchorPoint = Vector2.new(0, 0.5)
-	searchIcon.Position = UDim2.new(0, 11, 0.5, 0)
-
-	local tabSearchBox = InstanceUtil.Create("TextBox", {
-		Name = "TabSearchBox",
-		Position = UDim2.new(0, 30, 0, 0),
-		Size = UDim2.new(1, -40, 1, 0),
-		BackgroundTransparency = 1,
-		Font = Enum.Font.Gotham,
-		PlaceholderText = "Search tabs...",
-		Text = "",
-		TextSize = 12,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		ClearTextOnFocus = false,
-		ZIndex = 14,
-		Parent = tabSearchWrap,
-	})
-	Themes.Bind(tabSearchBox, {
-		TextColor3 = "TextPrimary",
-		PlaceholderColor3 = "TextMuted",
-	})
-
-	-- Scrollable Sidebar Tabs (explicit CanvasSize sync)
+	-- Scrollable Sidebar Tabs (28px rows, flush to bottom with clean padding)
 	local navList = InstanceUtil.Create("ScrollingFrame", {
 		Name = "TabNavigation",
-		Position = UDim2.new(0, 0, 0, 116),
-		Size = UDim2.new(1, 0, 1, -160),
+		Position = UDim2.new(0, 0, 0, 140),
+		Size = UDim2.new(1, 0, 1, -148),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		ScrollBarThickness = 2,
-		ScrollBarImageTransparency = 0.6,
+		ScrollBarImageTransparency = 0.65,
 		CanvasSize = UDim2.new(0, 0, 0, 0),
 		AutomaticCanvasSize = Enum.AutomaticSize.None,
 		ZIndex = 12,
 		Parent = sidebar,
 	})
 	Themes.Bind(navList, { ScrollBarImageColor3 = "ScrollBar" })
-	local navLayout = InstanceUtil.AddListLayout(navList, 4, Enum.FillDirection.Vertical, Enum.SortOrder.LayoutOrder)
+	InstanceUtil.AddPadding(navList, 0, 10, 10, 10)
+	local navLayout = InstanceUtil.AddListLayout(navList, 2, Enum.FillDirection.Vertical, Enum.SortOrder.LayoutOrder)
 	trove:Connect(navLayout:GetPropertyChangedSignal("AbsoluteContentSize"), function()
-		navList.CanvasSize = UDim2.new(0, 0, 0, navLayout.AbsoluteContentSize.Y + 8)
+		navList.CanvasSize = UDim2.new(0, 0, 0, navLayout.AbsoluteContentSize.Y + 12)
 	end)
 
-	-- Sidebar Footer (crisp iOS 26 capsule primary pill + circular/rounded Minimize icon button)
-	local footerRow = InstanceUtil.Create("Frame", {
-		Name = "SidebarFooter",
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 0, 1, 0),
-		Size = UDim2.new(1, 0, 0, 36),
-		BackgroundTransparency = 1,
-		ZIndex = 13,
-		Parent = sidebar,
-	})
-
-	local footerPrimaryBtn = InstanceUtil.Create("TextButton", {
-		Name = "FooterPrimaryButton",
-		Position = UDim2.new(0, 0, 0, 1),
-		Size = UDim2.new(1, -42, 0, 34),
-		Font = Enum.Font.GothamBold,
-		Text = tostring(cfg.FooterButtonText or "Cycle Theme"),
-		TextSize = 12,
-		AutoButtonColor = false,
-		BorderSizePixel = 0,
-		ZIndex = 14,
-		Parent = footerRow,
-	})
-	InstanceUtil.AddCorner(footerPrimaryBtn, 999)
-	Themes.Bind(footerPrimaryBtn, {
-		BackgroundColor3 = "PillPrimaryBg",
-		TextColor3 = "PillPrimaryText",
-	})
-
-	local minimizeBtn = InstanceUtil.Create("TextButton", {
-		Name = "FooterMinimizeBtn",
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, 0, 0, 1),
-		Size = UDim2.new(0, 34, 0, 34),
-		Text = "",
-		AutoButtonColor = false,
-		BorderSizePixel = 0,
-		ZIndex = 14,
-		Parent = footerRow,
-	})
-	GlassSurface.Apply(minimizeBtn, { Role = "Control", Radius = 999, SpecularGradient = false })
-	local minIcon, minParts = Icons.Minus(minimizeBtn, Themes.Get().TextPrimary, 13, 15)
-	minIcon.AnchorPoint = Vector2.new(0.5, 0.5)
-	minIcon.Position = UDim2.new(0.5, 0, 0.5, 0)
-
-	-- Right Content Column (starts after floating sidebar inset + 12px gutter)
-	local contentLeft = 10 + sidebarW + 12
+	-- Right Content Column
 	local contentPanel = InstanceUtil.Create("Frame", {
 		Name = "ContentPanel",
-		Position = UDim2.new(0, contentLeft, 0, 10),
-		Size = UDim2.new(1, -(contentLeft + 10), 1, -20),
+		Position = UDim2.new(0, sidebarW + 1, 0, 0),
+		Size = UDim2.new(1, -(sidebarW + 1), 1, 0),
 		BackgroundTransparency = 1,
 		ZIndex = 15,
 		Parent = mainFrame,
 	})
 
-	-- Top Header inside Content Panel
-	local headerRegion = InstanceUtil.Create("Frame", {
-		Name = "ContentHeader",
-		Position = UDim2.new(0, 6, 0, 4),
-		Size = UDim2.new(1, -16, 0, 62),
+	-- Unified 52px macOS Titlebar with Back/Forward chevrons + 15px Bold Page Title + 1px bottom hairline
+	local titlebar = InstanceUtil.Create("Frame", {
+		Name = "Titlebar",
+		Size = UDim2.new(1, 0, 0, 52),
 		BackgroundTransparency = 1,
 		ZIndex = 16,
 		Parent = contentPanel,
 	})
 
-	local kickerLbl = InstanceUtil.Create("TextLabel", {
-		Size = UDim2.new(1, 0, 0, 16),
+	local backBtn = InstanceUtil.Create("TextButton", {
+		Name = "BackButton",
+		Position = UDim2.new(0, 14, 0.5, -12),
+		Size = UDim2.new(0, 24, 0, 24),
 		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamSemibold,
-		Text = tostring(cfg.Subtitle or "Active workspace"),
-		TextSize = 11,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextTruncate = Enum.TextTruncate.AtEnd,
-		ZIndex = 16,
-		Parent = headerRegion,
+		Text = "",
+		AutoButtonColor = false,
+		ZIndex = 17,
+		Parent = titlebar,
 	})
-	Themes.Bind(kickerLbl, { TextColor3 = "TextMuted" })
+	InstanceUtil.AddCorner(backBtn, 6)
+	local backIcon, backParts = Icons.ChevronLeft(backBtn, Themes.Get().TextMuted, 11, 18)
+	backIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+	backIcon.Position = UDim2.new(0.5, 0, 0.5, 0)
+
+	local fwdBtn = InstanceUtil.Create("TextButton", {
+		Name = "ForwardButton",
+		Position = UDim2.new(0, 40, 0.5, -12),
+		Size = UDim2.new(0, 24, 0, 24),
+		BackgroundTransparency = 1,
+		Text = "",
+		AutoButtonColor = false,
+		ZIndex = 17,
+		Parent = titlebar,
+	})
+	InstanceUtil.AddCorner(fwdBtn, 6)
+	local fwdIcon, fwdParts = Icons.ArrowRight(fwdBtn, Themes.Get().TextMuted, 11, 18)
+	fwdIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+	fwdIcon.Position = UDim2.new(0.5, 0, 0.5, 0)
 
 	local pageTitleLbl = InstanceUtil.Create("TextLabel", {
-		Position = UDim2.new(0, 0, 0, 17),
-		Size = UDim2.new(1, 0, 0, 26),
+		Position = UDim2.new(0, 74, 0, 0),
+		Size = UDim2.new(1, -92, 1, 0),
 		BackgroundTransparency = 1,
 		Font = Enum.Font.GothamBold,
-		Text = "Overview",
-		TextSize = 21,
+		Text = "Settings",
+		TextSize = 15,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextTruncate = Enum.TextTruncate.AtEnd,
-		ZIndex = 16,
-		Parent = headerRegion,
+		ZIndex = 17,
+		Parent = titlebar,
 	})
 	Themes.Bind(pageTitleLbl, { TextColor3 = "TextPrimary" })
 
-	local pageSubLbl = InstanceUtil.Create("TextLabel", {
-		Position = UDim2.new(0, 0, 0, 44),
-		Size = UDim2.new(1, 0, 0, 16),
-		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamSemibold,
-		Text = "MacBook Frosted Glass UI",
-		TextSize = 12,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextTruncate = Enum.TextTruncate.AtEnd,
-		ZIndex = 16,
-		Parent = headerRegion,
-	})
-	Themes.Bind(pageSubLbl, { TextColor3 = "TextSecondary" })
-
-	local contentRule = InstanceUtil.Create("Frame", {
-		Position = UDim2.new(0, 6, 0, 69),
-		Size = UDim2.new(1, -16, 0, 1),
+	local titlebarRule = InstanceUtil.Create("Frame", {
+		Position = UDim2.new(0, 0, 0, 52),
+		Size = UDim2.new(1, 0, 0, 1),
 		BorderSizePixel = 0,
 		ZIndex = 16,
 		Parent = contentPanel,
 	})
-	Themes.Bind(contentRule, { BackgroundColor3 = "Hairline" })
+	Themes.Bind(titlebarRule, { BackgroundColor3 = "Hairline" })
 
 	local pageContainer = InstanceUtil.Create("Frame", {
 		Name = "PageContainer",
-		Position = UDim2.new(0, 0, 0, 76),
-		Size = UDim2.new(1, 0, 1, -76),
+		Position = UDim2.new(0, 0, 0, 53),
+		Size = UDim2.new(1, 0, 1, -53),
 		BackgroundTransparency = 1,
 		ZIndex = 17,
 		Parent = contentPanel,
 	})
 
-	-- Floating Glass Restore Pill (when minimized, zero tofu glyphs)
+	-- Clean Floating Restore Pill when minimized
 	local restorePill = InstanceUtil.Create("TextButton", {
 		Name = "RestorePill",
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, 18),
-		Size = UDim2.new(0, 184, 0, 36),
-		Font = Enum.Font.GothamBold,
-		Text = tostring(cfg.Title or "Apple Glass UI"),
-		TextSize = 13,
+		Size = UDim2.new(0, 168, 0, 32),
+		Font = Enum.Font.GothamSemibold,
+		Text = tostring(cfg.Title or "System Settings"),
+		TextSize = 12,
 		AutoButtonColor = false,
 		Visible = false,
 		ZIndex = 600,
 		Parent = screenGui,
 	})
-	GlassSurface.Apply(restorePill, { Role = "Popover", Radius = 999 })
+	GlassSurface.Apply(restorePill, { Role = "Popover", Radius = 999, SpecularGradient = false })
 	Themes.Bind(restorePill, { TextColor3 = "TextPrimary" })
 
 	local self = setmetatable({
@@ -411,7 +380,6 @@ function Window.New(lib, cfg)
 		NavList = navList,
 		PageContainer = pageContainer,
 		PageTitleLabel = pageTitleLbl,
-		PageSubLabel = pageSubLbl,
 		RestorePill = restorePill,
 		Tabs = {},
 		ActiveTab = nil,
@@ -419,12 +387,50 @@ function Window.New(lib, cfg)
 		WindowDragLocked = false,
 		_tabOrder = 0,
 		_activePopoverCloser = nil,
+		_history = {},
+		_historyIdx = 0,
+		_navigatingHistory = false,
 	}, Window)
+
+	local function refreshHistoryButtons()
+		local t = Themes.Get()
+		local canBack = self._historyIdx > 1
+		local canFwd = self._historyIdx < #self._history
+		Icons.SetColor(backParts, canBack and t.TextPrimary or t.TextMuted)
+		Icons.SetColor(fwdParts, canFwd and t.TextPrimary or t.TextMuted)
+		for _, p in ipairs(backParts) do
+			p.BackgroundTransparency = canBack and 0.1 or 0.65
+		end
+		for _, p in ipairs(fwdParts) do
+			p.BackgroundTransparency = canFwd and 0.1 or 0.65
+		end
+	end
+	self._refreshHistory = refreshHistoryButtons
 
 	trove:Add(Themes.OnChanged(function(theme)
 		Icons.SetColor(searchParts, theme.TextMuted)
-		Icons.SetColor(minParts, theme.TextPrimary)
+		refreshHistoryButtons()
 	end))
+
+	trove:Connect(backBtn.MouseButton1Click, function()
+		if self._historyIdx > 1 then
+			self._historyIdx -= 1
+			self._navigatingHistory = true
+			self:SelectTab(self._history[self._historyIdx])
+			self._navigatingHistory = false
+			refreshHistoryButtons()
+		end
+	end)
+
+	trove:Connect(fwdBtn.MouseButton1Click, function()
+		if self._historyIdx < #self._history then
+			self._historyIdx += 1
+			self._navigatingHistory = true
+			self:SelectTab(self._history[self._historyIdx])
+			self._navigatingHistory = false
+			refreshHistoryButtons()
+		end
+	end)
 
 	trove:Connect(tabSearchBox:GetPropertyChangedSignal("Text"), function()
 		local q = string.lower(tabSearchBox.Text)
@@ -433,54 +439,36 @@ function Window.New(lib, cfg)
 		end
 	end)
 
-	-- Traffic lights actions
-	makeTrafficDot(topDotsBar, Color3.fromRGB(255, 95, 86), 0, function()
+	-- Classic macOS Traffic Lights: Red=Close, Amber=Minimize, Green=Cycle Monochrome Theme
+	makeTrafficDot(topDotsBar, Color3.fromRGB(255, 95, 87), 18, function()
 		self:Destroy()
 	end)
-	makeTrafficDot(topDotsBar, Color3.fromRGB(255, 189, 46), 18, function()
+	makeTrafficDot(topDotsBar, Color3.fromRGB(254, 188, 46), 38, function()
 		self:Minimize()
 	end)
-	makeTrafficDot(topDotsBar, Color3.fromRGB(39, 201, 63), 36, function()
+	makeTrafficDot(topDotsBar, Color3.fromRGB(40, 200, 64), 58, function()
+		local names = Themes.GetThemeNames()
+		local current = Themes.GetCurrentName()
+		local nextIdx = 1
+		for i, n in ipairs(names) do
+			if n == current then
+				nextIdx = (i % #names) + 1
+				break
+			end
+		end
+		self:SetTheme(names[nextIdx])
 		lib:Notify({
-			Title = cfg.Title or "Apple Glass UI",
-			Content = "Active theme: " .. Themes.GetCurrentName(),
-			Duration = 3,
-			Type = "Info",
+			Title = "Appearance",
+			Content = "Theme: " .. names[nextIdx],
+			Duration = 2,
 		})
-	end)
-
-	trove:Connect(minimizeBtn.MouseButton1Click, function()
-		self:Minimize()
 	end)
 
 	trove:Connect(restorePill.MouseButton1Click, function()
 		self:Restore()
 	end)
 
-	trove:Connect(footerPrimaryBtn.MouseButton1Click, function()
-		if type(cfg.OnFooterClick) == "function" then
-			cfg.OnFooterClick(self)
-		else
-			local names = Themes.GetThemeNames()
-			local current = Themes.GetCurrentName()
-			local nextIdx = 1
-			for i, n in ipairs(names) do
-				if n == current then
-					nextIdx = (i % #names) + 1
-					break
-				end
-			end
-			self:SetTheme(names[nextIdx])
-			lib:Notify({
-				Title = "Theme Switched",
-				Content = "Active preset: " .. names[nextIdx],
-				Duration = 2.5,
-				Type = "Success",
-			})
-		end
-	end)
-
-	-- Smooth Window Dragging (moves WindowRoot so MainFrame & Shadow stay aligned)
+	-- Smooth Window Dragging via TrafficLightsBar or Right Titlebar
 	local dragging = false
 	local dragStart = nil
 	local startPos = nil
@@ -500,7 +488,7 @@ function Window.New(lib, cfg)
 	end
 
 	attachDrag(topDotsBar)
-	attachDrag(headerRegion)
+	attachDrag(titlebar)
 
 	trove:Connect(UserInputService.InputChanged, function(input)
 		if dragging and not self.WindowDragLocked and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
@@ -527,6 +515,7 @@ function Window.New(lib, cfg)
 		end
 	end)
 
+	refreshHistoryButtons()
 	return self
 end
 
@@ -564,10 +553,19 @@ function Window:SelectTab(targetTab)
 	for _, t in ipairs(self.Tabs) do
 		t:SetSelected(t == targetTab)
 	end
+	if targetTab and not self._navigatingHistory and targetTab ~= self.ActiveTab then
+		while #self._history > self._historyIdx do
+			table.remove(self._history)
+		end
+		table.insert(self._history, targetTab)
+		self._historyIdx = #self._history
+	end
 	self.ActiveTab = targetTab
 	if targetTab then
 		self.PageTitleLabel.Text = targetTab.Title
-		self.PageSubLabel.Text = targetTab.Subtitle
+	end
+	if self._refreshHistory then
+		self._refreshHistory()
 	end
 end
 
@@ -582,7 +580,7 @@ function Window:Minimize()
 	self:CloseActivePopover()
 	self.Minimized = true
 	GlassSurface.SetBackdropBlurActive(false)
-	Spring.Tween(self.RootScale, { Scale = 0.92 }, "Fast")
+	Spring.Tween(self.RootScale, { Scale = 0.94 }, "Fast")
 	task.delay(0.14, function()
 		if self.Minimized and self.WindowRoot.Parent then
 			self.WindowRoot.Visible = false
@@ -597,10 +595,10 @@ function Window:Restore()
 	end
 	self.Minimized = false
 	self.RestorePill.Visible = false
-	self.RootScale.Scale = 0.94
+	self.RootScale.Scale = 0.95
 	self.WindowRoot.Visible = true
 	GlassSurface.SetBackdropBlurActive(true)
-	Spring.Tween(self.RootScale, { Scale = 1 }, "Bouncy")
+	Spring.Tween(self.RootScale, { Scale = 1 }, "Snappy")
 end
 
 function Window:Destroy()

@@ -1,38 +1,35 @@
 --!nocheck
--- Elements/Paragraph.lua: Explicit TextService-measured glass info block (zero AutomaticSize overlap bugs)
+-- Elements/Paragraph.lua: 1:1 macOS GroupedFormStyle flat info row with explicit TextService height
 
 local TextService = game:GetService("TextService")
 
 local InstanceUtil = require("Utils/Instance")
 local Themes = require("Themes/Themes")
-local GlassSurface = require("Glass/GlassSurface")
 
 local Paragraph = {}
 Paragraph.__index = Paragraph
 
 function Paragraph.New(section, cfg)
 	cfg = cfg or {}
-	local title = tostring(cfg.Title or "Status")
+	local title = tostring(cfg.Title or "Info")
 	local content = tostring(cfg.Content or cfg.Desc or "")
 
 	local card = InstanceUtil.Create("Frame", {
 		Name = "Paragraph_" .. title,
-		Size = UDim2.new(1, 0, 0, 56),
+		Size = UDim2.new(1, 0, 0, 52),
+		BackgroundTransparency = 1,
 		AutomaticSize = Enum.AutomaticSize.None,
-		LayoutOrder = section:_nextOrder(),
 		ZIndex = 22,
-		Parent = section.Container,
 	})
-	GlassSurface.Apply(card, { Role = "Control", Radius = 12 })
-	InstanceUtil.AddPadding(card, 10, 14, 12, 14)
+	InstanceUtil.AddPadding(card, 10, 12, 10, 12)
 
 	local titleLbl = InstanceUtil.Create("TextLabel", {
 		Position = UDim2.new(0, 0, 0, 0),
 		Size = UDim2.new(1, 0, 0, 18),
 		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamBold,
+		Font = Enum.Font.GothamMedium,
 		Text = title,
-		TextSize = 12,
+		TextSize = 13,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		ZIndex = 23,
@@ -41,26 +38,26 @@ function Paragraph.New(section, cfg)
 	Themes.Bind(titleLbl, { TextColor3 = "TextPrimary" })
 
 	local bodyLbl = InstanceUtil.Create("TextLabel", {
-		Position = UDim2.new(0, 0, 0, 21),
-		Size = UDim2.new(1, 0, 0, 18),
+		Position = UDim2.new(0, 0, 0, 20),
+		Size = UDim2.new(1, 0, 0, 16),
 		BackgroundTransparency = 1,
 		Font = Enum.Font.Gotham,
 		Text = content,
-		TextSize = 12,
+		TextSize = 11,
 		TextWrapped = true,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextYAlignment = Enum.TextYAlignment.Top,
 		ZIndex = 23,
 		Parent = card,
 	})
-	Themes.Bind(bodyLbl, { TextColor3 = "TextSecondary" })
+	Themes.Bind(bodyLbl, { TextColor3 = "TextMuted" })
 
 	local function recomputeHeight()
-		local availW = math.max(180, (card.AbsoluteSize.X > 0 and card.AbsoluteSize.X - 28) or 500)
-		local bounds = TextService:GetTextSize(bodyLbl.Text, 12, Enum.Font.Gotham, Vector2.new(availW, 2000))
-		local bodyH = math.max(16, math.ceil(bounds.Y) + 2)
+		local availW = math.max(180, (card.AbsoluteSize.X > 0 and card.AbsoluteSize.X - 24) or 440)
+		local bounds = TextService:GetTextSize(bodyLbl.Text, 11, Enum.Font.Gotham, Vector2.new(availW, 2000))
+		local bodyH = math.max(14, math.ceil(bounds.Y) + 2)
 		bodyLbl.Size = UDim2.new(1, 0, 0, bodyH)
-		card.Size = UDim2.new(1, 0, 0, 21 + bodyH + 22)
+		card.Size = UDim2.new(1, 0, 0, 20 + bodyH + 20)
 		if section and section.UpdateLayout then
 			section:UpdateLayout()
 		end
@@ -88,6 +85,7 @@ function Paragraph.New(section, cfg)
 		self:SetContent(newContent)
 	end
 
+	section:AttachRow(card)
 	recomputeHeight()
 	task.defer(recomputeHeight)
 

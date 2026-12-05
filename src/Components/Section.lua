@@ -1,9 +1,8 @@
 --!nocheck
--- Components/Section.lua: Deterministic zero-overlap glass card container
+-- Components/Section.lua: 1:1 macOS GroupedFormStyle box (outer header above 10px card, flat rows + 12px inset dividers)
 
 local InstanceUtil = require("Utils/Instance")
 local Themes = require("Themes/Themes")
-local GlassSurface = require("Glass/GlassSurface")
 
 local ButtonElement = require("Elements/Button")
 local ToggleElement = require("Elements/Toggle")
@@ -15,69 +14,70 @@ local ParagraphElement = require("Elements/Paragraph")
 local Section = {}
 Section.__index = Section
 
-local PAD_TOP = 14
-local PAD_BOTTOM = 14
-local PAD_LR = 14
-
 function Section.New(tabObj, cfg)
 	cfg = cfg or {}
-	local title = tostring(cfg.Title or cfg.Name or "Section")
+	local rawTitle = cfg.Title or cfg.Name
+	local hasTitle = rawTitle ~= nil and tostring(rawTitle) ~= ""
+	local title = hasTitle and tostring(rawTitle) or ""
 	local order = tabObj:_nextOrder()
 
-	-- AutomaticSize = None + explicit UIListLayout.AbsoluteContentSize calculation prevents nested ScrollingFrame overlap bugs
-	local card = InstanceUtil.Create("Frame", {
-		Name = "Section_" .. title,
-		Size = UDim2.new(1, 0, 0, 62),
+	local wrapper = InstanceUtil.Create("Frame", {
+		Name = "Section_" .. (hasTitle and title or tostring(order)),
+		Size = UDim2.new(1, 0, 0, 60),
+		BackgroundTransparency = 1,
 		AutomaticSize = Enum.AutomaticSize.None,
 		LayoutOrder = order,
-		ZIndex = 20,
+		ZIndex = 19,
 		Parent = tabObj.Page,
 	})
-	GlassSurface.Apply(card, { Role = "Card", Radius = 14 })
-	InstanceUtil.AddPadding(card, PAD_TOP, PAD_LR, PAD_BOTTOM, PAD_LR)
 
-	local list = InstanceUtil.AddListLayout(card, 8, Enum.FillDirection.Vertical, Enum.SortOrder.LayoutOrder)
+	local cardTopOffset = 0
+	if hasTitle then
+		cardTopOffset = 22
+		local headerLbl = InstanceUtil.Create("TextLabel", {
+			Name = "ExternalHeader",
+			Position = UDim2.new(0, 6, 0, 0),
+			Size = UDim2.new(1, -12, 0, 18),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.GothamBold,
+			Text = title,
+			TextSize = 13,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			ZIndex = 20,
+			Parent = wrapper,
+		})
+		Themes.Bind(headerLbl, { TextColor3 = "TextPrimary" })
+	end
+
+	-- Single outer 10px macOS GroupedFormStyle container holding FLAT rows
+	local card = InstanceUtil.Create("Frame", {
+		Name = "GroupedCard",
+		Position = UDim2.new(0, 0, 0, cardTopOffset),
+		Size = UDim2.new(1, 0, 0, 40),
+		AutomaticSize = Enum.AutomaticSize.None,
+		ClipsDescendants = true,
+		ZIndex = 20,
+		Parent = wrapper,
+	})
+	InstanceUtil.AddCorner(card, 10)
+	Themes.Bind(card, {
+		BackgroundColor3 = "CardBg",
+		BackgroundTransparency = "CardTransparency",
+	})
+	local cardStroke = InstanceUtil.AddStroke(card, Color3.new(1, 1, 1), 1, 0.72)
+	Themes.Bind(cardStroke, { Color = "Hairline" })
+
+	local list = InstanceUtil.AddListLayout(card, 0, Enum.FillDirection.Vertical, Enum.SortOrder.LayoutOrder)
 	list.HorizontalAlignment = Enum.HorizontalAlignment.Left
 
-	local header = InstanceUtil.Create("Frame", {
-		Name = "SectionHeader",
-		Size = UDim2.new(1, 0, 0, 18),
-		BackgroundTransparency = 1,
-		LayoutOrder = 1,
-		ZIndex = 21,
-		Parent = card,
-	})
-
-	local titleLbl = InstanceUtil.Create("TextLabel", {
-		Position = UDim2.new(0, 0, 0, 0),
-		Size = UDim2.new(1, 0, 1, 0),
-		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamBold,
-		Text = title,
-		TextSize = 12,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextTruncate = Enum.TextTruncate.AtEnd,
-		ZIndex = 22,
-		Parent = header,
-	})
-	Themes.Bind(titleLbl, { TextColor3 = "TextMuted" })
-
-	local divider = InstanceUtil.Create("Frame", {
-		Name = "Divider",
-		Size = UDim2.new(1, 0, 0, 1),
-		BorderSizePixel = 0,
-		LayoutOrder = 2,
-		ZIndex = 21,
-		Parent = card,
-	})
-	Themes.Bind(divider, { BackgroundColor3 = "Hairline" })
-
 	local function updateSectionHeight()
-		if not card.Parent then
+		if not wrapper.Parent then
 			return
 		end
 		local contentH = list.AbsoluteContentSize.Y
-		card.Size = UDim2.new(1, 0, 0, contentH + PAD_TOP + PAD_BOTTOM)
+		card.Size = UDim2.new(1, 0, 0, contentH)
+		wrapper.Size = UDim2.new(1, 0, 0, cardTopOffset + contentH)
 		if tabObj and tabObj._syncCanvas then
 			tabObj:_syncCanvas()
 		end
@@ -90,9 +90,11 @@ function Section.New(tabObj, cfg)
 		Tab = tabObj,
 		Window = tabObj.Window,
 		Library = tabObj.Window.Library,
+		Wrapper = wrapper,
 		Container = card,
 		ListLayout = list,
-		_order = 2,
+		_order = 0,
+		_rowCount = 0,
 		_updateHeight = updateSectionHeight,
 	}, Section)
 
@@ -113,6 +115,40 @@ function Section:_nextOrder()
 	return self._order
 end
 
+-- Automatically inserts a 12px-inset 1px hairline divider before every flat row after row 1
+function Section:AttachRow(rowFrame)
+	if self._rowCount > 0 then
+		local divHolder = InstanceUtil.Create("Frame", {
+			Name = "RowDividerHolder",
+			Size = UDim2.new(1, 0, 0, 1),
+			BackgroundTransparency = 1,
+			LayoutOrder = self:_nextOrder(),
+			ZIndex = 21,
+			Parent = self.Container,
+		})
+		local line = InstanceUtil.Create("Frame", {
+			Name = "Hairline",
+			Position = UDim2.new(0, 12, 0, 0),
+			Size = UDim2.new(1, -24, 0, 1),
+			BorderSizePixel = 0,
+			ZIndex = 21,
+			Parent = divHolder,
+		})
+		Themes.Bind(line, {
+			BackgroundColor3 = "RowDivider",
+			BackgroundTransparency = "RowDividerTrans",
+		})
+	end
+
+	self._rowCount += 1
+	rowFrame.LayoutOrder = self:_nextOrder()
+	rowFrame.Parent = self.Container
+	self:UpdateLayout()
+	task.defer(function()
+		self:UpdateLayout()
+	end)
+end
+
 function Section:_registerOption(flag, control)
 	if flag and self.Library and self.Library.Options then
 		self.Library.Options[flag] = control
@@ -125,12 +161,7 @@ function Section:_registerOption(flag, control)
 end
 
 function Section:AddButton(cfg)
-	local ctrl = ButtonElement.New(self, cfg)
-	self:UpdateLayout()
-	task.defer(function()
-		self:UpdateLayout()
-	end)
-	return ctrl
+	return ButtonElement.New(self, cfg)
 end
 
 function Section:AddToggle(flag, cfg)
@@ -203,12 +234,7 @@ function Section:AddMultiDropdown(flag, cfg)
 end
 
 function Section:AddParagraph(cfg)
-	local ctrl = ParagraphElement.New(self, cfg)
-	self:UpdateLayout()
-	task.defer(function()
-		self:UpdateLayout()
-	end)
-	return ctrl
+	return ParagraphElement.New(self, cfg)
 end
 
 return Section

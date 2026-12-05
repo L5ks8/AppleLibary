@@ -1,5 +1,5 @@
 --!nocheck
--- Utils/Icons.lua: Pure-geometry Luau UI icons built from Frame primitives (no Unicode tofu bugs)
+-- Utils/Icons.lua: Pure-geometry macOS vector icons built from Frame primitives
 
 local InstanceUtil = require("Utils/Instance")
 
@@ -19,14 +19,14 @@ end
 function Icons.Chevron(parent, color, size, zIndex)
 	local sz = size or 14
 	local holder = makeContainer(parent, "Icon_Chevron", sz, zIndex)
-	local thickness = math.max(2, math.round(sz * 0.14))
+	local thickness = math.max(1.8, sz * 0.14)
 	local armLen = math.round(sz * 0.48)
 	local z = (zIndex or 24) + 1
 
 	local leftArm = InstanceUtil.Create("Frame", {
 		Name = "LeftArm",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, -math.round(sz * 0.16), 0.5, 0),
+		Position = UDim2.new(0.5, -math.round(sz * 0.15), 0.5, 0),
 		Size = UDim2.new(0, armLen, 0, thickness),
 		BackgroundColor3 = color or Color3.new(1, 1, 1),
 		BorderSizePixel = 0,
@@ -34,12 +34,12 @@ function Icons.Chevron(parent, color, size, zIndex)
 		ZIndex = z,
 		Parent = holder,
 	})
-	InstanceUtil.AddCorner(leftArm, thickness)
+	InstanceUtil.AddCorner(leftArm, 2)
 
 	local rightArm = InstanceUtil.Create("Frame", {
 		Name = "RightArm",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, math.round(sz * 0.16), 0.5, 0),
+		Position = UDim2.new(0.5, math.round(sz * 0.15), 0.5, 0),
 		Size = UDim2.new(0, armLen, 0, thickness),
 		BackgroundColor3 = color or Color3.new(1, 1, 1),
 		BorderSizePixel = 0,
@@ -47,9 +47,16 @@ function Icons.Chevron(parent, color, size, zIndex)
 		ZIndex = z,
 		Parent = holder,
 	})
-	InstanceUtil.AddCorner(rightArm, thickness)
+	InstanceUtil.AddCorner(rightArm, 2)
 
 	return holder, { leftArm, rightArm }
+end
+
+function Icons.ChevronLeft(parent, color, size, zIndex)
+	local holder, parts = Icons.Chevron(parent, color, size, zIndex)
+	holder.Name = "Icon_ChevronLeft"
+	holder.Rotation = 90
+	return holder, parts
 end
 
 function Icons.ArrowRight(parent, color, size, zIndex)
@@ -59,10 +66,35 @@ function Icons.ArrowRight(parent, color, size, zIndex)
 	return holder, parts
 end
 
+function Icons.DoubleChevron(parent, color, size, zIndex)
+	local sz = size or 12
+	local holder = makeContainer(parent, "Icon_DoubleChevron", sz, zIndex)
+	local z = (zIndex or 24) + 1
+	local miniSize = math.max(8, math.round(sz * 0.72))
+
+	local upChevron, upParts = Icons.Chevron(holder, color, miniSize, z)
+	upChevron.AnchorPoint = Vector2.new(0.5, 0.5)
+	upChevron.Position = UDim2.new(0.5, 0, 0.28, 0)
+	upChevron.Rotation = 180
+
+	local downChevron, downParts = Icons.Chevron(holder, color, miniSize, z)
+	downChevron.AnchorPoint = Vector2.new(0.5, 0.5)
+	downChevron.Position = UDim2.new(0.5, 0, 0.72, 0)
+
+	local parts = {}
+	for _, p in ipairs(upParts) do
+		table.insert(parts, p)
+	end
+	for _, p in ipairs(downParts) do
+		table.insert(parts, p)
+	end
+	return holder, parts
+end
+
 function Icons.Checkmark(parent, color, size, zIndex)
-	local sz = size or 14
+	local sz = size or 12
 	local holder = makeContainer(parent, "Icon_Checkmark", sz, zIndex)
-	local thickness = math.max(2, math.round(sz * 0.16))
+	local thickness = math.max(1.8, sz * 0.16)
 	local z = (zIndex or 24) + 1
 
 	local shortArm = InstanceUtil.Create("Frame", {
@@ -76,7 +108,7 @@ function Icons.Checkmark(parent, color, size, zIndex)
 		ZIndex = z,
 		Parent = holder,
 	})
-	InstanceUtil.AddCorner(shortArm, thickness)
+	InstanceUtil.AddCorner(shortArm, 2)
 
 	local longArm = InstanceUtil.Create("Frame", {
 		Name = "LongArm",
@@ -89,13 +121,13 @@ function Icons.Checkmark(parent, color, size, zIndex)
 		ZIndex = z,
 		Parent = holder,
 	})
-	InstanceUtil.AddCorner(longArm, thickness)
+	InstanceUtil.AddCorner(longArm, 2)
 
 	return holder, { shortArm, longArm }
 end
 
 function Icons.Search(parent, color, size, zIndex)
-	local sz = size or 14
+	local sz = size or 12
 	local holder = makeContainer(parent, "Icon_Search", sz, zIndex)
 	local z = (zIndex or 24) + 1
 	local ringSz = math.round(sz * 0.62)
@@ -109,13 +141,13 @@ function Icons.Search(parent, color, size, zIndex)
 		Parent = holder,
 	})
 	InstanceUtil.AddCorner(ring, ringSz)
-	local stroke = InstanceUtil.AddStroke(ring, color or Color3.new(1, 1, 1), 1.6, 0)
+	local stroke = InstanceUtil.AddStroke(ring, color or Color3.new(1, 1, 1), 1.4, 0)
 
 	local stem = InstanceUtil.Create("Frame", {
 		Name = "Handle",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.new(0.76, 0, 0.76, 0),
-		Size = UDim2.new(0, math.round(sz * 0.36), 0, 2),
+		Size = UDim2.new(0, math.round(sz * 0.36), 0, 1.8),
 		BackgroundColor3 = color or Color3.new(1, 1, 1),
 		BorderSizePixel = 0,
 		Rotation = 45,
@@ -128,9 +160,9 @@ function Icons.Search(parent, color, size, zIndex)
 end
 
 function Icons.Close(parent, color, size, zIndex)
-	local sz = size or 12
+	local sz = size or 11
 	local holder = makeContainer(parent, "Icon_Close", sz, zIndex)
-	local thickness = math.max(1.8, sz * 0.15)
+	local thickness = math.max(1.6, sz * 0.15)
 	local barLen = math.round(sz * 0.78)
 	local z = (zIndex or 24) + 1
 
@@ -164,7 +196,7 @@ function Icons.Close(parent, color, size, zIndex)
 end
 
 function Icons.Minus(parent, color, size, zIndex)
-	local sz = size or 14
+	local sz = size or 12
 	local holder = makeContainer(parent, "Icon_Minus", sz, zIndex)
 	local bar = InstanceUtil.Create("Frame", {
 		Name = "Bar",
@@ -184,7 +216,7 @@ function Icons.SetColor(iconParts, color)
 	if type(iconParts) ~= "table" then
 		return
 	end
-	for k, part in pairs(iconParts) do
+	for _, part in pairs(iconParts) do
 		if typeof(part) == "Instance" then
 			if part:IsA("UIStroke") then
 				part.Color = color
