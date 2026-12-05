@@ -40,16 +40,17 @@ Umgesetzt auf Basis der offiziellen Apple Human Interface Guidelines für **Noti
 ---
 
 ## 3. Apple macOS Pointer System (`src/Utils/Pointer.lua`)
-- **Creator Hub Decal → Image IDs (alle `@2x`, per `PreloadAsync` geladen + `rbxthumb://`-Fallback):**
+- **Theme-adaptive Creator Hub `@2x` Assets (alle per `PreloadAsync` geladen + `rbxthumb://`-Fallback):**
+  - Im **Dark Mode** (`MacBookDark`, `MacBookBlack`) erscheinen `Default`, `IBeam`, `Crosshair` und `Disappearing` in **Solid White**, während im **Light Mode** (`MacBookWhite`, `MacBookGrey`) die kontraststarken **dunkel gefüllten / weiß umrandeten** Varianten aktiv sind (`Pointer.SetLightMode(theme.IsLight)`), damit kein weißer Cursor auf hellem Hintergrund verschwindet. `PointingHand`, `OpenHand` & `ClosedHand` tragen auf beiden Modi eine weiße Füllung mit dunklem Rand.
 
-| Pointer-Typ | Decal-ID | Image-ID (`rbxassetid://`) | Anchor (Hotspot) | Einsatzort |
+| Pointer-Typ | Dark Image (Decal → Image) | Light Image (Decal → Image) | Anchor (Hotspot) | Einsatzort |
 | :--- | :--- | :--- | :--- | :--- |
-| **`Default`** | `132012847432794` | `103183511164183` | `(0.32, 0.24)` | Fensterflächen, Popups, Dialoge, Toasts |
-| **`PointingHand`** | `86106734558721` | `97095486150721` | `(0.36, 0.16)` | Buttons, Toggles, Checkboxes, Tabs, Dropdowns, Picker-Pills, Traffic Lights |
-| **`OpenHand`** | `130877802724091` | `115567332843280` | `(0.50, 0.50)` | Titlebar/Drag-Bar, Slider, Picker-Wheels, Hue/Alpha-Bars (Hover) |
-| **`ClosedHand`** | `123522601687931` | `71670544754732` | `(0.50, 0.50)` | Aktiv während Dragging von Window, Slider oder Wheels |
-| **`IBeam`** | `107161185736754` | `81535770602642` | `(0.50, 0.50)` | Sidebar-Suche, `Input`-Felder, Dropdown-Suche, Hex-Box |
-| **`Crosshair`** | `75031354600767` | `95462472020429` | `(0.50, 0.50)` | `ColorPicker` HSV `SVCanvas` |
-| **`Disappearing`** | `94141545049837` | `119837220039681` | `(0.24, 0.15)` | Optional verfügbar in `Pointer.CURSORS` |
+| **`Default`** | `108053159016222` → `124923672016287` | `132012847432794` → `103183511164183` | `(0.32, 0.24)` | Fensterflächen, Popups, Dialoge, Toasts |
+| **`PointingHand`** | `86106734558721` → `97095486150721` | `86106734558721` → `97095486150721` | `(0.36, 0.16)` | Buttons, Toggles, Checkboxes, Tabs, Dropdowns, Picker-Pills, Traffic Lights |
+| **`OpenHand`** | `130877802724091` → `115567332843280` | `130877802724091` → `115567332843280` | `(0.50, 0.50)` | Titlebar/Drag-Bar, Slider, Picker-Wheels, Hue/Alpha-Bars (Hover) |
+| **`ClosedHand`** | `123522601687931` → `71670544754732` | `123522601687931` → `71670544754732` | `(0.50, 0.50)` | Aktiv während Dragging von Window, Slider oder Wheels |
+| **`IBeam`** | `100269176032261` → `100198674007590` | `107161185736754` → `81535770602642` | `(0.50, 0.50)` | Sidebar-Suche, `Input`-Felder, Dropdown-Suche, Hex-Box |
+| **`Crosshair`** | `81344339903452` → `71757030577518` | `75031354600767` → `95462472020429` | `(0.50, 0.50)` | `ColorPicker` HSV `SVCanvas` |
+| **`Disappearing`** | `125509469256546` → `115349950364538` | `94141545049837` → `119837220039681` | `(0.24, 0.15)` | Clear-Buttons (`SidebarSearch` `×`, `Input` `×`) |
 
 - **Sichere Isolation:** `PointerLayer` (`ZIndex = 9990`, Cursor `9999`, `Active = false`) blendet `UserInputService.MouseIconEnabled = false` nur ein, wenn `MouseBehavior == Default` ist und der Mauszeiger über einer registrierten UI-Surface (`WindowRoot`, `RestorePill`, offene Popups/Dialoge/Toasts) liegt. Beim Verlassen oder Unload wird der normale Game-Cursor sofort wiederhergestellt; abschaltbar über `Window:SetPointersEnabled(false)` / `Library:SetPointersEnabled(false)`.

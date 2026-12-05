@@ -95,7 +95,7 @@ function Input.CreateWidget(section, parent, cfg, flag)
 		ZIndex = 25,
 		Parent = wrap,
 	})
-	Pointer.Bind(clearBtn, "PointingHand")
+	Pointer.Bind(clearBtn, "Disappearing")
 	local cIcon, cParts = Icons.Close(clearBtn, Themes.Get().TextMuted, 8, 26)
 	cIcon.AnchorPoint = Vector2.new(0.5, 0.5)
 	cIcon.Position = UDim2.new(0.5, 0, 0.5, 0)

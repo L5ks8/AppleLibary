@@ -137,8 +137,9 @@ Dieser Bereich dient als lebendiges Logbuch für alle künftigen Design-Ideen, R
 - **Idee / Entscheidung:** Im `MacBookWhite` Light Mode renderten `Primary`-Buttons (`Apply`, `Run`) wegen `PillPrimaryBg` (`RGB 40, 40, 44`) schwarz. `Primary`/`Accent` in `Button.lua` & `Dialog.lua` binden jetzt sauber an `ToggleOnBg` (Apple Blue `0, 122, 255` Light / `10, 132, 255` Dark) mit weißem Text (`darkCount = 0` auf `qay_1098` im `MacBookWhite`-Theme per Screenshot bestätigt).
 
 ## Eintrag #18 — 2026-12-05: Apple macOS `@2x` Pointer-System (`src/Utils/Pointer.lua`)
-- **Idee / Entscheidung:** Umsetzung der Apple *Pointing Devices* HIG mit den 7 hochgeladenen `@2x` macOS-Cursor-Assets (`Default`, `PointingHand`, `OpenHand`, `ClosedHand`, `IBeam`, `Crosshair`, `Disappearing` — Creator-Hub Decal-IDs auf reale Image-Texture-IDs aufgelöst + `PreloadAsync` + `rbxthumb://`-Fallback).
-- **Integration:** Gebunden an alle UI-Flächen, Controls, Slider, Textfelder, `ColorPicker`-Canvas (`Crosshair`), `Wheels` und `Titlebar`-Drag (`OpenHand` → `ClosedHand`), isoliert auf UI-Surfaces mit automatischer Rückgabe an den Roblox-Cursor beim Verlassen oder Unload. Live auf `qay_1098` verifiziert (0 Konsolenfehler) → [[14_Action_Notifications_LiveActivities_Snippets_And_Pointers]].
+- **Idee / Entscheidung:** Umsetzung der Apple *Pointing Devices* HIG mit den hochgeladenen `@2x` macOS-Cursor-Assets (`Default`, `PointingHand`, `OpenHand`, `ClosedHand`, `IBeam`, `Crosshair`, `Disappearing` — Creator-Hub Decal-IDs auf reale Image-Texture-IDs aufgelöst + `PreloadAsync` + `rbxthumb://`-Fallback).
+- **Theme-Adaptiv (Dark vs. Light):** Im Dark Mode werden für `Default`, `IBeam`, `Crosshair` und `Disappearing` die Solid-White-Assets (`108053159016222`, `100269176032261`, `81344339903452`, `125509469256546`) genutzt, im Light Mode automatisch die dunkel gefüllten/weiß umrandeten Pendants (`Pointer.SetLightMode(theme.IsLight)`).
+- **Integration:** Gebunden an alle UI-Flächen, Controls, Slider, Textfelder (`IBeam`), Clear-Buttons (`Disappearing`), `ColorPicker`-Canvas (`Crosshair`), `Wheels` und `Titlebar`-Drag (`OpenHand` → `ClosedHand`), isoliert auf UI-Surfaces mit automatischer Rückgabe an den Roblox-Cursor beim Verlassen oder Unload. Live auf `qay_1098` verifiziert (0 Konsolenfehler) → [[14_Action_Notifications_LiveActivities_Snippets_And_Pointers]].
 
 ---
 

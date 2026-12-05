@@ -75,6 +75,7 @@ function Window.New(lib, cfg)
 	})
 	trove:Add(screenGui)
 	Runtime.RegisterUI(screenGui)
+	Pointer.SetLightMode(Themes.Get().IsLight)
 	Pointer.Init(screenGui, trove)
 
 	local overlayLayer = InstanceUtil.Create("Frame", {
@@ -254,7 +255,7 @@ function Window.New(lib, cfg)
 		ZIndex = 15,
 		Parent = searchWrap,
 	})
-	Pointer.Bind(clearSearchBtn, "PointingHand")
+	Pointer.Bind(clearSearchBtn, "Disappearing")
 	local clearIcon, clearParts = Icons.Close(clearSearchBtn, Themes.Get().TextMuted, 9, 16)
 	clearIcon.AnchorPoint = Vector2.new(0.5, 0.5)
 	clearIcon.Position = UDim2.new(0.5, 0, 0.5, 0)
@@ -810,6 +811,7 @@ function Window.New(lib, cfg)
 	self._refreshSearch = buildSearchResults
 
 	trove:Add(Themes.OnChanged(function(theme)
+		Pointer.SetLightMode(theme.IsLight)
 		Icons.SetColor(searchParts, theme.TextMuted)
 		Icons.SetColor(clearParts, theme.TextMuted)
 		refreshHistoryButtons()

@@ -14,8 +14,10 @@ Pointer.Enabled = true
 
 Pointer.CURSORS = {
 	Default = {
-		Image = "rbxassetid://103183511164183",
-		Fallback = "rbxthumb://type=Asset&id=132012847432794&w=150&h=150",
+		Image = "rbxassetid://124923672016287",
+		Fallback = "rbxthumb://type=Asset&id=108053159016222&w=150&h=150",
+		LightImage = "rbxassetid://103183511164183",
+		LightFallback = "rbxthumb://type=Asset&id=132012847432794&w=150&h=150",
 		Size = Vector2.new(28, 28),
 		Anchor = Vector2.new(0.32, 0.24),
 	},
@@ -38,20 +40,26 @@ Pointer.CURSORS = {
 		Anchor = Vector2.new(0.5, 0.5),
 	},
 	IBeam = {
-		Image = "rbxassetid://81535770602642",
-		Fallback = "rbxthumb://type=Asset&id=107161185736754&w=150&h=150",
+		Image = "rbxassetid://100198674007590",
+		Fallback = "rbxthumb://type=Asset&id=100269176032261&w=150&h=150",
+		LightImage = "rbxassetid://81535770602642",
+		LightFallback = "rbxthumb://type=Asset&id=107161185736754&w=150&h=150",
 		Size = Vector2.new(26, 26),
 		Anchor = Vector2.new(0.5, 0.5),
 	},
 	Crosshair = {
-		Image = "rbxassetid://95462472020429",
-		Fallback = "rbxthumb://type=Asset&id=75031354600767&w=150&h=150",
+		Image = "rbxassetid://71757030577518",
+		Fallback = "rbxthumb://type=Asset&id=81344339903452&w=150&h=150",
+		LightImage = "rbxassetid://95462472020429",
+		LightFallback = "rbxthumb://type=Asset&id=75031354600767&w=150&h=150",
 		Size = Vector2.new(24, 24),
 		Anchor = Vector2.new(0.5, 0.5),
 	},
 	Disappearing = {
-		Image = "rbxassetid://119837220039681",
-		Fallback = "rbxthumb://type=Asset&id=94141545049837&w=150&h=150",
+		Image = "rbxassetid://115349950364538",
+		Fallback = "rbxthumb://type=Asset&id=125509469256546&w=150&h=150",
+		LightImage = "rbxassetid://119837220039681",
+		LightFallback = "rbxthumb://type=Asset&id=94141545049837&w=150&h=150",
 		Size = Vector2.new(30, 30),
 		Anchor = Vector2.new(0.24, 0.15),
 	},
@@ -64,6 +72,8 @@ local surfaces = setmetatable({}, { __mode = "k" })
 local activeGui = nil
 local cursorImg = nil
 local activeKind = nil
+local activeIsLight = false
+local isLightTheme = false
 local dragKind = nil
 local dragKey = nil
 local hidingNative = false
@@ -178,16 +188,26 @@ local function applyVisualKind(kind)
 		return
 	end
 	local spec = Pointer.CURSORS[kind] or Pointer.CURSORS.Default
-	if activeKind ~= kind then
+	if activeKind ~= kind or activeIsLight ~= isLightTheme then
 		activeKind = kind
-		cursorImg.Image = spec.Image
+		activeIsLight = isLightTheme
+		local imgId = (isLightTheme and spec.LightImage) or spec.Image
+		local fallbackId = (isLightTheme and spec.LightFallback) or spec.Fallback
+		cursorImg.Image = imgId
 		cursorImg.AnchorPoint = spec.Anchor
 		cursorImg.Size = UDim2.fromOffset(spec.Size.X, spec.Size.Y)
 		task.delay(0.5, function()
-			if cursorImg and activeKind == kind and not cursorImg.IsLoaded then
-				cursorImg.Image = spec.Fallback
+			if cursorImg and activeKind == kind and activeIsLight == isLightTheme and not cursorImg.IsLoaded then
+				cursorImg.Image = fallbackId
 			end
 		end)
+	end
+end
+
+function Pointer.SetLightMode(isLight)
+	isLightTheme = isLight == true
+	if activeKind then
+		applyVisualKind(activeKind)
 	end
 end
 
@@ -286,15 +306,19 @@ function Pointer.Init(screenGui, trove)
 	task.spawn(function()
 		local preloadImgs = {}
 		for name, spec in pairs(Pointer.CURSORS) do
-			local img = Instance.new("ImageLabel")
-			img.Name = "Preload_" .. name
-			img.Size = UDim2.fromOffset(1, 1)
-			img.Position = UDim2.fromOffset(-20, -20)
-			img.BackgroundTransparency = 1
-			img.ImageTransparency = 1
-			img.Image = spec.Image
-			img.Parent = layer
-			table.insert(preloadImgs, img)
+			for _, uri in ipairs({ spec.Image, spec.LightImage }) do
+				if uri then
+					local img = Instance.new("ImageLabel")
+					img.Name = "Preload_" .. name
+					img.Size = UDim2.fromOffset(1, 1)
+					img.Position = UDim2.fromOffset(-20, -20)
+					img.BackgroundTransparency = 1
+					img.ImageTransparency = 1
+					img.Image = uri
+					img.Parent = layer
+					table.insert(preloadImgs, img)
+				end
+			end
 		end
 		pcall(function()
 			ContentProvider:PreloadAsync(preloadImgs)
