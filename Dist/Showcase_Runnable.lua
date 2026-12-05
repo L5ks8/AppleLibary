@@ -639,25 +639,25 @@ local Library = (function()
 				Fallback = "rbxthumb://type=Asset&id=108053159016222&w=150&h=150",
 				LightImage = "rbxassetid://103183511164183",
 				LightFallback = "rbxthumb://type=Asset&id=132012847432794&w=150&h=150",
-				Size = Vector2.new(28, 28),
+				Size = Vector2.new(46, 46),
 				Anchor = Vector2.new(0.32, 0.24),
 			},
 			PointingHand = {
 				Image = "rbxassetid://97095486150721",
 				Fallback = "rbxthumb://type=Asset&id=86106734558721&w=150&h=150",
-				Size = Vector2.new(28, 28),
+				Size = Vector2.new(46, 46),
 				Anchor = Vector2.new(0.36, 0.16),
 			},
 			OpenHand = {
 				Image = "rbxassetid://115567332843280",
 				Fallback = "rbxthumb://type=Asset&id=130877802724091&w=150&h=150",
-				Size = Vector2.new(28, 28),
+				Size = Vector2.new(46, 46),
 				Anchor = Vector2.new(0.5, 0.5),
 			},
 			ClosedHand = {
 				Image = "rbxassetid://71670544754732",
 				Fallback = "rbxthumb://type=Asset&id=123522601687931&w=150&h=150",
-				Size = Vector2.new(26, 26),
+				Size = Vector2.new(44, 44),
 				Anchor = Vector2.new(0.5, 0.5),
 			},
 			IBeam = {
@@ -665,7 +665,7 @@ local Library = (function()
 				Fallback = "rbxthumb://type=Asset&id=100269176032261&w=150&h=150",
 				LightImage = "rbxassetid://81535770602642",
 				LightFallback = "rbxthumb://type=Asset&id=107161185736754&w=150&h=150",
-				Size = Vector2.new(26, 26),
+				Size = Vector2.new(44, 44),
 				Anchor = Vector2.new(0.5, 0.5),
 			},
 			Crosshair = {
@@ -673,7 +673,7 @@ local Library = (function()
 				Fallback = "rbxthumb://type=Asset&id=81344339903452&w=150&h=150",
 				LightImage = "rbxassetid://95462472020429",
 				LightFallback = "rbxthumb://type=Asset&id=75031354600767&w=150&h=150",
-				Size = Vector2.new(24, 24),
+				Size = Vector2.new(42, 42),
 				Anchor = Vector2.new(0.5, 0.5),
 			},
 			Disappearing = {
@@ -681,7 +681,7 @@ local Library = (function()
 				Fallback = "rbxthumb://type=Asset&id=125509469256546&w=150&h=150",
 				LightImage = "rbxassetid://119837220039681",
 				LightFallback = "rbxthumb://type=Asset&id=94141545049837&w=150&h=150",
-				Size = Vector2.new(30, 30),
+				Size = Vector2.new(48, 48),
 				Anchor = Vector2.new(0.24, 0.15),
 			},
 		}
@@ -911,7 +911,7 @@ local Library = (function()
 
 			cursorImg = InstanceUtil.Create("ImageLabel", {
 				Name = "ApplePointerCursor",
-				Size = UDim2.fromOffset(28, 28),
+				Size = UDim2.fromOffset(46, 46),
 				AnchorPoint = Vector2.new(0.32, 0.24),
 				Position = UDim2.fromOffset(-100, -100),
 				BackgroundTransparency = 1,
