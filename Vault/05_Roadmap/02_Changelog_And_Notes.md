@@ -102,6 +102,12 @@ Dieser Bereich dient als lebendiges Logbuch für alle künftigen Design-Ideen, R
   - Zusätzliche Akzentfarben entfernt (`Themes.lua`, `Window.lua`), sodass nur eingeschaltete Toggles macOS-Blau sind; `BackdropDim`-Tokens (`Themes.lua`, `GlassSurface.lua`) und `Themes.Bind` Property-Merge / `RestorePill` (`Window.lua`) gefixt.
 - **Live-Verifikation (`L5ks8`):** `luau-lsp` `0` Fehler (`TopLocals_Lib=3`, `TopLocals_Showcase=14`), Live-Screenshots für `General` (`Quick Action [G]`, `Teleport [Input][Go]`, `Automatic Sync [F][Toggle]`, `Custom Speed [50][Toggle]`, `Overlaps=0`), `Inputs & Pickers` (offener `ColorPicker`-Popover, `NumericOnly="123.5"`, `Segmented` auf `High`) und Suche `"esp"` (`Search Results (6)`) verifiziert · Doku: [[12_Keybind_Input_Segmented_ColorPicker_And_Inline_Accessories]].
 
+## Eintrag #12 — 2026-12-05: Neutraler Cloudflare Worker CDN (`glass-ui`) statt öffentlichem GitHub
+- **Idee / Entscheidung:** Auslieferung von `Dist/AppleGlassUI.lua` über einen neutralen Cloudflare Worker (`glass-ui` unter `https://glass-ui.glassui-cdn.workers.dev/lib`), sodass das GitHub-Repo privat bleibt und weder Username noch Repo-Name nach außen sichtbar sind.
+  - **Worker (`Worker/src/index.js`, `Worker/cloudflare.config.ts`):** `GET`/`HEAD /lib` liefert die komprimiert gebündelte Library (`DecompressionStream("gzip")` + Cache) mit `200 OK`; Webbrowser (`Sec-Fetch-*`, `Accept: text/html`, Browser-User-Agents ohne `Roblox`) sowie `/` und alle übrigen Pfade erhalten `404 Not Found` (`no-store`, `noindex, nofollow`).
+  - **Bundler & Deploy (`Build/Bundler/bundle.py`, `Build/Scripts/deploy_worker.ps1`):** `bundle.py` erzeugt neben `Dist/AppleGlassUI.lua` und `Dist/Showcase_Runnable.lua` 4 gzip+base64-ES-Module (`Worker/src/lib_part1.js`..`lib_part4.js`, je `13,346` Bytes) inkl. SHA-256-Prüfsummen; `deploy_worker.ps1` automatisiert Bundle + `cf deploy`.
+- **Live-Verifikation (`L5ks8` + HTTP):** Node-Check (`200 214526`, Browser/Root `404`), `curl.exe` gegen `https://glass-ui.glassui-cdn.workers.dev/lib` (`Roblox/WinInet` → `200 214526`; Browser-Header → `404 9`; `/` → `404 9`) und Live-Test in Roblox auf `L5ks8` (`game:HttpGet(...)` + `loadstring(...)()` → `Bytes=214526`, `Version="2.0.0"`, `HasCreateWindow=true`, `CompileErr=nil`).
+
 ---
 
 ---
