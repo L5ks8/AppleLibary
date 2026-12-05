@@ -16,11 +16,18 @@ local AppleGlassUI = {
 
 function AppleGlassUI:CreateWindow(cfg)
 	Runtime.StartNewSession()
+	-- Hot-reload: drop any blur a previous session left behind, and make sure THIS session's
+	-- blur + guard are torn down by the next reload (each bundle run has its own module state).
+	GlassSurface.DestroyBackdropBlur()
+	Runtime.RegisterCleanupCallback(GlassSurface.DestroyBackdropBlur)
 	table.clear(self.Options)
 	Themes.ClearBindings()
 
 	if cfg and cfg.Theme then
 		Themes.SetTheme(cfg.Theme)
+	end
+	if cfg and cfg.Accent then
+		Themes.SetAccent(cfg.Accent)
 	end
 	if cfg and cfg.GlassQuality then
 		GlassSurface.SetQuality(cfg.GlassQuality)
@@ -28,8 +35,11 @@ function AppleGlassUI:CreateWindow(cfg)
 	if cfg and cfg.WorldBlur ~= nil then
 		GlassSurface.SetWorldBlur(cfg.WorldBlur)
 	else
-		GlassSurface.SetWorldBlur(false)
+		GlassSurface.SetWorldBlur(true)
 	end
+	-- Opt-in dim/vignette (never darken the screen unasked) + optional window transparency override
+	GlassSurface.SetBackgroundDim(cfg ~= nil and cfg.BackgroundDim == true)
+	GlassSurface.SetWindowTransparency(cfg and cfg.WindowTransparency or nil)
 
 	local win = Window.New(self, cfg)
 	return win
@@ -43,12 +53,29 @@ function AppleGlassUI:SetTheme(name)
 	return Themes.SetTheme(name)
 end
 
+function AppleGlassUI:SetAccent(accentName)
+	return Themes.SetAccent(accentName)
+end
+
 function AppleGlassUI:SetGlassQuality(level)
 	GlassSurface.SetQuality(level)
 end
 
 function AppleGlassUI:SetWorldBlur(enabled)
 	GlassSurface.SetWorldBlur(enabled)
+end
+
+function AppleGlassUI:SetBackgroundDim(enabled)
+	GlassSurface.SetBackgroundDim(enabled)
+end
+
+-- value: 0 (opaque) .. 0.9 (most see-through), or nil to restore the theme default
+function AppleGlassUI:SetWindowTransparency(value)
+	GlassSurface.SetWindowTransparency(value)
+end
+
+function AppleGlassUI:GetWindowTransparency()
+	return GlassSurface.GetWindowTransparency()
 end
 
 function AppleGlassUI:Unload()

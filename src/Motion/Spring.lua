@@ -10,6 +10,11 @@ Spring.Presets = {
 	Gentle = TweenInfo.new(0.32, Enum.EasingStyle.Quart, Enum.EasingDirection.Out),
 	Bouncy = TweenInfo.new(0.34, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
 	Fast = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+	-- Window minimize: accelerates into the restore pill (macOS "scale" effect, In-easing)
+	WindowMinimize = TweenInfo.new(0.30, Enum.EasingStyle.Quart, Enum.EasingDirection.In),
+	-- Window restore: decelerates out of the pill with a soft settle
+	WindowRestore = TweenInfo.new(0.42, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+	PillPop = TweenInfo.new(0.26, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
 }
 
 local activeTweens = setmetatable({}, { __mode = "k" })

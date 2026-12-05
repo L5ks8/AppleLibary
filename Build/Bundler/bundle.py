@@ -24,6 +24,7 @@ MODULE_ORDER = [
     "Elements/Slider",
     "Elements/Dropdown",
     "Elements/Paragraph",
+    "Elements/AccentPicker",
     "Components/Section",
     "Components/Tab",
     "Components/Window",

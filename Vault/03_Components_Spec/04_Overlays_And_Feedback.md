@@ -13,14 +13,22 @@ Alle schwebenden Ebenen leben in einem eigenen `OverlayScreenGui` (bzw. obersten
 
 ## 1. macOS Glass Notifications (`Library:Notify`)
 
-- **Position:** Unten rechts (Desktop) oder oben zentriert (Mobile, kleiner Abstand zur Statusbar).
-- **Layout:** `310 px` Breite, `AutomaticSize.Y`, Glass-Card mit Soft Shadow + `1 px` Specular Stroke.
-- **Inhalt:**
-  - Links: optionales Icon (oder Status-Farbbalken/Symbol für `"Info"`, `"Success"`, `"Warning"`, `"Error"`).
-  - Mitte: fetter `Title` + max. 3 Zeilen `Content`.
-  - Rechts oben: dezenter Close-Button `×`.
-  - Unten: hauchdünner `2 px` Countdown-Balken (`Duration`, pausiert bei Mouse-Hover!).
-- **Animation:** Spring (`BouncyToast`) rein von rechts (`X + 40 → 0`), Stack-Verschiebung geschmeidig animiert; bei `> 5` gleichzeitigen Toasts wird der älteste sauber ausgeblendet.
+> **Stand Eintrag #8 (implementiert, ersetzt die alte Spec):** siehe Tabelle; Code `src/Components/Notification.lua`.
+
+| Aspekt | Wert |
+|---|---|
+| Position | **Oben rechts**, `16 px` vom Rand, Top = `max(GuiInset, TopbarInset, 58) + 8` (unter der Roblox-Topbar) |
+| Stack | Neueste **oben**, ältere rutschen nach unten (`LayoutOrder = -n`), max. `Notification.MaxVisible = 5` (ältester wird ausgeblendet) |
+| Card | `340 px` breit, Höhe dynamisch (`TextService`), `Popover`-Glass, Radius `14`, Padding `16/12/14`, Title Bold 13 `TextPrimary`, Content 12 `TextSecondary` (max. ~4 Zeilen) |
+| Akzentlinie | **entfernt** (kein Farbstreifen links mehr) |
+| Ablauf-Anzeige | `ProgressStyle = "Bar"` (Default): `2 px` Kapsel bündig an der Unterkante (`16 px` Inset, `6 px` über Rand), Track `Hairline`/`RowDividerTrans`, Fill `TextSecondary` @ `0.35`, schrumpft linear nach links · `"None"`: keine Anzeige |
+| Umschalten | global `Notification.ProgressStyle = "None"` oder pro Aufruf `Library:Notify({ ..., ProgressStyle = "None" })` |
+| Rein | Wrapper (`CanvasGroup`) wächst `0 → h` (`0.36s Quint Out`, Gap steckt im Wrapper → Reflow animiert), `GroupTransparency 1 → 0` (`0.26s Quad Out`), Card federt von `+48 px` rein (`Bouncy`) |
+| Raus | Card `→ +48 px` + Fade (`0.24s Quart In`), danach Wrapper kollabiert (`0.30s Quint Out`) → andere gleiten nach, dann `Destroy` |
+| Interaktion | Klick auf den Toast = sofort schließen |
+| Cleanup | Stack hängt im eigenen Trove (`Notification.Init`), kein globales Sweeping |
+
+- **Offen:** Pause bei Hover, optionale Status-Icons (`Info/Success/Warning/Error`, monochrom), Ring-Countdown als dritter `ProgressStyle`, Mobile-Variante (oben zentriert).
 
 ---
 

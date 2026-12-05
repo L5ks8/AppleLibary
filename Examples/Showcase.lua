@@ -8,7 +8,7 @@ local Window = Library:CreateWindow({
 	Title = "System Settings",
 	Theme = "MacBookDark",
 	GlassQuality = "High",
-	WorldBlur = false,
+	WorldBlur = true,
 	Width = 740,
 	Height = 500,
 })
@@ -30,7 +30,7 @@ ActionsGroup:AddButton({
 		Library:Notify({
 			Title = "General",
 			Content = "Settings applied.",
-			Duration = 2.5,
+			Duration = 6,
 		})
 	end,
 })
@@ -100,7 +100,7 @@ local SlidersGroup = SlidersTab:AddSection({
 })
 
 SlidersGroup:AddSlider("MasterOpacity", {
-	Title = "Window Transparency",
+	Title = "Display Brightness",
 	Min = 0,
 	Max = 100,
 	Default = 72,
@@ -221,6 +221,11 @@ ThemeGroup:AddDropdown("ActiveThemePicker", {
 	end,
 })
 
+ThemeGroup:AddAccentPicker("AccentColor", {
+	Title = "Accent Color",
+	Default = "Graphite",
+})
+
 ThemeGroup:AddSmallDropdown("GlassQualityPicker", {
 	Title = "Glass Quality",
 	Searchable = false,
@@ -232,15 +237,43 @@ ThemeGroup:AddSmallDropdown("GlassQualityPicker", {
 })
 
 ThemeGroup:AddToggle("WorldBlurToggle", {
-	Title = "Background 3D World Blur",
-	Description = "Optional Lighting BlurEffect behind window",
-	Default = false,
+	Title = "Background Blur",
+	Description = "Frosted world blur, only while Glass Quality is not Off",
+	Default = true,
 	Callback = function(v)
 		Library:SetWorldBlur(v)
+	end,
+})
+
+ThemeGroup:AddSlider("WindowTransparency", {
+	Title = "Window Transparency",
+	Min = 0,
+	Max = 90,
+	Default = 16,
+	Rounding = 0,
+	Suffix = "%",
+	Height = 26,
+	Callback = function(v)
+		Library:SetWindowTransparency(v / 100)
+	end,
+})
+
+ThemeGroup:AddToggle("BackgroundDimToggle", {
+	Title = "Background Dimming",
+	Description = "Darken the game around the window (vignette)",
+	Default = false,
+	Callback = function(v)
+		Library:SetBackgroundDim(v)
 	end,
 })
 
 ThemeGroup:AddParagraph({
 	Title = "About System Settings UI",
 	Content = "1:1 macOS GroupedFormStyle monochrome interface (MacBookDark, MacBookBlack, MacBookGrey, MacBookWhite). Use the traffic lights top-left or RightControl to toggle.",
+})
+
+Library:Notify({
+	Title = "System Settings",
+	Content = "Ready. Pick an Accent Color (Green, Blue, etc.) inside Appearance.",
+	Duration = 6,
 })

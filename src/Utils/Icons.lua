@@ -212,6 +212,63 @@ function Icons.Minus(parent, color, size, zIndex)
 	return holder, { bar }
 end
 
+function Icons.Bell(parent, color, size, zIndex)
+	local sz = size or 16
+	local holder = makeContainer(parent, "Icon_Bell", sz, zIndex)
+	local z = (zIndex or 24) + 1
+	local c = color or Color3.new(1, 1, 1)
+
+	local topKnob = InstanceUtil.Create("Frame", {
+		Name = "TopKnob",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0.04, 0),
+		Size = UDim2.new(0, math.max(2, math.round(sz * 0.16)), 0, math.max(2, math.round(sz * 0.16))),
+		BackgroundColor3 = c,
+		BorderSizePixel = 0,
+		ZIndex = z,
+		Parent = holder,
+	})
+	InstanceUtil.AddCorner(topKnob, 99)
+
+	local dome = InstanceUtil.Create("Frame", {
+		Name = "Dome",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0.14, 0),
+		Size = UDim2.new(0, math.round(sz * 0.56), 0, math.round(sz * 0.56)),
+		BackgroundColor3 = c,
+		BorderSizePixel = 0,
+		ZIndex = z,
+		Parent = holder,
+	})
+	InstanceUtil.AddCorner(dome, math.round(sz * 0.28))
+
+	local rim = InstanceUtil.Create("Frame", {
+		Name = "Rim",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0.56, 0),
+		Size = UDim2.new(0, math.round(sz * 0.76), 0, math.max(3, math.round(sz * 0.18))),
+		BackgroundColor3 = c,
+		BorderSizePixel = 0,
+		ZIndex = z,
+		Parent = holder,
+	})
+	InstanceUtil.AddCorner(rim, 99)
+
+	local clapper = InstanceUtil.Create("Frame", {
+		Name = "Clapper",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0.78, 0),
+		Size = UDim2.new(0, math.round(sz * 0.22), 0, math.max(2, math.round(sz * 0.14))),
+		BackgroundColor3 = c,
+		BorderSizePixel = 0,
+		ZIndex = z,
+		Parent = holder,
+	})
+	InstanceUtil.AddCorner(clapper, 99)
+
+	return holder, { topKnob, dome, rim, clapper }
+end
+
 function Icons.SetColor(iconParts, color)
 	if type(iconParts) ~= "table" then
 		return

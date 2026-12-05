@@ -89,25 +89,33 @@ function Tab.New(windowObj, cfg)
 		_syncCanvas = syncCanvas,
 	}, Tab)
 
-	local function refreshColors(isSelected, isHover)
+	-- One font weight for every state (no width jump on select), animated pill, near-invisible hover
+	local function refreshColors(isSelected, isHover, animate)
 		local theme = Themes.Get()
+		local pillTrans, textColor
 		if isSelected then
-			titleLabel.TextColor3 = theme.SidebarActiveText
-			titleLabel.Font = Enum.Font.GothamSemibold
-			activePill.BackgroundTransparency = theme.SidebarActiveTrans
+			pillTrans = theme.SidebarActiveTrans
+			textColor = theme.SidebarActiveText
 		elseif isHover then
-			titleLabel.TextColor3 = theme.TextPrimary
-			titleLabel.Font = Enum.Font.GothamMedium
-			activePill.BackgroundTransparency = 0.72
+			pillTrans = theme.SidebarHoverTrans or 0.86
+			textColor = theme.TextPrimary
 		else
-			titleLabel.TextColor3 = theme.TextSecondary
-			titleLabel.Font = Enum.Font.GothamMedium
-			activePill.BackgroundTransparency = 1
+			pillTrans = 1
+			textColor = theme.TextSecondary
+		end
+		if animate then
+			Spring.Tween(activePill, { BackgroundTransparency = pillTrans }, "Fast")
+			Spring.Tween(titleLabel, { TextColor3 = textColor }, "Fast")
+		else
+			Spring.Stop(activePill)
+			Spring.Stop(titleLabel)
+			activePill.BackgroundTransparency = pillTrans
+			titleLabel.TextColor3 = textColor
 		end
 	end
 
-	self._refreshVisual = function(isHover)
-		refreshColors(self.Selected, isHover)
+	self._refreshVisual = function(isHover, animate)
+		refreshColors(self.Selected, isHover, animate)
 	end
 
 	windowObj.Trove:Add(Themes.OnChanged(function()
@@ -123,15 +131,13 @@ function Tab.New(windowObj, cfg)
 
 	windowObj.Trove:Connect(navButton.MouseEnter, function()
 		if not self.Selected then
-			Spring.Tween(activePill, { BackgroundTransparency = 0.72 }, "Fast")
-			titleLabel.TextColor3 = Themes.Get().TextPrimary
+			refreshColors(false, true, true)
 		end
 	end)
 
 	windowObj.Trove:Connect(navButton.MouseLeave, function()
 		if not self.Selected then
-			Spring.Tween(activePill, { BackgroundTransparency = 1 }, "Fast")
-			titleLabel.TextColor3 = Themes.Get().TextSecondary
+			refreshColors(false, false, true)
 		end
 	end)
 
@@ -151,7 +157,7 @@ end
 function Tab:SetSelected(selected)
 	self.Selected = selected
 	self.Page.Visible = selected
-	self._refreshVisual(false)
+	self._refreshVisual(false, true)
 	if selected and self._syncCanvas then
 		self._syncCanvas()
 	end

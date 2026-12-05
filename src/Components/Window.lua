@@ -80,6 +80,9 @@ function Window.New(lib, cfg)
 
 	Notification.Init(overlayLayer, trove)
 
+	-- Dim + vignette behind the window (below WindowRoot ZIndex 4), fades with the world blur
+	GlassSurface.CreateBackdrop(screenGui, 1)
+
 	local viewport = (Workspace.CurrentCamera and Workspace.CurrentCamera.ViewportSize) or Vector2.new(1280, 720)
 	local reqW = cfg.Width or 740
 	local reqH = cfg.Height or 500
@@ -101,21 +104,39 @@ function Window.New(lib, cfg)
 		Parent = windowRoot,
 	})
 
-	local shadow = GlassSurface.AddShadow(windowRoot, 12, 5)
+	local WINDOW_RADIUS = 12
+	InstanceUtil.AddCorner(windowRoot, WINDOW_RADIUS)
+	local shadow = GlassSurface.AddShadow(windowRoot, WINDOW_RADIUS, 5)
 
-	local mainFrame = InstanceUtil.Create("Frame", {
+	-- CanvasGroup instead of Frame+ClipsDescendants: ClipsDescendants ignores UICorner, so the flush
+	-- sidebar used to poke out as square corners. A CanvasGroup clips every child to the rounded
+	-- shape and gives us GroupTransparency for the minimize/restore fade.
+	local mainFrame = InstanceUtil.Create("CanvasGroup", {
 		Name = "MainFrame",
 		Size = UDim2.new(1, 0, 1, 0),
-		ClipsDescendants = true,
+		BorderSizePixel = 0,
+		GroupTransparency = 0,
 		ZIndex = 10,
 		Parent = windowRoot,
 	})
-	InstanceUtil.AddCorner(mainFrame, 12)
-	Themes.Bind(mainFrame, {
-		BackgroundColor3 = "WindowBg",
-		BackgroundTransparency = "WindowTransparency",
+	InstanceUtil.AddCorner(mainFrame, WINDOW_RADIUS)
+	-- The group itself stays clear: sidebar and content pane each carry their own translucent fill,
+	-- so the sidebar is not stacked on top of the window fill (stacking made it ~99% opaque and
+	-- hid the blur completely).
+	mainFrame.BackgroundTransparency = 1
+
+	-- Specular rim lives INSIDE the group (1px inset, concentric radius) so it is clipped round and
+	-- fades together with the window. A Border stroke on the group itself would be clipped away.
+	local rimFrame = InstanceUtil.Create("Frame", {
+		Name = "SpecularRim",
+		Position = UDim2.new(0, 1, 0, 1),
+		Size = UDim2.new(1, -2, 1, -2),
+		BackgroundTransparency = 1,
+		ZIndex = 40,
+		Parent = mainFrame,
 	})
-	local outerStroke = InstanceUtil.AddStroke(mainFrame, Color3.new(1, 1, 1), 1, 0.84)
+	InstanceUtil.AddCorner(rimFrame, WINDOW_RADIUS - 1)
+	local outerStroke = InstanceUtil.AddStroke(rimFrame, Color3.new(1, 1, 1), 1, 0.84)
 	Themes.Bind(outerStroke, {
 		Color = "SpecularStroke",
 		Transparency = "SpecularTransparency",
@@ -134,7 +155,9 @@ function Window.New(lib, cfg)
 	})
 	Themes.Bind(sidebar, {
 		BackgroundColor3 = "SidebarBg",
-		BackgroundTransparency = "SidebarTransparency",
+		BackgroundTransparency = function(theme)
+			return GlassSurface.WindowSurfaceTransparency(theme, "SidebarTransparency")
+		end,
 	})
 
 	local vDivider = InstanceUtil.Create("Frame", {
@@ -146,6 +169,21 @@ function Window.New(lib, cfg)
 		Parent = mainFrame,
 	})
 	Themes.Bind(vDivider, { BackgroundColor3 = "Hairline" })
+
+	local contentBg = InstanceUtil.Create("Frame", {
+		Name = "ContentBg",
+		Position = UDim2.new(0, sidebarW, 0, 0),
+		Size = UDim2.new(1, -sidebarW, 1, 0),
+		BorderSizePixel = 0,
+		ZIndex = 10,
+		Parent = mainFrame,
+	})
+	Themes.Bind(contentBg, {
+		BackgroundColor3 = "WindowBg",
+		BackgroundTransparency = function(theme)
+			return GlassSurface.WindowSurfaceTransparency(theme, "WindowTransparency")
+		end,
+	})
 
 	local topDotsBar = InstanceUtil.Create("Frame", {
 		Name = "TrafficLightsBar",
@@ -367,6 +405,7 @@ function Window.New(lib, cfg)
 	})
 	GlassSurface.Apply(restorePill, { Role = "Popover", Radius = 999, SpecularGradient = false })
 	Themes.Bind(restorePill, { TextColor3 = "TextPrimary" })
+	local pillScale = InstanceUtil.Create("UIScale", { Scale = 1, Parent = restorePill })
 
 	local self = setmetatable({
 		Library = lib,
@@ -381,10 +420,15 @@ function Window.New(lib, cfg)
 		PageContainer = pageContainer,
 		PageTitleLabel = pageTitleLbl,
 		RestorePill = restorePill,
+		PillScale = pillScale,
 		Tabs = {},
 		ActiveTab = nil,
 		Minimized = false,
 		WindowDragLocked = false,
+		_animToken = 0,
+		_animating = false,
+		_restorePos = nil,
+		_shadowRest = nil,
 		_tabOrder = 0,
 		_activePopoverCloser = nil,
 		_history = {},
@@ -475,7 +519,7 @@ function Window.New(lib, cfg)
 
 	local function attachDrag(dragSurface)
 		trove:Connect(dragSurface.InputBegan, function(input)
-			if self.WindowDragLocked then
+			if self.WindowDragLocked or self._animating or self.Minimized then
 				return
 			end
 			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
@@ -573,20 +617,65 @@ function Window:SetTheme(themeName)
 	return Themes.SetTheme(themeName)
 end
 
+-- Shadow fade helpers (UIShadow uses Transparency, 9-slice fallback uses ImageTransparency)
+local function shadowProp(shadow)
+	if shadow and shadow:IsA("ImageLabel") then
+		return "ImageTransparency"
+	end
+	return "Transparency"
+end
+
+-- Where the window collapses to: centre of the restore pill, in WindowRoot (AnchorPoint 0.5) space
+local function pillTargetPosition(self)
+	local pill = self.RestorePill
+	return UDim2.new(pill.Position.X.Scale, pill.Position.X.Offset, pill.Position.Y.Scale, pill.Position.Y.Offset + pill.Size.Y.Offset / 2)
+end
+
+local MINIMIZED_SCALE = 0.22
+
 function Window:Minimize()
 	if self.Minimized then
 		return
 	end
 	self:CloseActivePopover()
 	self.Minimized = true
+	self._animating = true
+	self._animToken += 1
+	local token = self._animToken
+
+	if not self._restorePos then
+		self._restorePos = self.WindowRoot.Position
+	end
+	if self.Shadow and self._shadowRest == nil then
+		local ok, v = pcall(function()
+			return self.Shadow[shadowProp(self.Shadow)]
+		end)
+		self._shadowRest = ok and v or nil
+	end
+
 	GlassSurface.SetBackdropBlurActive(false)
-	Spring.Tween(self.RootScale, { Scale = 0.94 }, "Fast")
-	task.delay(0.14, function()
-		if self.Minimized and self.WindowRoot.Parent then
-			self.WindowRoot.Visible = false
-			self.RestorePill.Visible = true
+	Spring.Tween(self.RootScale, { Scale = MINIMIZED_SCALE }, "WindowMinimize")
+	Spring.Tween(self.MainFrame, { GroupTransparency = 1 }, "WindowMinimize")
+	if self.Shadow then
+		Spring.Tween(self.Shadow, { [shadowProp(self.Shadow)] = 1 }, "WindowMinimize")
+	end
+	local moveTween = Spring.Tween(self.WindowRoot, { Position = pillTargetPosition(self) }, "WindowMinimize")
+
+	local function finish()
+		if token ~= self._animToken or not self.Minimized or not self.WindowRoot.Parent then
+			return
 		end
-	end)
+		self._animating = false
+		self.WindowRoot.Visible = false
+		self.PillScale.Scale = 0.6
+		self.RestorePill.Visible = true
+		Spring.Tween(self.PillScale, { Scale = 1 }, "PillPop")
+	end
+	if moveTween then
+		moveTween.Completed:Once(finish)
+	else
+		finish()
+	end
 end
 
 function Window:Restore()
@@ -594,11 +683,49 @@ function Window:Restore()
 		return
 	end
 	self.Minimized = false
+	self._animating = true
+	self._animToken += 1
+	local token = self._animToken
+
 	self.RestorePill.Visible = false
-	self.RootScale.Scale = 0.95
-	self.WindowRoot.Visible = true
+	if not self.WindowRoot.Visible then
+		-- Start fully collapsed at the pill so the window grows out of it
+		self.RootScale.Scale = MINIMIZED_SCALE
+		self.MainFrame.GroupTransparency = 1
+		self.WindowRoot.Position = pillTargetPosition(self)
+		self.WindowRoot.Visible = true
+	end
+
 	GlassSurface.SetBackdropBlurActive(true)
-	Spring.Tween(self.RootScale, { Scale = 1 }, "Snappy")
+	Spring.Tween(self.RootScale, { Scale = 1 }, "WindowRestore")
+	Spring.Tween(self.MainFrame, { GroupTransparency = 0 }, "WindowRestore")
+	if self.Shadow and self._shadowRest ~= nil then
+		Spring.Tween(self.Shadow, { [shadowProp(self.Shadow)] = self._shadowRest }, "WindowRestore")
+	end
+	local target = self._restorePos or UDim2.new(0.5, 0, 0.5, 0)
+	local moveTween = Spring.Tween(self.WindowRoot, { Position = target }, "WindowRestore")
+
+	local function finish()
+		if token ~= self._animToken or self.Minimized then
+			return
+		end
+		self._animating = false
+		self._restorePos = nil
+		self._shadowRest = nil
+	end
+	if moveTween then
+		moveTween.Completed:Once(finish)
+	else
+		finish()
+	end
+end
+
+function Window:Toggle()
+	if self.Minimized then
+		self:Restore()
+	else
+		self:Minimize()
+	end
 end
 
 function Window:Destroy()

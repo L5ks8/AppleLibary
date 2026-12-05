@@ -38,6 +38,17 @@ status: implemented
 2. **Kein unnötiger Sidebar-Ballast:** Keine unteren Giant-Pill-Buttons, keine Marken-Badges, keine bunten vertikalen Balken oder Dots.
 3. **Echte Navigation:** Die `<` und `>` Chevrons in der Titlebar navigieren tatsächlich durch den Tab-Verlauf (`_history`).
 
+## 3. Fenster-Polish (seit [[02_Changelog_And_Notes|Eintrag #6]])
+
+| Thema | Verbindliche Regel | Modul |
+| :--- | :--- | :--- |
+| **Runde Fensterecken** | `MainFrame` ist eine `CanvasGroup` mit `UICorner 12` — **nie** `Frame + ClipsDescendants`, denn `ClipsDescendants` ignoriert `UICorner` und die flush Sidebar ragt eckig heraus. `WindowRoot` bekommt ebenfalls `UICorner 12`, damit der Schatten der runden Form folgt. | `src/Components/Window.lua` |
+| **Specular Rim** | Rim-`UIStroke` sitzt auf einem inneren `SpecularRim`-Frame (`1px` Inset, Radius `11` = konzentrisch), nicht auf der CanvasGroup selbst (Border-Stroke würde weggeclippt). | `src/Components/Window.lua` |
+| **Minimize** | Fenster schrumpft (`UIScale 1 → 0.22`), fadet (`GroupTransparency 0 → 1`), Schatten fadet und fliegt zur Restore-Pill oben mittig (Preset `WindowMinimize`, `0.30s Quart In`). Danach poppt die Pill auf (`UIScale 0.6 → 1`, `PillPop`). | `src/Components/Window.lua` |
+| **Restore** | Umgekehrt aus der Pill heraus zur gemerkten Position (`WindowRestore`, `0.42s Quint Out`). Unterbrechbar über `_animToken`; Drag ist während der Animation gesperrt. Öffentliche API: `Window:Minimize()`, `Window:Restore()`, `Window:Toggle()`. | `src/Components/Window.lua` |
+| **Sidebar-Rows** | `28px`, ein einziges Font-Gewicht (`GothamMedium`) für alle Zustände (kein Breiten-Sprung), Active-Pill + Textfarbe werden mit `Fast` animiert, Hover nur ein Hauch (`SidebarHoverTrans`-Token, `0.80–0.86`) statt grauer Zweit-Selektion. | `src/Components/Tab.lua`, `src/Themes/Themes.lua` |
+| **Hintergrund-Blur** | Default **an**. Eigener `BlurEffect` `AppleGlassUI_BackdropBlur` in `Lighting`, weich per `Gentle` ein-/ausgeblendet; Stärke nach Quality: High `14`, Medium `8`, Low/Off `0`. Beim Minimieren auf `0` und deaktiviert, bei Unload/Hot-Reload zerstört. | `src/Glass/GlassSurface.lua` |
+
 ---
 
 Zurück zur [[00_Home|Vault-Startseite]] · Weiter zu [[02_Changelog_And_Notes|Changelog]]

@@ -8,27 +8,142 @@ local Themes = require("Themes/Themes")
 
 local GlassSurface = {}
 
-local qualityLevel = "High" -- "High" | "Medium" | "Low" | "Off"
-local worldBlurEnabled = false
-local managedBlur = nil
+local Spring = require("Motion/Spring")
 
-local function syncBlur(active)
-	if worldBlurEnabled and qualityLevel == "High" and active then
-		if not managedBlur or not managedBlur.Parent then
-			local existing = Lighting:FindFirstChild("AppleGlassUI_BackdropBlur")
-			if existing and existing:IsA("BlurEffect") then
-				managedBlur = existing
-			else
-				managedBlur = Instance.new("BlurEffect")
-				managedBlur.Name = "AppleGlassUI_BackdropBlur"
-				managedBlur.Parent = Lighting
+-- Glass Quality (Eintrag #9) = how the glass is RENDERED, never a global dimmer:
+--   High   blur 14, full translucent materials
+--   Medium blur 9,  full translucent materials
+--   Low    blur 5,  near-solid cards/controls/popovers (cheap)
+--   Off    no blur at all, solid cards/controls/popovers
+-- The world blur additionally needs the "Background Blur" switch (worldBlurEnabled). The dim +
+-- vignette layer is its own opt-in ("Background Dimming", default OFF) and the window background
+-- transparency is its own override, so no quality step can darken the whole screen.
+local qualityLevel = "High" -- "High" | "Medium" | "Low" | "Off"
+local worldBlurEnabled = true -- Backdrop blur is part of the glass look (default ON since Eintrag #6)
+local dimEnabled = false -- Dim + vignette behind the window, opt-in since Eintrag #9
+local windowTransOverride = nil -- nil = theme WindowTransparency; else 0..MAX_WINDOW_TRANS
+local backdropActive = false
+local managedBlur = nil
+local blurToken = 0
+
+local BLUR_SIZE = { High = 14, Medium = 9, Low = 5, Off = 0 }
+local MAX_WINDOW_TRANS = 0.9 -- keep a trace of fill so text stays readable
+local BLUR_NAME = "AppleGlassUI_BackdropBlur"
+
+local function ensureBlur()
+	if managedBlur and managedBlur.Parent then
+		return managedBlur
+	end
+	local existing = Lighting:FindFirstChild(BLUR_NAME)
+	if existing and existing:IsA("BlurEffect") then
+		managedBlur = existing
+	else
+		managedBlur = Instance.new("BlurEffect")
+		managedBlur.Name = BLUR_NAME
+		managedBlur.Size = 0
+		managedBlur.Parent = Lighting
+	end
+	return managedBlur
+end
+
+-- Backdrop layer (Eintrag #7): full-screen dim + edge vignette CanvasGroup that sits behind the
+-- window inside our own ScreenGui. A Lighting BlurEffect alone is nearly invisible over flat game
+-- scenes (ocean/sky) and behind an almost opaque window, so the dim layer is what actually lifts
+-- the window off the game. Fades with the blur (open/restore = in, minimize = out).
+local backdropGroup = nil
+local blurGuard = nil
+local blurGuardTarget = nil
+
+local function syncBackdropLayer()
+	if not (backdropGroup and backdropGroup.Parent) then
+		return
+	end
+	local show = backdropActive and dimEnabled
+	backdropGroup:SetAttribute("Shown", show) -- cheap state probe for live debugging
+	Spring.Tween(backdropGroup, { GroupTransparency = show and 0 or 1 }, show and "Gentle" or "WindowMinimize")
+end
+
+function GlassSurface.CreateBackdrop(screenGui, zIndex)
+	local group = InstanceUtil.Create("CanvasGroup", {
+		Name = "Backdrop",
+		Size = UDim2.new(1, 0, 1, 0),
+		BackgroundTransparency = 1,
+		GroupTransparency = 1,
+		Active = false,
+		ZIndex = zIndex or 1,
+		Parent = screenGui,
+	})
+	local dim = InstanceUtil.Create("Frame", {
+		Name = "Dim",
+		Size = UDim2.new(1, 0, 1, 0),
+		BorderSizePixel = 0,
+		Active = false,
+		Parent = group,
+	})
+	Themes.Bind(dim, { BackgroundColor3 = "BackdropDim", BackgroundTransparency = "BackdropDimTrans" })
+	-- Vignette: two crossed linear gradients (opaque edges -> clear centre); corners get both
+	for _, rot in ipairs({ 0, 90 }) do
+		local v = InstanceUtil.Create("Frame", {
+			Name = "Vignette" .. rot,
+			Size = UDim2.new(1, 0, 1, 0),
+			BorderSizePixel = 0,
+			Active = false,
+			Parent = group,
+		})
+		Themes.Bind(v, { BackgroundColor3 = "BackdropDim", BackgroundTransparency = "BackdropVignetteTrans" })
+		InstanceUtil.Create("UIGradient", {
+			Rotation = rot,
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0),
+				NumberSequenceKeypoint.new(0.32, 1),
+				NumberSequenceKeypoint.new(0.68, 1),
+				NumberSequenceKeypoint.new(1, 0),
+			}),
+			Parent = v,
+		})
+	end
+	backdropGroup = group
+	syncBackdropLayer()
+	return group
+end
+
+-- Smoothly fades our own named BlurEffect in/out (never touches other Lighting effects)
+local function syncBlur()
+	syncBackdropLayer()
+	local target = 0
+	if worldBlurEnabled and backdropActive then
+		target = BLUR_SIZE[qualityLevel] or 0
+	end
+	blurToken += 1
+	local myToken = blurToken
+	if target > 0 then
+		local blur = ensureBlur()
+		blur.Enabled = true
+		-- Guard: if anything (game script, stale session) switches our blur off while the window is
+		-- open, switch it back on. Only our own named effect, one connection, no polling loop.
+		if blurGuard == nil or not blurGuard.Connected or blurGuardTarget ~= blur then
+			if blurGuard then
+				blurGuard:Disconnect()
+			end
+			blurGuardTarget = blur
+			blurGuard =blur:GetPropertyChangedSignal("Enabled"):Connect(function()
+				if not blur.Enabled and worldBlurEnabled and backdropActive and (BLUR_SIZE[qualityLevel] or 0) > 0 then
+					blur.Enabled = true
+				end
+			end)
+		end
+		Spring.Tween(blur, { Size = target }, "Gentle")
+	elseif managedBlur and managedBlur.Parent then
+		local tween = Spring.Tween(managedBlur, { Size = 0 }, "Gentle")
+		local function finish()
+			if myToken == blurToken and managedBlur and managedBlur.Parent then
+				managedBlur.Enabled = false
 			end
 		end
-		managedBlur.Size = 8
-		managedBlur.Enabled = true
-	else
-		if managedBlur and managedBlur.Parent then
-			managedBlur.Enabled = false
+		if tween then
+			tween.Completed:Once(finish)
+		else
+			finish()
 		end
 	end
 end
@@ -36,10 +151,43 @@ end
 function GlassSurface.SetQuality(level)
 	if level == "High" or level == "Medium" or level == "Low" or level == "Off" then
 		qualityLevel = level
-		if level ~= "High" then
-			syncBlur(false)
-		end
+		syncBlur()
+		Themes.Refresh() -- material translucency depends on the quality level
 	end
+end
+
+function GlassSurface.SetBackgroundDim(enabled)
+	dimEnabled = enabled == true
+	syncBackdropLayer()
+end
+
+function GlassSurface.GetBackgroundDim()
+	return dimEnabled
+end
+
+-- 0 = opaque window background, MAX_WINDOW_TRANS = most see-through; nil = theme default
+function GlassSurface.SetWindowTransparency(value)
+	if type(value) == "number" then
+		windowTransOverride = math.clamp(value, 0, MAX_WINDOW_TRANS)
+	else
+		windowTransOverride = nil
+	end
+	Themes.Refresh()
+end
+
+function GlassSurface.GetWindowTransparency()
+	return windowTransOverride or Themes.Get().WindowTransparency
+end
+
+-- Effective fill transparency of the window shell (content pane / sidebar). The sidebar keeps the
+-- theme's offset above the content pane so it still reads as the lighter vibrancy column.
+function GlassSurface.WindowSurfaceTransparency(theme, token)
+	local base = theme[token] or 0
+	if windowTransOverride == nil then
+		return base
+	end
+	local offset = base - (theme.WindowTransparency or 0)
+	return math.clamp(windowTransOverride + offset, 0, 0.95)
 end
 
 function GlassSurface.GetQuality()
@@ -48,7 +196,7 @@ end
 
 function GlassSurface.SetWorldBlur(enabled)
 	worldBlurEnabled = enabled == true
-	syncBlur(worldBlurEnabled)
+	syncBlur()
 end
 
 function GlassSurface.GetWorldBlur()
@@ -56,48 +204,90 @@ function GlassSurface.GetWorldBlur()
 end
 
 function GlassSurface.SetBackdropBlurActive(active)
-	syncBlur(active)
+	backdropActive = active == true
+	syncBlur()
 end
 
 function GlassSurface.DestroyBackdropBlur()
+	blurToken += 1
+	backdropActive = false
+	if backdropGroup then
+		Spring.Stop(backdropGroup)
+	end
+	if blurGuard then
+		blurGuard:Disconnect()
+		blurGuard = nil
+	end
+	backdropGroup = nil
 	if managedBlur then
+		Spring.Stop(managedBlur)
 		pcall(function()
 			managedBlur:Destroy()
 		end)
 		managedBlur = nil
 	end
+	-- Hot-reload safety: remove a stale blur left by a previous session (only our own named effect)
+	local stale = Lighting:FindFirstChild(BLUR_NAME)
+	if stale and stale:IsA("BlurEffect") then
+		pcall(function()
+			stale:Destroy()
+		end)
+	end
 end
 
-function GlassSurface.AddShadow(parent, radius, zIndex)
-	local shadowHolder = InstanceUtil.Create("Frame", {
-		Name = "SoftShadow",
-		Size = UDim2.new(1, 0, 1, 0),
-		BackgroundTransparency = 1,
-		ZIndex = zIndex or 5,
-		Parent = parent,
-	})
-
-	local layers = {
-		{ pad = 8, y = 2, trans = 0.84, r = (radius or 18) + 4 },
-		{ pad = 18, y = 6, trans = 0.89, r = (radius or 18) + 9 },
-		{ pad = 30, y = 12, trans = 0.94, r = (radius or 18) + 14 },
+function GlassSurface.AddShadow(targetFrame, optsOrRadius, zIndex)
+	local opts = type(optsOrRadius) == "table" and optsOrRadius or {
+		Radius = type(optsOrRadius) == "number" and optsOrRadius or 12,
+		Blur = 28,
+		OffsetY = 8,
+		Transparency = 0.56,
+		LightTransparency = 0.78,
 	}
-	for i, l in ipairs(layers) do
-		local halo = InstanceUtil.Create("Frame", {
-			Name = "Halo_" .. tostring(i),
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.new(0.5, 0, 0.5, l.y),
-			Size = UDim2.new(1, l.pad, 1, l.pad),
-			BackgroundColor3 = Color3.new(0, 0, 0),
-			BackgroundTransparency = l.trans,
-			BorderSizePixel = 0,
-			ZIndex = (zIndex or 5) + i - 1,
-			Parent = shadowHolder,
+
+	local darkTrans = opts.Transparency or 0.56
+	local lightTrans = opts.LightTransparency or 0.78
+
+	local ok, uiShadow = pcall(function()
+		local s = Instance.new("UIShadow")
+		s.Name = "MacShadow"
+		s.Color = Color3.new(0, 0, 0)
+		s.BlurRadius = UDim.new(0, opts.Blur or 28)
+		s.Offset = UDim2.new(0, 0, 0, opts.OffsetY or 8)
+		s.Spread = UDim2.new(0, opts.Spread or 0, 0, opts.Spread or 0)
+		s.Enabled = true
+		s.Parent = targetFrame
+		return s
+	end)
+
+	if ok and uiShadow then
+		Themes.Bind(uiShadow, {
+			Transparency = function(theme)
+				return theme.IsLight and lightTrans or darkTrans
+			end,
 		})
-		InstanceUtil.AddCorner(halo, l.r)
+		return uiShadow
 	end
 
-	return shadowHolder
+	-- Fallback 9-slice soft shadow if UIShadow is unavailable
+	local img = InstanceUtil.Create("ImageLabel", {
+		Name = "SoftShadow9Slice",
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 0.5, opts.OffsetY or 8),
+		Size = UDim2.new(1, 36, 1, 36),
+		Image = "rbxassetid://6015897843",
+		ImageColor3 = Color3.new(0, 0, 0),
+		ScaleType = Enum.ScaleType.Slice,
+		SliceCenter = Rect.new(49, 49, 450, 450),
+		ZIndex = zIndex or 5,
+		Parent = targetFrame,
+	})
+	Themes.Bind(img, {
+		ImageTransparency = function(theme)
+			return theme.IsLight and lightTrans or darkTrans
+		end,
+	})
+	return img
 end
 
 function GlassSurface.Apply(frame, opts)
@@ -129,6 +319,9 @@ function GlassSurface.Apply(frame, opts)
 	Themes.Bind(frame, {
 		BackgroundColor3 = bgToken,
 		BackgroundTransparency = function(theme)
+			if role == "Window" or role == "Sidebar" then
+				return GlassSurface.WindowSurfaceTransparency(theme, trToken)
+			end
 			if qualityLevel == "Off" then
 				return 0
 			elseif qualityLevel == "Low" then

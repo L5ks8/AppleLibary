@@ -330,8 +330,6 @@ function Dropdown.New(section, cfg, flag)
 		activePopover = popoverHolder
 		self.ActivePopover = popoverHolder
 
-		GlassSurface.AddShadow(popoverHolder, 8, 548)
-
 		local popover = InstanceUtil.Create("Frame", {
 			Name = "DropdownPopover",
 			Size = UDim2.new(1, 0, 1, 0),
@@ -339,6 +337,7 @@ function Dropdown.New(section, cfg, flag)
 			ZIndex = 550,
 			Parent = popoverHolder,
 		})
+		GlassSurface.AddShadow(popover, { Blur = 20, OffsetY = 6, Transparency = 0.56, LightTransparency = 0.76 })
 		InstanceUtil.AddCorner(popover, 8)
 		Themes.Bind(popover, {
 			BackgroundColor3 = "PopoverBg",

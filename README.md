@@ -9,7 +9,7 @@ A modular **macOS & visionOS Liquid Glass** UI library for Roblox Luau, designed
 - **MainFrame & Chrome (`Window`, `Tab`, `Section`):**
   - Authentic 1:1 macOS Sonoma / Sequoia System Settings split-view (`740×500`, `12px` outer radius): flush `215px` translucent sidebar (`28px` rows, Search, Avatar profile), `52px` unified titlebar with working `< >` history buttons, and `1px` dividers
   - Signature macOS `GroupedFormStyle` sections (header outside above `10px` card, flat rows with `12px`-inset `1px` hairlines — zero nested boxes)
-  - Floating restore pill & configurable toggle keybind (`RightControl` by default)
+  - Smooth **Apple Scale-to-Pill** Minimize & Restore animations (`RightControl` or yellow traffic dot), native **`UIShadow`** Gaussian window/popover elevation, and optional background vibrancy blur / dim vignette
   - Dedicated top-level `OverlayLayer` (`ZIndex = 500+`) with inset-immune `NSMenu` placement
 - **Interactive Controls (100% Pure Monochrome):**
   - **Toggles:** Native `38×22px` macOS switch (`18×18px` knob)
@@ -20,9 +20,10 @@ A modular **macOS & visionOS Liquid Glass** UI library for Roblox Luau, designed
     - `Big Dropdown` (with optional description, with & without searchbar)
     - `Multi-Select Dropdown` (with & without searchbar, leading checkbox column)
   - **Buttons:** Native `24px` (`Radius = 6`) macOS push buttons (`Primary`, `Secondary`, `Destructive` outlined)
-  - **Paragraphs & Notifications:** Flat info rows & frosted toast notifications
-- **4 Live Monochrome MacBook Themes & Glass Quality Levels:**
+  - **Paragraphs & Notifications:** Flat info rows & 1:1 macOS Sonoma/Sequoia top-right notification banners (`36×36` squircle bell badge, hover close button, pause on hover)
+- **4 Live Monochrome MacBook Themes, Accent Colors & Glass Quality Levels:**
   - Themes: `MacBookDark`, `MacBookBlack`, `MacBookGrey`, `MacBookWhite` (pure black, dark charcoal, light grey & crisp white frosted glass)
+  - Accent Colors: `Graphite` (default monochrome), `Blue`, `Green`, `Purple`, `Orange`, `Red` via `Appearance -> Accent Color` or `Library:SetAccent(...)`
   - Quality: `High`, `Medium`, `Low`, `Off`
 
 ---
@@ -42,7 +43,7 @@ A modular **macOS & visionOS Liquid Glass** UI library for Roblox Luau, designed
 ├── src/
 │   ├── Components/          # Window, Tab, Section, Notification
 │   ├── Core/                # Init, Runtime, Signal, Trove
-│   ├── Elements/            # Button, Toggle, Checkbox, Slider, Dropdown, Paragraph
+│   ├── Elements/            # Button, Toggle, Checkbox, Slider, Dropdown, Paragraph, AccentPicker
 │   ├── Glass/               # GlassSurface engine & backdrop blur
 │   ├── Motion/              # Spring & Tween presets
 │   ├── Themes/              # Color tokens & reactive theme binding

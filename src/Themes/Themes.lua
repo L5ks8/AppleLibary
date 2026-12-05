@@ -1,25 +1,36 @@
 --!nocheck
--- Themes/Themes.lua: Native macOS Sonoma/Sequoia System Settings Monochrome Themes (Dark, Black, Grey, White)
+-- Themes/Themes.lua: Native macOS Sonoma/Sequoia System Settings Themes + Accent Color System
 
 local Signal = require("Core/Signal")
 
 local Themes = {}
 
+local AccentPresets = {
+	Graphite = { Name = "Graphite", Dark = Color3.fromRGB(114, 114, 120), Light = Color3.fromRGB(118, 118, 124), Dot = Color3.fromRGB(122, 122, 128) },
+	Blue = { Name = "Blue", Dark = Color3.fromRGB(10, 132, 255), Light = Color3.fromRGB(0, 122, 255), Dot = Color3.fromRGB(10, 132, 255) },
+	Green = { Name = "Green", Dark = Color3.fromRGB(48, 209, 88), Light = Color3.fromRGB(52, 199, 89), Dot = Color3.fromRGB(48, 209, 88) },
+	Purple = { Name = "Purple", Dark = Color3.fromRGB(191, 90, 242), Light = Color3.fromRGB(175, 82, 222), Dot = Color3.fromRGB(191, 90, 242) },
+	Orange = { Name = "Orange", Dark = Color3.fromRGB(255, 159, 10), Light = Color3.fromRGB(255, 149, 0), Dot = Color3.fromRGB(255, 159, 10) },
+	Red = { Name = "Red", Dark = Color3.fromRGB(255, 69, 58), Light = Color3.fromRGB(255, 59, 48), Dot = Color3.fromRGB(255, 69, 58) },
+}
+
+local AccentOrder = { "Graphite", "Blue", "Green", "Purple", "Orange", "Red" }
+
 local Definitions = {
 	MacBookDark = {
 		Name = "MacBookDark",
 		IsLight = false,
-		WindowBg = Color3.fromRGB(30, 30, 32), -- #1E1E20 Right pane
+		WindowBg = Color3.fromRGB(30, 30, 32),
 		WindowTransparency = 0.08,
-		SidebarBg = Color3.fromRGB(38, 38, 40), -- #262628 Translucent left sidebar
+		SidebarBg = Color3.fromRGB(38, 38, 40),
 		SidebarTransparency = 0.14,
-		CardBg = Color3.fromRGB(43, 43, 45), -- GroupedFormStyle box
+		CardBg = Color3.fromRGB(43, 43, 45),
 		CardTransparency = 0.22,
 		CardHover = Color3.fromRGB(56, 56, 59),
-		ControlBg = Color3.fromRGB(68, 68, 72), -- Push button / PopUp badge fill
+		ControlBg = Color3.fromRGB(68, 68, 72),
 		ControlTransparency = 0.16,
 		ControlHover = Color3.fromRGB(84, 84, 88),
-		PopoverBg = Color3.fromRGB(40, 40, 42), -- NSMenu Dark
+		PopoverBg = Color3.fromRGB(40, 40, 42),
 		PopoverTransparency = 0.06,
 		ValuePillBg = Color3.fromRGB(64, 64, 68),
 		ValuePillTransparency = 0.18,
@@ -36,7 +47,7 @@ local Definitions = {
 		SpecularTopTrans = 0.78,
 		SpecularMidTrans = 0.90,
 		SpecularBotTrans = 0.86,
-		Accent = Color3.fromRGB(114, 114, 120), -- Monochrome Graphite accent
+		Accent = Color3.fromRGB(114, 114, 120),
 		AccentInverse = Color3.fromRGB(255, 255, 255),
 		ElevatedPillBg = Color3.fromRGB(74, 74, 78),
 		ToggleOnBg = Color3.fromRGB(110, 110, 116),
@@ -165,11 +176,11 @@ local Definitions = {
 	MacBookWhite = {
 		Name = "MacBookWhite",
 		IsLight = true,
-		WindowBg = Color3.fromRGB(245, 245, 247), -- #F5F5F7 macOS Light System Settings
+		WindowBg = Color3.fromRGB(245, 245, 247),
 		WindowTransparency = 0.06,
-		SidebarBg = Color3.fromRGB(235, 235, 238), -- #EBEBEE
+		SidebarBg = Color3.fromRGB(235, 235, 238),
 		SidebarTransparency = 0.10,
-		CardBg = Color3.fromRGB(255, 255, 255), -- Clean white GroupedFormStyle card
+		CardBg = Color3.fromRGB(255, 255, 255),
 		CardTransparency = 0.04,
 		CardHover = Color3.fromRGB(246, 246, 248),
 		ControlBg = Color3.fromRGB(255, 255, 255),
@@ -179,7 +190,7 @@ local Definitions = {
 		PopoverTransparency = 0.04,
 		ValuePillBg = Color3.fromRGB(232, 232, 236),
 		ValuePillTransparency = 0.14,
-		SidebarActiveBg = Color3.fromRGB(128, 128, 134), -- Classic macOS Graphite selection
+		SidebarActiveBg = Color3.fromRGB(128, 128, 134),
 		SidebarActiveTrans = 0.12,
 		SidebarActiveText = Color3.fromRGB(255, 255, 255),
 		Hairline = Color3.fromRGB(216, 216, 222),
@@ -216,15 +227,59 @@ local Definitions = {
 }
 
 local currentName = "MacBookDark"
+local currentAccent = "Graphite"
 local changedSignal = Signal.new()
 local bindings = {}
+
+local function applyAccentOverrides(baseTheme)
+	if currentAccent == "Graphite" then
+		return baseTheme
+	end
+	local preset = AccentPresets[currentAccent]
+	if not preset then
+		return baseTheme
+	end
+	local merged = table.clone(baseTheme)
+	local accentColor = merged.IsLight and preset.Light or preset.Dark
+	merged.Accent = accentColor
+	merged.ToggleOnBg = accentColor
+	merged.CheckboxCheckedBg = accentColor
+	merged.SidebarActiveBg = accentColor
+	merged.SidebarActiveTrans = 0.14
+	merged.SidebarActiveText = Color3.fromRGB(255, 255, 255)
+	return merged
+end
+
+local function refreshAllBindings()
+	local theme = Themes.Get()
+	for inst, propMap in pairs(bindings) do
+		if typeof(inst) == "Instance" and inst.Parent then
+			for prop, tokenOrFn in pairs(propMap) do
+				local val = type(tokenOrFn) == "function" and tokenOrFn(theme) or theme[tokenOrFn]
+				if val ~= nil then
+					pcall(function()
+						inst[prop] = val
+					end)
+				end
+			end
+		else
+			bindings[inst] = nil
+		end
+	end
+	changedSignal:Fire(theme, currentName, currentAccent)
+end
 
 function Themes.ClearBindings()
 	table.clear(bindings)
 end
 
+function Themes.Refresh()
+	refreshAllBindings()
+end
+
 function Themes.Get(name)
-	return Definitions[name or currentName] or Definitions.MacBookDark
+	local base = Definitions[name or currentName] or Definitions.MacBookDark
+	return applyAccentOverrides(base)
 end
 
 function Themes.GetCurrentName()
@@ -233,6 +288,22 @@ end
 
 function Themes.GetThemeNames()
 	return { "MacBookDark", "MacBookBlack", "MacBookGrey", "MacBookWhite" }
+end
+
+function Themes.GetAccentName()
+	return currentAccent
+end
+
+function Themes.GetAccentNames()
+	return table.clone(AccentOrder)
+end
+
+function Themes.GetAccentColor(accentName, isLight)
+	local preset = AccentPresets[accentName] or AccentPresets.Graphite
+	if isLight == nil then
+		return preset.Dot
+	end
+	return isLight and preset.Light or preset.Dark
 end
 
 function Themes.Bind(instance, propMap)
@@ -256,22 +327,16 @@ function Themes.SetTheme(name)
 		return false
 	end
 	currentName = name
-	local theme = Definitions[name]
-	for inst, propMap in pairs(bindings) do
-		if typeof(inst) == "Instance" and inst.Parent then
-			for prop, tokenOrFn in pairs(propMap) do
-				local val = type(tokenOrFn) == "function" and tokenOrFn(theme) or theme[tokenOrFn]
-				if val ~= nil then
-					pcall(function()
-						inst[prop] = val
-					end)
-				end
-			end
-		else
-			bindings[inst] = nil
-		end
+	refreshAllBindings()
+	return true
+end
+
+function Themes.SetAccent(accentName)
+	if not AccentPresets[accentName] then
+		return false
 	end
-	changedSignal:Fire(theme, name)
+	currentAccent = accentName
+	refreshAllBindings()
 	return true
 end
 

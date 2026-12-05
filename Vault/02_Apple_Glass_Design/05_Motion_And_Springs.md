@@ -36,6 +36,11 @@ $$\frac{d^2 x}{dt^2} = -k (x - x_{\text{target}}) - c \frac{dx}{dt}$$
 | `HoverQuick` | Tween | `0.14s, Enum.EasingStyle.Quint, Out` | BackgroundColor / Transparency auf Hover |
 | `DropdownPop` | Spring | `stiffness = 340, damping = 26` | Dropdown-Menü aufklappen + `UIScale` (`0.94 → 1.0`) |
 | `Accordion` | Tween/Spring | `0.20s, Quint, Out` | Section ein-/ausklappen (`AutomaticSize` / Height) |
+| `WindowMinimize` | Tween | `0.30s, Quart, In` | Fenster schrumpft + fadet in die Restore-Pill (Eintrag #6) |
+| `WindowRestore` | Tween | `0.42s, Quint, Out` | Fenster wächst aus der Pill zurück (Eintrag #6) |
+| `PillPop` | Tween | `0.26s, Back, Out` | Restore-Pill `UIScale 0.6 → 1` (Eintrag #6) |
+
+> **Hinweis (Stand Eintrag #6):** `src/Motion/Spring.lua` ist aktuell ein zentraler TweenService-Wrapper (ein aktiver Tween pro Instanz, neuer Tween ersetzt alten). Alle neuen Animationen laufen ausschließlich über `Spring.Tween(instance, props, "<Preset>")`, nie über eigene `TweenService:Create`-Aufrufe.
 
 ---
 

@@ -56,6 +56,40 @@ Dieser Bereich dient als lebendiges Logbuch für alle künftigen Design-Ideen, R
   - `Button.lua` (`24px` Push Button), `Toggle.lua` (`38×22px` Switch), `Checkbox.lua` (`16×16px`), `Slider.lua` (`26px` Control Center Capsule mit Rund-Knob), `Dropdown.lua` (`NSPopUpButton` Double-Chevron-Badge + `NSMenu`-Popover mit linker Checkmark-Spalte), `Utils/Icons.lua` (`DoubleChevron`, `ChevronLeft`).
 - **Live-Verifikation (`L5ks8`):** `Overlaps = 0`, 4 echte OS-Screenshots geprüft (*General*, *Control Center*, geöffnetes *NSMenu*-Popover, *MacBookWhite* Light Mode) & [[09_macOS_System_Settings_1to1]].
 
+## Eintrag #6 — 2026-12-05: Runde Ecken, Minimize-Animation, cleane Sidebar & Hintergrund-Blur
+- **Idee / Entscheidung:** Live-Feedback auf `L5ks8`: Fenster hatte eckige Kanten, Minimize hatte keine Animation, Sidebar-Links wirkten unruhig, Hintergrund-Effekt fehlte.
+  - **Ecken:** Ursache war `ClipsDescendants` (ignoriert `UICorner`) → `MainFrame` ist jetzt `CanvasGroup` + `UICorner 12`, Rim-Stroke auf innerem Inset-Frame, `WindowRoot` mit `UICorner` für runden Schatten.
+  - **Minimize/Restore:** Scale + Fade + Flug in die Restore-Pill und zurück, Pill-Pop, unterbrechbar (`_animToken`), neue API `Window:Toggle()`.
+  - **Sidebar:** einheitliches Font-Gewicht, animierte Pill/Textfarbe, dezenter Hover über neues Token `SidebarHoverTrans`.
+  - **Hintergrund-Blur:** wieder an (Default), weich ein-/ausgeblendet, beim Minimieren aus, Quality-abhängige Stärke, Hot-Reload-sicher.
+- **Betroffene Module:** `src/Components/Window.lua`, `src/Components/Tab.lua`, `src/Glass/GlassSurface.lua`, `src/Motion/Spring.lua`, `src/Themes/Themes.lua`, `src/Core/Init.lua`, `Examples/Showcase.lua` · Doku: [[09_macOS_System_Settings_1to1]] (Abschnitt 3), [[02_Glass_And_Acrylic_Engine]] (Fallstricke 4–5), [[05_Motion_And_Springs]] (neue Presets).
+- **Asset-IDs / Werte / Screenshots:** Radius `12`/Rim `11`, Minimize-Scale `0.22`, `WindowMinimize 0.30s Quart In`, `WindowRestore 0.42s Quint Out`, `PillPop 0.26s Back Out`, Blur High `14` / Medium `8`, `SidebarHoverTrans` `0.86/0.84/0.80/0.82`. Live auf `L5ks8` verifiziert: 0 Konsolen-Fehler, Screenshots offen/minimiert/wiederhergestellt, Blur `14 → 0 → 14`.
+- **Nächster Schritt:** Optional Sidebar-Icons (monochrome Icon-Tiles) über `src/Icons/`, Close-Animation analog zu Minimize, Mobile-Pill aus Restore-Pill ableiten.
+
+## Eintrag #7 — 2026-12-05: Sichtbarer Hintergrund-Effekt (Blur + Dim + Vignette + Glas-Fenster)
+- **Idee / Entscheidung:** Live-Feedback auf `L5ks8`: "Hintergrund-Heraushebe-Effekt" nicht sichtbar. Ursachen: (1) Sidebar (`0.14`) lag auf der Fensterfläche (`0.08`) → kombiniert ~99 % deckend, Blur schien nirgends durch; (2) Ein reiner Lighting-`BlurEffect` ist über flachen Szenen (Ozean/Himmel) kaum zu erkennen; (3) Blur war live `Enabled=false` (Toggle/Hot-Reload: alte Session-Module behielten State, kein Cleanup-Callback).
+  - **Backdrop-Layer:** neue `CanvasGroup "Backdrop"` im eigenen ScreenGui unter `WindowRoot` (ZIndex 1): Vollflächiges Dim + Vignette aus zwei gekreuzten linearen `UIGradient`s (Ränder dunkel, Mitte klar). Fadet per `GroupTransparency` zusammen mit dem Blur (Open/Restore `Gentle` ein, Minimize `WindowMinimize` aus). Sichtbar solange Fenster offen und Quality ≠ `Off`, auch wenn der Blur-Toggle aus ist.
+  - **Glas-Fenster:** `MainFrame` (CanvasGroup) selbst jetzt transparent; neue `ContentBg` rechts der Sidebar trägt `WindowBg`. Sidebar und Content haben je eine eigene, nicht gestapelte Füllung → Blur scheint sichtbar durch.
+  - **Blur robust:** Ein Guard (`GetPropertyChangedSignal("Enabled")`, nur auf unserem eigenen Effekt) schaltet den Blur wieder an, falls etwas ihn bei offenem Fenster abschaltet. `CreateWindow` räumt alten Blur auf und registriert `DestroyBackdropBlur` als Runtime-Cleanup-Callback.
+- **Betroffene Module:** `src/Glass/GlassSurface.lua` (`CreateBackdrop`, Guard), `src/Components/Window.lua` (Backdrop, `ContentBg`), `src/Themes/Themes.lua` (neue Tokens), `src/Core/Init.lua` (Hot-Reload) · Doku: [[02_Glass_And_Acrylic_Engine]] (Fallstrick 6).
+- **Asset-IDs / Werte / Screenshots:** Neue Tokens `BackdropDim` (Dark/Black `0,0,0`, Grey/White `18,18,22`), `BackdropDimTrans` `0.62/0.56/0.74/0.78`, `BackdropVignetteTrans` `0.55/0.50/0.66/0.70` (Dark/Black/Grey/White). `WindowTransparency` `0.16/0.12/0.16/0.12`, `SidebarTransparency` `0.28/0.24/0.28/0.24`. Vignette-Gradient `0→0, 0.32→1, 0.68→1, 1→0`. Debug-Attribut `Backdrop:GetAttribute("Shown")`. Live auf `L5ks8` verifiziert: offen Blur `14` + Backdrop `0`, minimiert Blur aus + Backdrop `1`, wiederhergestellt wieder `14/0`, keine Konsolen-Fehler.
+- **Nächster Schritt:** Optional Backdrop-Stärke als Slider im Showcase ("Background Dim"), Spiel-HUD bleibt bewusst unverblurrt (Roblox blurrt keine GUIs).
+
+## Eintrag #8 — 2026-12-05: Notifications oben rechts, ohne Akzentlinie, neue Ablauf-Leiste
+- **Idee / Entscheidung:** Toasts saßen unten rechts mit farbiger Linie links und einer 3px-Bar. Jetzt macOS-artig: oben rechts unter der Roblox-Topbar, neueste oben, weicher Spring-Slide + Fade rein/raus, animierter Reflow. Akzentlinie entfernt. Ablauf-Anzeige neu als `2px` monochrome Kapsel bündig an der Unterkante (`ProgressStyle = "Bar"`), abschaltbar mit `"None"` (global oder pro `Notify`). Klick schließt den Toast.
+- **Betroffene Module:** nur `src/Components/Notification.lua` (Motion-Werte lokal, `Spring.lua` unverändert) · Doku: [[04_Overlays_And_Feedback]] (Abschnitt 1).
+- **Asset-IDs / Werte / Screenshots:** Breite `340`, Rand `16`, Gap `10`, Radius `14`, Slide `48px`, Grow `0.36s Quint Out`, FadeIn `0.26s Quad Out`, SlideOut `0.24s Quart In`, Collapse `0.30s Quint Out`, Bar Fill `TextSecondary @0.35` auf `Hairline/RowDividerTrans`. Live auf `L5ks8`: 3 Toasts gestapelt (1-/2-zeilig, ohne Leiste) korrekt oben rechts, Flood-Test 7× → max. 5 sichtbar, nach Ablauf `0` Reste, keine Konsolen-Fehler.
+- **Nächster Schritt:** Hover-Pause, monochrome Status-Icons, optional Ring-Countdown als dritter `ProgressStyle`.
+
+## Eintrag #9 — 2026-12-05: Native UIShadow, macOS Notification Banners & Appearance Accent Color Switcher
+- **Idee / Entscheidung:** Abschluss der Design-Verfeinerung nach direktem Nutzer-Feedback:
+  - **Native `UIShadow` Engine (`GlassSurface.AddShadow`):** Ersetzt gestapelte Frame-Halos durch echtes Roblox `Instance.new("UIShadow")` (+ 9-Slice `rbxassetid://6015897843` Fallback) an `WindowRoot`, `DropdownPopover` und `ToastCard`.
+  - **1:1 macOS Notification Banners (`Notification.lua`):** Oben rechts, Standard-`Frame`-Wrapper (verhindert GPU-Render-Ausfall bei initial `0px`-`CanvasGroup`), `16px` Radius, `36×36px` Squircle-Icon mit rein-geometrischem `Icons.Bell`, `"now"`-Zeitstempel → Hover `×`-Close-Button inkl. Countdown-Pause.
+  - **Accent Color Switcher (`Themes.lua`, `AccentPicker.lua`, `Init.lua`, `Section.lua`):** 6 macOS System-Akzentfarben (`Graphite`, `Blue`, `Green`, `Purple`, `Orange`, `Red`) im *Appearance*-Tab zum Live-Umschalten von Toggles, Checkboxes & aktiver Sidebar-Auswahl (`Library:SetAccent`).
+- **Live-Verifikation (`L5ks8`):** `luau-lsp` `0` Fehler (`TopLocals_Lib=3`, `TopLocals_Showcase=12`), Screenshots geprüft (`MacShadow`, *Appearance* Swatches, `Green`-Accent-Switch, Scale-to-Pill Minimize/Restore, Live Top-Right Notification Banner) & [[10_UIShadow_Minimize_Notifications_And_Accents]].
+
+---
+
 ---
 
 ## Vorlage für nächste Einträge (kopieren & ergänzen)

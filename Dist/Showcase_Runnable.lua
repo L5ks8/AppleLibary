@@ -363,6 +363,63 @@ local Library = (function()
 			return holder, { bar }
 		end
 
+		function Icons.Bell(parent, color, size, zIndex)
+			local sz = size or 16
+			local holder = makeContainer(parent, "Icon_Bell", sz, zIndex)
+			local z = (zIndex or 24) + 1
+			local c = color or Color3.new(1, 1, 1)
+
+			local topKnob = InstanceUtil.Create("Frame", {
+				Name = "TopKnob",
+				AnchorPoint = Vector2.new(0.5, 0),
+				Position = UDim2.new(0.5, 0, 0.04, 0),
+				Size = UDim2.new(0, math.max(2, math.round(sz * 0.16)), 0, math.max(2, math.round(sz * 0.16))),
+				BackgroundColor3 = c,
+				BorderSizePixel = 0,
+				ZIndex = z,
+				Parent = holder,
+			})
+			InstanceUtil.AddCorner(topKnob, 99)
+
+			local dome = InstanceUtil.Create("Frame", {
+				Name = "Dome",
+				AnchorPoint = Vector2.new(0.5, 0),
+				Position = UDim2.new(0.5, 0, 0.14, 0),
+				Size = UDim2.new(0, math.round(sz * 0.56), 0, math.round(sz * 0.56)),
+				BackgroundColor3 = c,
+				BorderSizePixel = 0,
+				ZIndex = z,
+				Parent = holder,
+			})
+			InstanceUtil.AddCorner(dome, math.round(sz * 0.28))
+
+			local rim = InstanceUtil.Create("Frame", {
+				Name = "Rim",
+				AnchorPoint = Vector2.new(0.5, 0),
+				Position = UDim2.new(0.5, 0, 0.56, 0),
+				Size = UDim2.new(0, math.round(sz * 0.76), 0, math.max(3, math.round(sz * 0.18))),
+				BackgroundColor3 = c,
+				BorderSizePixel = 0,
+				ZIndex = z,
+				Parent = holder,
+			})
+			InstanceUtil.AddCorner(rim, 99)
+
+			local clapper = InstanceUtil.Create("Frame", {
+				Name = "Clapper",
+				AnchorPoint = Vector2.new(0.5, 0),
+				Position = UDim2.new(0.5, 0, 0.78, 0),
+				Size = UDim2.new(0, math.round(sz * 0.22), 0, math.max(2, math.round(sz * 0.14))),
+				BackgroundColor3 = c,
+				BorderSizePixel = 0,
+				ZIndex = z,
+				Parent = holder,
+			})
+			InstanceUtil.AddCorner(clapper, 99)
+
+			return holder, { topKnob, dome, rim, clapper }
+		end
+
 		function Icons.SetColor(iconParts, color)
 			if type(iconParts) ~= "table" then
 				return
@@ -663,6 +720,11 @@ local Library = (function()
 			Gentle = TweenInfo.new(0.32, Enum.EasingStyle.Quart, Enum.EasingDirection.Out),
 			Bouncy = TweenInfo.new(0.34, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
 			Fast = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+			-- Window minimize: accelerates into the restore pill (macOS "scale" effect, In-easing)
+			WindowMinimize = TweenInfo.new(0.30, Enum.EasingStyle.Quart, Enum.EasingDirection.In),
+			-- Window restore: decelerates out of the pill with a soft settle
+			WindowRestore = TweenInfo.new(0.42, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+			PillPop = TweenInfo.new(0.26, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
 		}
 
 		local activeTweens = setmetatable({}, { __mode = "k" })
@@ -714,27 +776,38 @@ local Library = (function()
 	end
 
 	__MODULES["Themes/Themes"] = function(require)
-		-- Themes/Themes.lua: Native macOS Sonoma/Sequoia System Settings Monochrome Themes (Dark, Black, Grey, White)
+		-- Themes/Themes.lua: Native macOS Sonoma/Sequoia System Settings Themes + Accent Color System
 
 		local Signal = require("Core/Signal")
 
 		local Themes = {}
 
+		local AccentPresets = {
+			Graphite = { Name = "Graphite", Dark = Color3.fromRGB(114, 114, 120), Light = Color3.fromRGB(118, 118, 124), Dot = Color3.fromRGB(122, 122, 128) },
+			Blue = { Name = "Blue", Dark = Color3.fromRGB(10, 132, 255), Light = Color3.fromRGB(0, 122, 255), Dot = Color3.fromRGB(10, 132, 255) },
+			Green = { Name = "Green", Dark = Color3.fromRGB(48, 209, 88), Light = Color3.fromRGB(52, 199, 89), Dot = Color3.fromRGB(48, 209, 88) },
+			Purple = { Name = "Purple", Dark = Color3.fromRGB(191, 90, 242), Light = Color3.fromRGB(175, 82, 222), Dot = Color3.fromRGB(191, 90, 242) },
+			Orange = { Name = "Orange", Dark = Color3.fromRGB(255, 159, 10), Light = Color3.fromRGB(255, 149, 0), Dot = Color3.fromRGB(255, 159, 10) },
+			Red = { Name = "Red", Dark = Color3.fromRGB(255, 69, 58), Light = Color3.fromRGB(255, 59, 48), Dot = Color3.fromRGB(255, 69, 58) },
+		}
+
+		local AccentOrder = { "Graphite", "Blue", "Green", "Purple", "Orange", "Red" }
+
 		local Definitions = {
 			MacBookDark = {
 				Name = "MacBookDark",
 				IsLight = false,
-				WindowBg = Color3.fromRGB(30, 30, 32), -- #1E1E20 Right pane
+				WindowBg = Color3.fromRGB(30, 30, 32),
 				WindowTransparency = 0.08,
-				SidebarBg = Color3.fromRGB(38, 38, 40), -- #262628 Translucent left sidebar
+				SidebarBg = Color3.fromRGB(38, 38, 40),
 				SidebarTransparency = 0.14,
-				CardBg = Color3.fromRGB(43, 43, 45), -- GroupedFormStyle box
+				CardBg = Color3.fromRGB(43, 43, 45),
 				CardTransparency = 0.22,
 				CardHover = Color3.fromRGB(56, 56, 59),
-				ControlBg = Color3.fromRGB(68, 68, 72), -- Push button / PopUp badge fill
+				ControlBg = Color3.fromRGB(68, 68, 72),
 				ControlTransparency = 0.16,
 				ControlHover = Color3.fromRGB(84, 84, 88),
-				PopoverBg = Color3.fromRGB(40, 40, 42), -- NSMenu Dark
+				PopoverBg = Color3.fromRGB(40, 40, 42),
 				PopoverTransparency = 0.06,
 				ValuePillBg = Color3.fromRGB(64, 64, 68),
 				ValuePillTransparency = 0.18,
@@ -751,7 +824,7 @@ local Library = (function()
 				SpecularTopTrans = 0.78,
 				SpecularMidTrans = 0.90,
 				SpecularBotTrans = 0.86,
-				Accent = Color3.fromRGB(114, 114, 120), -- Monochrome Graphite accent
+				Accent = Color3.fromRGB(114, 114, 120),
 				AccentInverse = Color3.fromRGB(255, 255, 255),
 				ElevatedPillBg = Color3.fromRGB(74, 74, 78),
 				ToggleOnBg = Color3.fromRGB(110, 110, 116),
@@ -880,11 +953,11 @@ local Library = (function()
 			MacBookWhite = {
 				Name = "MacBookWhite",
 				IsLight = true,
-				WindowBg = Color3.fromRGB(245, 245, 247), -- #F5F5F7 macOS Light System Settings
+				WindowBg = Color3.fromRGB(245, 245, 247),
 				WindowTransparency = 0.06,
-				SidebarBg = Color3.fromRGB(235, 235, 238), -- #EBEBEE
+				SidebarBg = Color3.fromRGB(235, 235, 238),
 				SidebarTransparency = 0.10,
-				CardBg = Color3.fromRGB(255, 255, 255), -- Clean white GroupedFormStyle card
+				CardBg = Color3.fromRGB(255, 255, 255),
 				CardTransparency = 0.04,
 				CardHover = Color3.fromRGB(246, 246, 248),
 				ControlBg = Color3.fromRGB(255, 255, 255),
@@ -894,7 +967,7 @@ local Library = (function()
 				PopoverTransparency = 0.04,
 				ValuePillBg = Color3.fromRGB(232, 232, 236),
 				ValuePillTransparency = 0.14,
-				SidebarActiveBg = Color3.fromRGB(128, 128, 134), -- Classic macOS Graphite selection
+				SidebarActiveBg = Color3.fromRGB(128, 128, 134),
 				SidebarActiveTrans = 0.12,
 				SidebarActiveText = Color3.fromRGB(255, 255, 255),
 				Hairline = Color3.fromRGB(216, 216, 222),
@@ -931,15 +1004,59 @@ local Library = (function()
 		}
 
 		local currentName = "MacBookDark"
+		local currentAccent = "Graphite"
 		local changedSignal = Signal.new()
 		local bindings = {}
+
+		local function applyAccentOverrides(baseTheme)
+			if currentAccent == "Graphite" then
+				return baseTheme
+			end
+			local preset = AccentPresets[currentAccent]
+			if not preset then
+				return baseTheme
+			end
+			local merged = table.clone(baseTheme)
+			local accentColor = merged.IsLight and preset.Light or preset.Dark
+			merged.Accent = accentColor
+			merged.ToggleOnBg = accentColor
+			merged.CheckboxCheckedBg = accentColor
+			merged.SidebarActiveBg = accentColor
+			merged.SidebarActiveTrans = 0.14
+			merged.SidebarActiveText = Color3.fromRGB(255, 255, 255)
+			return merged
+		end
+
+		local function refreshAllBindings()
+			local theme = Themes.Get()
+			for inst, propMap in pairs(bindings) do
+				if typeof(inst) == "Instance" and inst.Parent then
+					for prop, tokenOrFn in pairs(propMap) do
+						local val = type(tokenOrFn) == "function" and tokenOrFn(theme) or theme[tokenOrFn]
+						if val ~= nil then
+							pcall(function()
+								inst[prop] = val
+							end)
+						end
+					end
+				else
+					bindings[inst] = nil
+				end
+			end
+			changedSignal:Fire(theme, currentName, currentAccent)
+		end
 
 		function Themes.ClearBindings()
 			table.clear(bindings)
 		end
 
+		function Themes.Refresh()
+			refreshAllBindings()
+		end
+
 		function Themes.Get(name)
-			return Definitions[name or currentName] or Definitions.MacBookDark
+			local base = Definitions[name or currentName] or Definitions.MacBookDark
+			return applyAccentOverrides(base)
 		end
 
 		function Themes.GetCurrentName()
@@ -948,6 +1065,22 @@ local Library = (function()
 
 		function Themes.GetThemeNames()
 			return { "MacBookDark", "MacBookBlack", "MacBookGrey", "MacBookWhite" }
+		end
+
+		function Themes.GetAccentName()
+			return currentAccent
+		end
+
+		function Themes.GetAccentNames()
+			return table.clone(AccentOrder)
+		end
+
+		function Themes.GetAccentColor(accentName, isLight)
+			local preset = AccentPresets[accentName] or AccentPresets.Graphite
+			if isLight == nil then
+				return preset.Dot
+			end
+			return isLight and preset.Light or preset.Dark
 		end
 
 		function Themes.Bind(instance, propMap)
@@ -971,22 +1104,16 @@ local Library = (function()
 				return false
 			end
 			currentName = name
-			local theme = Definitions[name]
-			for inst, propMap in pairs(bindings) do
-				if typeof(inst) == "Instance" and inst.Parent then
-					for prop, tokenOrFn in pairs(propMap) do
-						local val = type(tokenOrFn) == "function" and tokenOrFn(theme) or theme[tokenOrFn]
-						if val ~= nil then
-							pcall(function()
-								inst[prop] = val
-							end)
-						end
-					end
-				else
-					bindings[inst] = nil
-				end
+			refreshAllBindings()
+			return true
+		end
+
+		function Themes.SetAccent(accentName)
+			if not AccentPresets[accentName] then
+				return false
 			end
-			changedSignal:Fire(theme, name)
+			currentAccent = accentName
+			refreshAllBindings()
 			return true
 		end
 
@@ -1007,27 +1134,142 @@ local Library = (function()
 
 		local GlassSurface = {}
 
-		local qualityLevel = "High" -- "High" | "Medium" | "Low" | "Off"
-		local worldBlurEnabled = false
-		local managedBlur = nil
+		local Spring = require("Motion/Spring")
 
-		local function syncBlur(active)
-			if worldBlurEnabled and qualityLevel == "High" and active then
-				if not managedBlur or not managedBlur.Parent then
-					local existing = Lighting:FindFirstChild("AppleGlassUI_BackdropBlur")
-					if existing and existing:IsA("BlurEffect") then
-						managedBlur = existing
-					else
-						managedBlur = Instance.new("BlurEffect")
-						managedBlur.Name = "AppleGlassUI_BackdropBlur"
-						managedBlur.Parent = Lighting
+		-- Glass Quality (Eintrag #9) = how the glass is RENDERED, never a global dimmer:
+		--   High   blur 14, full translucent materials
+		--   Medium blur 9,  full translucent materials
+		--   Low    blur 5,  near-solid cards/controls/popovers (cheap)
+		--   Off    no blur at all, solid cards/controls/popovers
+		-- The world blur additionally needs the "Background Blur" switch (worldBlurEnabled). The dim +
+		-- vignette layer is its own opt-in ("Background Dimming", default OFF) and the window background
+		-- transparency is its own override, so no quality step can darken the whole screen.
+		local qualityLevel = "High" -- "High" | "Medium" | "Low" | "Off"
+		local worldBlurEnabled = true -- Backdrop blur is part of the glass look (default ON since Eintrag #6)
+		local dimEnabled = false -- Dim + vignette behind the window, opt-in since Eintrag #9
+		local windowTransOverride = nil -- nil = theme WindowTransparency; else 0..MAX_WINDOW_TRANS
+		local backdropActive = false
+		local managedBlur = nil
+		local blurToken = 0
+
+		local BLUR_SIZE = { High = 14, Medium = 9, Low = 5, Off = 0 }
+		local MAX_WINDOW_TRANS = 0.9 -- keep a trace of fill so text stays readable
+		local BLUR_NAME = "AppleGlassUI_BackdropBlur"
+
+		local function ensureBlur()
+			if managedBlur and managedBlur.Parent then
+				return managedBlur
+			end
+			local existing = Lighting:FindFirstChild(BLUR_NAME)
+			if existing and existing:IsA("BlurEffect") then
+				managedBlur = existing
+			else
+				managedBlur = Instance.new("BlurEffect")
+				managedBlur.Name = BLUR_NAME
+				managedBlur.Size = 0
+				managedBlur.Parent = Lighting
+			end
+			return managedBlur
+		end
+
+		-- Backdrop layer (Eintrag #7): full-screen dim + edge vignette CanvasGroup that sits behind the
+		-- window inside our own ScreenGui. A Lighting BlurEffect alone is nearly invisible over flat game
+		-- scenes (ocean/sky) and behind an almost opaque window, so the dim layer is what actually lifts
+		-- the window off the game. Fades with the blur (open/restore = in, minimize = out).
+		local backdropGroup = nil
+		local blurGuard = nil
+		local blurGuardTarget = nil
+
+		local function syncBackdropLayer()
+			if not (backdropGroup and backdropGroup.Parent) then
+				return
+			end
+			local show = backdropActive and dimEnabled
+			backdropGroup:SetAttribute("Shown", show) -- cheap state probe for live debugging
+			Spring.Tween(backdropGroup, { GroupTransparency = show and 0 or 1 }, show and "Gentle" or "WindowMinimize")
+		end
+
+		function GlassSurface.CreateBackdrop(screenGui, zIndex)
+			local group = InstanceUtil.Create("CanvasGroup", {
+				Name = "Backdrop",
+				Size = UDim2.new(1, 0, 1, 0),
+				BackgroundTransparency = 1,
+				GroupTransparency = 1,
+				Active = false,
+				ZIndex = zIndex or 1,
+				Parent = screenGui,
+			})
+			local dim = InstanceUtil.Create("Frame", {
+				Name = "Dim",
+				Size = UDim2.new(1, 0, 1, 0),
+				BorderSizePixel = 0,
+				Active = false,
+				Parent = group,
+			})
+			Themes.Bind(dim, { BackgroundColor3 = "BackdropDim", BackgroundTransparency = "BackdropDimTrans" })
+			-- Vignette: two crossed linear gradients (opaque edges -> clear centre); corners get both
+			for _, rot in ipairs({ 0, 90 }) do
+				local v = InstanceUtil.Create("Frame", {
+					Name = "Vignette" .. rot,
+					Size = UDim2.new(1, 0, 1, 0),
+					BorderSizePixel = 0,
+					Active = false,
+					Parent = group,
+				})
+				Themes.Bind(v, { BackgroundColor3 = "BackdropDim", BackgroundTransparency = "BackdropVignetteTrans" })
+				InstanceUtil.Create("UIGradient", {
+					Rotation = rot,
+					Transparency = NumberSequence.new({
+						NumberSequenceKeypoint.new(0, 0),
+						NumberSequenceKeypoint.new(0.32, 1),
+						NumberSequenceKeypoint.new(0.68, 1),
+						NumberSequenceKeypoint.new(1, 0),
+					}),
+					Parent = v,
+				})
+			end
+			backdropGroup = group
+			syncBackdropLayer()
+			return group
+		end
+
+		-- Smoothly fades our own named BlurEffect in/out (never touches other Lighting effects)
+		local function syncBlur()
+			syncBackdropLayer()
+			local target = 0
+			if worldBlurEnabled and backdropActive then
+				target = BLUR_SIZE[qualityLevel] or 0
+			end
+			blurToken += 1
+			local myToken = blurToken
+			if target > 0 then
+				local blur = ensureBlur()
+				blur.Enabled = true
+				-- Guard: if anything (game script, stale session) switches our blur off while the window is
+				-- open, switch it back on. Only our own named effect, one connection, no polling loop.
+				if blurGuard == nil or not blurGuard.Connected or blurGuardTarget ~= blur then
+					if blurGuard then
+						blurGuard:Disconnect()
+					end
+					blurGuardTarget = blur
+					blurGuard =blur:GetPropertyChangedSignal("Enabled"):Connect(function()
+						if not blur.Enabled and worldBlurEnabled and backdropActive and (BLUR_SIZE[qualityLevel] or 0) > 0 then
+							blur.Enabled = true
+						end
+					end)
+				end
+				Spring.Tween(blur, { Size = target }, "Gentle")
+			elseif managedBlur and managedBlur.Parent then
+				local tween = Spring.Tween(managedBlur, { Size = 0 }, "Gentle")
+				local function finish()
+					if myToken == blurToken and managedBlur and managedBlur.Parent then
+						managedBlur.Enabled = false
 					end
 				end
-				managedBlur.Size = 8
-				managedBlur.Enabled = true
-			else
-				if managedBlur and managedBlur.Parent then
-					managedBlur.Enabled = false
+				if tween then
+					tween.Completed:Once(finish)
+				else
+					finish()
 				end
 			end
 		end
@@ -1035,10 +1277,43 @@ local Library = (function()
 		function GlassSurface.SetQuality(level)
 			if level == "High" or level == "Medium" or level == "Low" or level == "Off" then
 				qualityLevel = level
-				if level ~= "High" then
-					syncBlur(false)
-				end
+				syncBlur()
+				Themes.Refresh() -- material translucency depends on the quality level
 			end
+		end
+
+		function GlassSurface.SetBackgroundDim(enabled)
+			dimEnabled = enabled == true
+			syncBackdropLayer()
+		end
+
+		function GlassSurface.GetBackgroundDim()
+			return dimEnabled
+		end
+
+		-- 0 = opaque window background, MAX_WINDOW_TRANS = most see-through; nil = theme default
+		function GlassSurface.SetWindowTransparency(value)
+			if type(value) == "number" then
+				windowTransOverride = math.clamp(value, 0, MAX_WINDOW_TRANS)
+			else
+				windowTransOverride = nil
+			end
+			Themes.Refresh()
+		end
+
+		function GlassSurface.GetWindowTransparency()
+			return windowTransOverride or Themes.Get().WindowTransparency
+		end
+
+		-- Effective fill transparency of the window shell (content pane / sidebar). The sidebar keeps the
+		-- theme's offset above the content pane so it still reads as the lighter vibrancy column.
+		function GlassSurface.WindowSurfaceTransparency(theme, token)
+			local base = theme[token] or 0
+			if windowTransOverride == nil then
+				return base
+			end
+			local offset = base - (theme.WindowTransparency or 0)
+			return math.clamp(windowTransOverride + offset, 0, 0.95)
 		end
 
 		function GlassSurface.GetQuality()
@@ -1047,7 +1322,7 @@ local Library = (function()
 
 		function GlassSurface.SetWorldBlur(enabled)
 			worldBlurEnabled = enabled == true
-			syncBlur(worldBlurEnabled)
+			syncBlur()
 		end
 
 		function GlassSurface.GetWorldBlur()
@@ -1055,48 +1330,90 @@ local Library = (function()
 		end
 
 		function GlassSurface.SetBackdropBlurActive(active)
-			syncBlur(active)
+			backdropActive = active == true
+			syncBlur()
 		end
 
 		function GlassSurface.DestroyBackdropBlur()
+			blurToken += 1
+			backdropActive = false
+			if backdropGroup then
+				Spring.Stop(backdropGroup)
+			end
+			if blurGuard then
+				blurGuard:Disconnect()
+				blurGuard = nil
+			end
+			backdropGroup = nil
 			if managedBlur then
+				Spring.Stop(managedBlur)
 				pcall(function()
 					managedBlur:Destroy()
 				end)
 				managedBlur = nil
 			end
+			-- Hot-reload safety: remove a stale blur left by a previous session (only our own named effect)
+			local stale = Lighting:FindFirstChild(BLUR_NAME)
+			if stale and stale:IsA("BlurEffect") then
+				pcall(function()
+					stale:Destroy()
+				end)
+			end
 		end
 
-		function GlassSurface.AddShadow(parent, radius, zIndex)
-			local shadowHolder = InstanceUtil.Create("Frame", {
-				Name = "SoftShadow",
-				Size = UDim2.new(1, 0, 1, 0),
-				BackgroundTransparency = 1,
-				ZIndex = zIndex or 5,
-				Parent = parent,
-			})
-
-			local layers = {
-				{ pad = 8, y = 2, trans = 0.84, r = (radius or 18) + 4 },
-				{ pad = 18, y = 6, trans = 0.89, r = (radius or 18) + 9 },
-				{ pad = 30, y = 12, trans = 0.94, r = (radius or 18) + 14 },
+		function GlassSurface.AddShadow(targetFrame, optsOrRadius, zIndex)
+			local opts = type(optsOrRadius) == "table" and optsOrRadius or {
+				Radius = type(optsOrRadius) == "number" and optsOrRadius or 12,
+				Blur = 28,
+				OffsetY = 8,
+				Transparency = 0.56,
+				LightTransparency = 0.78,
 			}
-			for i, l in ipairs(layers) do
-				local halo = InstanceUtil.Create("Frame", {
-					Name = "Halo_" .. tostring(i),
-					AnchorPoint = Vector2.new(0.5, 0.5),
-					Position = UDim2.new(0.5, 0, 0.5, l.y),
-					Size = UDim2.new(1, l.pad, 1, l.pad),
-					BackgroundColor3 = Color3.new(0, 0, 0),
-					BackgroundTransparency = l.trans,
-					BorderSizePixel = 0,
-					ZIndex = (zIndex or 5) + i - 1,
-					Parent = shadowHolder,
+
+			local darkTrans = opts.Transparency or 0.56
+			local lightTrans = opts.LightTransparency or 0.78
+
+			local ok, uiShadow = pcall(function()
+				local s = Instance.new("UIShadow")
+				s.Name = "MacShadow"
+				s.Color = Color3.new(0, 0, 0)
+				s.BlurRadius = UDim.new(0, opts.Blur or 28)
+				s.Offset = UDim2.new(0, 0, 0, opts.OffsetY or 8)
+				s.Spread = UDim2.new(0, opts.Spread or 0, 0, opts.Spread or 0)
+				s.Enabled = true
+				s.Parent = targetFrame
+				return s
+			end)
+
+			if ok and uiShadow then
+				Themes.Bind(uiShadow, {
+					Transparency = function(theme)
+						return theme.IsLight and lightTrans or darkTrans
+					end,
 				})
-				InstanceUtil.AddCorner(halo, l.r)
+				return uiShadow
 			end
 
-			return shadowHolder
+			-- Fallback 9-slice soft shadow if UIShadow is unavailable
+			local img = InstanceUtil.Create("ImageLabel", {
+				Name = "SoftShadow9Slice",
+				BackgroundTransparency = 1,
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.new(0.5, 0, 0.5, opts.OffsetY or 8),
+				Size = UDim2.new(1, 36, 1, 36),
+				Image = "rbxassetid://6015897843",
+				ImageColor3 = Color3.new(0, 0, 0),
+				ScaleType = Enum.ScaleType.Slice,
+				SliceCenter = Rect.new(49, 49, 450, 450),
+				ZIndex = zIndex or 5,
+				Parent = targetFrame,
+			})
+			Themes.Bind(img, {
+				ImageTransparency = function(theme)
+					return theme.IsLight and lightTrans or darkTrans
+				end,
+			})
+			return img
 		end
 
 		function GlassSurface.Apply(frame, opts)
@@ -1128,6 +1445,9 @@ local Library = (function()
 			Themes.Bind(frame, {
 				BackgroundColor3 = bgToken,
 				BackgroundTransparency = function(theme)
+					if role == "Window" or role == "Sidebar" then
+						return GlassSurface.WindowSurfaceTransparency(theme, trToken)
+					end
 					if qualityLevel == "Off" then
 						return 0
 					elseif qualityLevel == "Low" then
@@ -1182,47 +1502,90 @@ local Library = (function()
 	end
 
 	__MODULES["Components/Notification"] = function(require)
-		-- Components/Notification.lua: Apple glassmorphic floating toast notifications (inset stroke-safe)
+		-- Components/Notification.lua: 1:1 macOS Sonoma / Sequoia Top-Right Notification Banners
+
+		local GuiService = game:GetService("GuiService")
+		local TextService = game:GetService("TextService")
 
 		local InstanceUtil = require("Utils/Instance")
+		local Icons = require("Utils/Icons")
 		local Themes = require("Themes/Themes")
 		local GlassSurface = require("Glass/GlassSurface")
 		local Spring = require("Motion/Spring")
 
 		local Notification = {}
 
+		Notification.ProgressStyle = "None"
+		Notification.MaxVisible = 5
+
+		local WIDTH = 352
+		local EDGE = 18
+		local GAP = 10
+		local RADIUS = 16
+
+		local MOTION = {
+			SlideIn = TweenInfo.new(0.34, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+			Pop = TweenInfo.new(0.30, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+			SlideOut = TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+			Collapse = TweenInfo.new(0.20, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+		}
+
 		local container = nil
 		local rootTrove = nil
+		local orderCounter = 0
+		local active = {}
+
+		local function topOffset()
+			local y = 0
+			pcall(function()
+				y = GuiService:GetGuiInset().Y
+			end)
+			pcall(function()
+				y = math.max(y, GuiService.TopbarInset.Max.Y)
+			end)
+			return math.max(y, 58) + 12
+		end
 
 		function Notification.Init(overlayLayer, trove)
 			rootTrove = trove
 			if container and container.Parent then
 				container:Destroy()
 			end
+			table.clear(active)
 
 			container = InstanceUtil.Create("Frame", {
 				Name = "NotificationStack",
-				AnchorPoint = Vector2.new(1, 1),
-				Position = UDim2.new(1, -20, 1, -20),
-				Size = UDim2.new(0, 326, 0, 420),
+				AnchorPoint = Vector2.new(1, 0),
+				Position = UDim2.new(1, -EDGE, 0, topOffset()),
+				Size = UDim2.new(0, WIDTH, 1, -(topOffset() + EDGE)),
 				BackgroundTransparency = 1,
+				ClipsDescendants = false,
 				ZIndex = 700,
 				Parent = overlayLayer,
 			})
 
-			local layout = InstanceUtil.AddListLayout(
+			InstanceUtil.AddListLayout(
 				container,
-				10,
+				GAP,
 				Enum.FillDirection.Vertical,
 				Enum.SortOrder.LayoutOrder,
 				Enum.HorizontalAlignment.Right,
-				Enum.VerticalAlignment.Bottom
+				Enum.VerticalAlignment.Top
 			)
-			layout.VerticalAlignment = Enum.VerticalAlignment.Bottom
 
 			if rootTrove then
 				rootTrove:Add(container)
 			end
+		end
+
+		local function measureBody(text)
+			if text == "" then
+				return 0
+			end
+			local ok, size = pcall(function()
+				return TextService:GetTextSize(text, 12, Enum.Font.Gotham, Vector2.new(WIDTH - 76, 120))
+			end)
+			return math.clamp(ok and math.ceil(size.Y) or 18, 16, 68)
 		end
 
 		function Notification.Notify(cfg)
@@ -1233,42 +1596,71 @@ local Library = (function()
 			cfg = cfg or {}
 			local title = tostring(cfg.Title or "Notification")
 			local desc = tostring(cfg.Content or cfg.Description or "")
-			local duration = tonumber(cfg.Duration) or 4
+			local duration = tonumber(cfg.Duration) or 4.5
 
-			local accentToken = "Accent"
+			local descH = measureBody(desc)
+			local cardH = math.clamp(38 + (descH > 0 and (descH + 4) or 0), 62, 108)
 
-			local toastWrapper = InstanceUtil.Create("Frame", {
-				Name = "ToastWrapper",
-				Size = UDim2.new(1, 0, 0, 78),
+			orderCounter += 1
+
+			-- Standard Frame wrapper (never CanvasGroup Size=0, guaranteeing 100% GPU render + unclipped UIShadow)
+			local wrapper = InstanceUtil.Create("Frame", {
+				Name = "Toast",
+				LayoutOrder = -orderCounter,
+				Size = UDim2.new(1, 0, 0, cardH),
 				BackgroundTransparency = 1,
-				ClipsDescendants = true,
+				ClipsDescendants = false,
 				ZIndex = 701,
 				Parent = container,
 			})
 
-			-- Inset by 2px so specular UIStroke never clips against wrapper bounds
 			local card = InstanceUtil.Create("Frame", {
 				Name = "ToastCard",
-				Position = UDim2.new(1, 30, 0, 2),
-				Size = UDim2.new(1, -4, 1, -4),
+				Position = UDim2.new(1, 44, 0, 0),
+				Size = UDim2.new(1, 0, 0, cardH),
 				ZIndex = 702,
-				Parent = toastWrapper,
+				Parent = wrapper,
 			})
-			GlassSurface.Apply(card, { Role = "Popover", Radius = 14 })
+			InstanceUtil.AddCorner(card, RADIUS)
+			Themes.Bind(card, {
+				BackgroundColor3 = "PopoverBg",
+				BackgroundTransparency = "PopoverTransparency",
+			})
+			local stroke = InstanceUtil.AddStroke(card, Color3.new(1, 1, 1), 1, 0.72)
+			Themes.Bind(stroke, { Color = "Hairline" })
+			GlassSurface.AddShadow(card, { Blur = 20, OffsetY = 6, Transparency = 0.60, LightTransparency = 0.78 })
 
-			local accentPill = InstanceUtil.Create("Frame", {
-				Size = UDim2.new(0, 4, 1, -20),
-				Position = UDim2.new(0, 10, 0, 10),
+			local cardScale = InstanceUtil.Create("UIScale", { Scale = 0.95, Parent = card })
+
+			-- Leading 36x36 Squircle App Icon Badge (Radius = 9)
+			local iconBadge = InstanceUtil.Create("Frame", {
+				Name = "AppIconBadge",
+				Position = UDim2.new(0, 12, 0.5, -18),
+				Size = UDim2.new(0, 36, 0, 36),
 				BorderSizePixel = 0,
 				ZIndex = 703,
 				Parent = card,
 			})
-			InstanceUtil.AddCorner(accentPill, 2)
-			Themes.Bind(accentPill, { BackgroundColor3 = accentToken })
+			InstanceUtil.AddCorner(iconBadge, 9)
+			Themes.Bind(iconBadge, {
+				BackgroundColor3 = "ControlBg",
+				BackgroundTransparency = "ControlTransparency",
+			})
+			local badgeStroke = InstanceUtil.AddStroke(iconBadge, Color3.new(1, 1, 1), 1, 0.74)
+			Themes.Bind(badgeStroke, { Color = "Hairline" })
 
+			local bellIcon, bellParts = Icons.Bell(iconBadge, Themes.Get().TextPrimary, 16, 704)
+			bellIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+			bellIcon.Position = UDim2.new(0.5, 0, 0.5, 0)
+
+			local themeConn = Themes.OnChanged(function(theme)
+				Icons.SetColor(bellParts, theme.TextPrimary)
+			end)
+
+			-- Title (13px Bold) + "now" timestamp top-right + wrapped Content
 			local titleLbl = InstanceUtil.Create("TextLabel", {
-				Position = UDim2.new(0, 22, 0, 9),
-				Size = UDim2.new(1, -34, 0, 18),
+				Position = UDim2.new(0, 58, 0, 11),
+				Size = UDim2.new(1, -106, 0, 17),
 				BackgroundTransparency = 1,
 				Font = Enum.Font.GothamBold,
 				Text = title,
@@ -1280,65 +1672,150 @@ local Library = (function()
 			})
 			Themes.Bind(titleLbl, { TextColor3 = "TextPrimary" })
 
-			local descLbl = InstanceUtil.Create("TextLabel", {
-				Position = UDim2.new(0, 22, 0, 27),
-				Size = UDim2.new(1, -34, 0, 30),
+			local timeLbl = InstanceUtil.Create("TextLabel", {
+				Name = "Timestamp",
+				AnchorPoint = Vector2.new(1, 0),
+				Position = UDim2.new(1, -14, 0, 12),
+				Size = UDim2.new(0, 36, 0, 14),
 				BackgroundTransparency = 1,
 				Font = Enum.Font.Gotham,
-				Text = desc,
+				Text = "now",
 				TextSize = 11,
-				TextWrapped = true,
-				TextXAlignment = Enum.TextXAlignment.Left,
-				TextYAlignment = Enum.TextYAlignment.Top,
+				TextXAlignment = Enum.TextXAlignment.Right,
 				ZIndex = 703,
 				Parent = card,
 			})
-			Themes.Bind(descLbl, { TextColor3 = "TextSecondary" })
+			Themes.Bind(timeLbl, { TextColor3 = "TextMuted" })
 
-			local progressTrack = InstanceUtil.Create("Frame", {
-				AnchorPoint = Vector2.new(0, 1),
-				Position = UDim2.new(0, 22, 1, -7),
-				Size = UDim2.new(1, -34, 0, 3),
+			-- Hover-revealed macOS circular close button (18x18)
+			local closeBtn = InstanceUtil.Create("TextButton", {
+				Name = "CloseButton",
+				AnchorPoint = Vector2.new(1, 0),
+				Position = UDim2.new(1, -12, 0, 10),
+				Size = UDim2.new(0, 18, 0, 18),
 				BorderSizePixel = 0,
-				ZIndex = 703,
+				Text = "",
+				AutoButtonColor = false,
+				Visible = false,
+				ZIndex = 712,
 				Parent = card,
 			})
-			InstanceUtil.AddCorner(progressTrack, 2)
-			Themes.Bind(progressTrack, { BackgroundColor3 = "Hairline" })
+			InstanceUtil.AddCorner(closeBtn, 9)
+			Themes.Bind(closeBtn, { BackgroundColor3 = "ControlHover" })
 
-			local progressFill = InstanceUtil.Create("Frame", {
+			local closeIcon, closeParts = Icons.Close(closeBtn, Themes.Get().TextPrimary, 8, 713)
+			closeIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+			closeIcon.Position = UDim2.new(0.5, 0, 0.5, 0)
+
+			local themeCloseConn = Themes.OnChanged(function(theme)
+				Icons.SetColor(closeParts, theme.TextPrimary)
+			end)
+
+			if descH > 0 then
+				local descLbl = InstanceUtil.Create("TextLabel", {
+					Position = UDim2.new(0, 58, 0, 30),
+					Size = UDim2.new(1, -72, 0, descH),
+					BackgroundTransparency = 1,
+					Font = Enum.Font.Gotham,
+					Text = desc,
+					TextSize = 12,
+					TextWrapped = true,
+					TextTruncate = Enum.TextTruncate.AtEnd,
+					TextXAlignment = Enum.TextXAlignment.Left,
+					TextYAlignment = Enum.TextYAlignment.Top,
+					ZIndex = 703,
+					Parent = card,
+				})
+				Themes.Bind(descLbl, { TextColor3 = "TextSecondary" })
+			end
+
+			-- Optional subtle hover detector / click-to-dismiss
+			local hit = InstanceUtil.Create("TextButton", {
+				Name = "BannerHitArea",
 				Size = UDim2.new(1, 0, 1, 0),
-				BorderSizePixel = 0,
-				ZIndex = 704,
-				Parent = progressTrack,
+				BackgroundTransparency = 1,
+				Text = "",
+				AutoButtonColor = false,
+				ZIndex = 710,
+				Parent = card,
 			})
-			InstanceUtil.AddCorner(progressFill, 2)
-			Themes.Bind(progressFill, { BackgroundColor3 = accentToken })
 
-			Spring.Tween(card, { Position = UDim2.new(0, 2, 0, 2) }, "Bouncy")
-			Spring.Tween(progressFill, { Size = UDim2.new(0, 0, 1, 0) }, TweenInfo.new(duration, Enum.EasingStyle.Linear))
+			Spring.Tween(card, { Position = UDim2.new(0, 0, 0, 0) }, MOTION.SlideIn)
+			Spring.Tween(cardScale, { Scale = 1 }, MOTION.Pop)
 
+			local handle = {}
 			local dismissed = false
+			local hovered = false
+			local remaining = duration
+
 			local function dismiss()
 				if dismissed then
 					return
 				end
 				dismissed = true
-				if card.Parent then
-					Spring.Tween(card, { Position = UDim2.new(1, 30, 0, 2) }, "Snappy")
+				pcall(function()
+					themeConn:Disconnect()
+					themeCloseConn:Disconnect()
+				end)
+				local idx = table.find(active, handle)
+				if idx then
+					table.remove(active, idx)
 				end
-				task.delay(0.24, function()
-					if toastWrapper.Parent then
-						toastWrapper:Destroy()
+				if not wrapper.Parent then
+					return
+				end
+				Spring.Tween(card, { Position = UDim2.new(1, 44, 0, 0) }, MOTION.SlideOut)
+				Spring.Tween(cardScale, { Scale = 0.96 }, MOTION.SlideOut)
+				task.delay(0.22, function()
+					if not wrapper.Parent then
+						return
 					end
+					wrapper.ClipsDescendants = true
+					Spring.Tween(wrapper, { Size = UDim2.new(1, 0, 0, 0) }, MOTION.Collapse)
+					task.delay(0.21, function()
+						if wrapper.Parent then
+							wrapper:Destroy()
+						end
+					end)
 				end)
 			end
+			handle.Dismiss = dismiss
 
-			task.delay(duration, dismiss)
+			hit.MouseEnter:Connect(function()
+				hovered = true
+				timeLbl.Visible = false
+				closeBtn.Visible = true
+			end)
+			hit.MouseLeave:Connect(function()
+				hovered = false
+				closeBtn.Visible = false
+				timeLbl.Visible = true
+			end)
+			closeBtn.MouseButton1Click:Connect(dismiss)
+			hit.MouseButton1Click:Connect(dismiss)
 
-			return {
-				Dismiss = dismiss,
-			}
+			table.insert(active, handle)
+			while #active > Notification.MaxVisible do
+				active[1].Dismiss()
+			end
+
+			task.spawn(function()
+				local last = os.clock()
+				while not dismissed and wrapper.Parent do
+					task.wait(0.1)
+					local now = os.clock()
+					if not hovered then
+						remaining -= (now - last)
+						if remaining <= 0 then
+							dismiss()
+							break
+						end
+					end
+					last = now
+				end
+			end)
+
+			return handle
 		end
 
 		return Notification
@@ -2355,8 +2832,6 @@ local Library = (function()
 				activePopover = popoverHolder
 				self.ActivePopover = popoverHolder
 
-				GlassSurface.AddShadow(popoverHolder, 8, 548)
-
 				local popover = InstanceUtil.Create("Frame", {
 					Name = "DropdownPopover",
 					Size = UDim2.new(1, 0, 1, 0),
@@ -2364,6 +2839,7 @@ local Library = (function()
 					ZIndex = 550,
 					Parent = popoverHolder,
 				})
+				GlassSurface.AddShadow(popover, { Blur = 20, OffsetY = 6, Transparency = 0.56, LightTransparency = 0.76 })
 				InstanceUtil.AddCorner(popover, 8)
 				Themes.Bind(popover, {
 					BackgroundColor3 = "PopoverBg",
@@ -2759,6 +3235,159 @@ local Library = (function()
 		return Paragraph
 	end
 
+	__MODULES["Elements/AccentPicker"] = function(require)
+		-- Elements/AccentPicker.lua: Native macOS System Settings Accent Color circular swatch picker row
+
+		local InstanceUtil = require("Utils/Instance")
+		local Themes = require("Themes/Themes")
+		local Spring = require("Motion/Spring")
+		local Signal = require("Core/Signal")
+
+		local AccentPicker = {}
+		AccentPicker.__index = AccentPicker
+
+		function AccentPicker.New(section, cfg, flag)
+			cfg = cfg or {}
+			local title = tostring(cfg.Title or cfg.Name or "Accent Color")
+			local accentNames = Themes.GetAccentNames()
+			local defaultAccent = cfg.Default and tostring(cfg.Default) or Themes.GetAccentName()
+
+			local row = InstanceUtil.Create("Frame", {
+				Name = "AccentPicker_" .. (flag or title),
+				Size = UDim2.new(1, 0, 0, 42),
+				BackgroundTransparency = 1,
+				ZIndex = 22,
+			})
+			InstanceUtil.AddPadding(row, 8, 12, 8, 12)
+
+			local dotsTotalW = (#accentNames * 18) + ((#accentNames - 1) * 8)
+			local titleLbl = InstanceUtil.Create("TextLabel", {
+				Position = UDim2.new(0, 0, 0, 0),
+				Size = UDim2.new(1, -(dotsTotalW + 14), 1, 0),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.GothamMedium,
+				Text = title,
+				TextSize = 13,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextTruncate = Enum.TextTruncate.AtEnd,
+				ZIndex = 23,
+				Parent = row,
+			})
+			Themes.Bind(titleLbl, { TextColor3 = "TextPrimary" })
+
+			local swatchRow = InstanceUtil.Create("Frame", {
+				Name = "SwatchRow",
+				AnchorPoint = Vector2.new(1, 0.5),
+				Position = UDim2.new(1, 0, 0.5, 0),
+				Size = UDim2.new(0, dotsTotalW, 0, 22),
+				BackgroundTransparency = 1,
+				ZIndex = 23,
+				Parent = row,
+			})
+			InstanceUtil.AddListLayout(swatchRow, 8, Enum.FillDirection.Horizontal, Enum.SortOrder.LayoutOrder, Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Center)
+
+			local changedSignal = Signal.new()
+			local self = setmetatable({
+				Flag = flag,
+				Value = defaultAccent,
+				Callback = cfg.Callback,
+				Changed = changedSignal,
+				Instance = row,
+			}, AccentPicker)
+
+			local dots = {}
+
+			local function render()
+				local active = Themes.GetAccentName()
+				self.Value = active
+				for name, entry in pairs(dots) do
+					local isSelected = (name == active)
+					entry.CenterDot.Visible = isSelected
+					entry.Stroke.Transparency = isSelected and 0.35 or 0.78
+					Spring.Tween(entry.Scale, { Scale = isSelected and 1.08 or 1.0 }, "Fast")
+				end
+			end
+
+			function self:SetValue(accentName, silent)
+				if Themes.SetAccent(accentName) then
+					self.Value = accentName
+					render()
+					if not silent then
+						changedSignal:Fire(accentName)
+						if type(self.Callback) == "function" then
+							task.spawn(self.Callback, accentName)
+						end
+					end
+				end
+			end
+
+			function self:GetValue()
+				return self.Value
+			end
+
+			function self:OnChanged(fn)
+				return changedSignal:Connect(fn)
+			end
+
+			for i, name in ipairs(accentNames) do
+				local color = Themes.GetAccentColor(name)
+				local btn = InstanceUtil.Create("TextButton", {
+					Name = "Swatch_" .. name,
+					Size = UDim2.new(0, 18, 0, 18),
+					BackgroundColor3 = color,
+					BorderSizePixel = 0,
+					Text = "",
+					AutoButtonColor = false,
+					LayoutOrder = i,
+					ZIndex = 24,
+					Parent = swatchRow,
+				})
+				InstanceUtil.AddCorner(btn, 9)
+				local stroke = InstanceUtil.AddStroke(btn, Color3.new(1, 1, 1), 1, 0.78)
+				local scale = InstanceUtil.Create("UIScale", { Scale = 1, Parent = btn })
+
+				local centerDot = InstanceUtil.Create("Frame", {
+					Name = "ActiveCenterDot",
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					Position = UDim2.new(0.5, 0, 0.5, 0),
+					Size = UDim2.new(0, 7, 0, 7),
+					BackgroundColor3 = Color3.new(1, 1, 1),
+					BorderSizePixel = 0,
+					Visible = false,
+					ZIndex = 25,
+					Parent = btn,
+				})
+				InstanceUtil.AddCorner(centerDot, 4)
+
+				dots[name] = {
+					Button = btn,
+					Stroke = stroke,
+					Scale = scale,
+					CenterDot = centerDot,
+				}
+
+				btn.MouseButton1Click:Connect(function()
+					self:SetValue(name, false)
+				end)
+			end
+
+			local trove = section.Window.Trove
+			trove:Add(changedSignal)
+			trove:Add(Themes.OnChanged(function()
+				render()
+			end))
+
+			if defaultAccent and defaultAccent ~= Themes.GetAccentName() then
+				Themes.SetAccent(defaultAccent)
+			end
+			render()
+			section:AttachRow(row)
+			return self
+		end
+
+		return AccentPicker
+	end
+
 	__MODULES["Components/Section"] = function(require)
 		-- Components/Section.lua: 1:1 macOS GroupedFormStyle box (outer header above 10px card, flat rows + 12px inset dividers)
 
@@ -2771,6 +3400,7 @@ local Library = (function()
 		local SliderElement = require("Elements/Slider")
 		local DropdownElement = require("Elements/Dropdown")
 		local ParagraphElement = require("Elements/Paragraph")
+		local AccentPickerElement = require("Elements/AccentPicker")
 
 		local Section = {}
 		Section.__index = Section
@@ -2998,6 +3628,15 @@ local Library = (function()
 			return ParagraphElement.New(self, cfg)
 		end
 
+		function Section:AddAccentPicker(flag, cfg)
+			if type(flag) == "table" then
+				cfg = flag
+				flag = cfg.Flag or cfg.Title
+			end
+			local ctrl = AccentPickerElement.New(self, cfg, flag)
+			return self:_registerOption(flag, ctrl)
+		end
+
 		return Section
 	end
 
@@ -3092,25 +3731,33 @@ local Library = (function()
 				_syncCanvas = syncCanvas,
 			}, Tab)
 
-			local function refreshColors(isSelected, isHover)
+			-- One font weight for every state (no width jump on select), animated pill, near-invisible hover
+			local function refreshColors(isSelected, isHover, animate)
 				local theme = Themes.Get()
+				local pillTrans, textColor
 				if isSelected then
-					titleLabel.TextColor3 = theme.SidebarActiveText
-					titleLabel.Font = Enum.Font.GothamSemibold
-					activePill.BackgroundTransparency = theme.SidebarActiveTrans
+					pillTrans = theme.SidebarActiveTrans
+					textColor = theme.SidebarActiveText
 				elseif isHover then
-					titleLabel.TextColor3 = theme.TextPrimary
-					titleLabel.Font = Enum.Font.GothamMedium
-					activePill.BackgroundTransparency = 0.72
+					pillTrans = theme.SidebarHoverTrans or 0.86
+					textColor = theme.TextPrimary
 				else
-					titleLabel.TextColor3 = theme.TextSecondary
-					titleLabel.Font = Enum.Font.GothamMedium
-					activePill.BackgroundTransparency = 1
+					pillTrans = 1
+					textColor = theme.TextSecondary
+				end
+				if animate then
+					Spring.Tween(activePill, { BackgroundTransparency = pillTrans }, "Fast")
+					Spring.Tween(titleLabel, { TextColor3 = textColor }, "Fast")
+				else
+					Spring.Stop(activePill)
+					Spring.Stop(titleLabel)
+					activePill.BackgroundTransparency = pillTrans
+					titleLabel.TextColor3 = textColor
 				end
 			end
 
-			self._refreshVisual = function(isHover)
-				refreshColors(self.Selected, isHover)
+			self._refreshVisual = function(isHover, animate)
+				refreshColors(self.Selected, isHover, animate)
 			end
 
 			windowObj.Trove:Add(Themes.OnChanged(function()
@@ -3126,15 +3773,13 @@ local Library = (function()
 
 			windowObj.Trove:Connect(navButton.MouseEnter, function()
 				if not self.Selected then
-					Spring.Tween(activePill, { BackgroundTransparency = 0.72 }, "Fast")
-					titleLabel.TextColor3 = Themes.Get().TextPrimary
+					refreshColors(false, true, true)
 				end
 			end)
 
 			windowObj.Trove:Connect(navButton.MouseLeave, function()
 				if not self.Selected then
-					Spring.Tween(activePill, { BackgroundTransparency = 1 }, "Fast")
-					titleLabel.TextColor3 = Themes.Get().TextSecondary
+					refreshColors(false, false, true)
 				end
 			end)
 
@@ -3154,7 +3799,7 @@ local Library = (function()
 		function Tab:SetSelected(selected)
 			self.Selected = selected
 			self.Page.Visible = selected
-			self._refreshVisual(false)
+			self._refreshVisual(false, true)
 			if selected and self._syncCanvas then
 				self._syncCanvas()
 			end
@@ -3249,6 +3894,9 @@ local Library = (function()
 
 			Notification.Init(overlayLayer, trove)
 
+			-- Dim + vignette behind the window (below WindowRoot ZIndex 4), fades with the world blur
+			GlassSurface.CreateBackdrop(screenGui, 1)
+
 			local viewport = (Workspace.CurrentCamera and Workspace.CurrentCamera.ViewportSize) or Vector2.new(1280, 720)
 			local reqW = cfg.Width or 740
 			local reqH = cfg.Height or 500
@@ -3270,21 +3918,39 @@ local Library = (function()
 				Parent = windowRoot,
 			})
 
-			local shadow = GlassSurface.AddShadow(windowRoot, 12, 5)
+			local WINDOW_RADIUS = 12
+			InstanceUtil.AddCorner(windowRoot, WINDOW_RADIUS)
+			local shadow = GlassSurface.AddShadow(windowRoot, WINDOW_RADIUS, 5)
 
-			local mainFrame = InstanceUtil.Create("Frame", {
+			-- CanvasGroup instead of Frame+ClipsDescendants: ClipsDescendants ignores UICorner, so the flush
+			-- sidebar used to poke out as square corners. A CanvasGroup clips every child to the rounded
+			-- shape and gives us GroupTransparency for the minimize/restore fade.
+			local mainFrame = InstanceUtil.Create("CanvasGroup", {
 				Name = "MainFrame",
 				Size = UDim2.new(1, 0, 1, 0),
-				ClipsDescendants = true,
+				BorderSizePixel = 0,
+				GroupTransparency = 0,
 				ZIndex = 10,
 				Parent = windowRoot,
 			})
-			InstanceUtil.AddCorner(mainFrame, 12)
-			Themes.Bind(mainFrame, {
-				BackgroundColor3 = "WindowBg",
-				BackgroundTransparency = "WindowTransparency",
+			InstanceUtil.AddCorner(mainFrame, WINDOW_RADIUS)
+			-- The group itself stays clear: sidebar and content pane each carry their own translucent fill,
+			-- so the sidebar is not stacked on top of the window fill (stacking made it ~99% opaque and
+			-- hid the blur completely).
+			mainFrame.BackgroundTransparency = 1
+
+			-- Specular rim lives INSIDE the group (1px inset, concentric radius) so it is clipped round and
+			-- fades together with the window. A Border stroke on the group itself would be clipped away.
+			local rimFrame = InstanceUtil.Create("Frame", {
+				Name = "SpecularRim",
+				Position = UDim2.new(0, 1, 0, 1),
+				Size = UDim2.new(1, -2, 1, -2),
+				BackgroundTransparency = 1,
+				ZIndex = 40,
+				Parent = mainFrame,
 			})
-			local outerStroke = InstanceUtil.AddStroke(mainFrame, Color3.new(1, 1, 1), 1, 0.84)
+			InstanceUtil.AddCorner(rimFrame, WINDOW_RADIUS - 1)
+			local outerStroke = InstanceUtil.AddStroke(rimFrame, Color3.new(1, 1, 1), 1, 0.84)
 			Themes.Bind(outerStroke, {
 				Color = "SpecularStroke",
 				Transparency = "SpecularTransparency",
@@ -3303,7 +3969,9 @@ local Library = (function()
 			})
 			Themes.Bind(sidebar, {
 				BackgroundColor3 = "SidebarBg",
-				BackgroundTransparency = "SidebarTransparency",
+				BackgroundTransparency = function(theme)
+					return GlassSurface.WindowSurfaceTransparency(theme, "SidebarTransparency")
+				end,
 			})
 
 			local vDivider = InstanceUtil.Create("Frame", {
@@ -3315,6 +3983,21 @@ local Library = (function()
 				Parent = mainFrame,
 			})
 			Themes.Bind(vDivider, { BackgroundColor3 = "Hairline" })
+
+			local contentBg = InstanceUtil.Create("Frame", {
+				Name = "ContentBg",
+				Position = UDim2.new(0, sidebarW, 0, 0),
+				Size = UDim2.new(1, -sidebarW, 1, 0),
+				BorderSizePixel = 0,
+				ZIndex = 10,
+				Parent = mainFrame,
+			})
+			Themes.Bind(contentBg, {
+				BackgroundColor3 = "WindowBg",
+				BackgroundTransparency = function(theme)
+					return GlassSurface.WindowSurfaceTransparency(theme, "WindowTransparency")
+				end,
+			})
 
 			local topDotsBar = InstanceUtil.Create("Frame", {
 				Name = "TrafficLightsBar",
@@ -3536,6 +4219,7 @@ local Library = (function()
 			})
 			GlassSurface.Apply(restorePill, { Role = "Popover", Radius = 999, SpecularGradient = false })
 			Themes.Bind(restorePill, { TextColor3 = "TextPrimary" })
+			local pillScale = InstanceUtil.Create("UIScale", { Scale = 1, Parent = restorePill })
 
 			local self = setmetatable({
 				Library = lib,
@@ -3550,10 +4234,15 @@ local Library = (function()
 				PageContainer = pageContainer,
 				PageTitleLabel = pageTitleLbl,
 				RestorePill = restorePill,
+				PillScale = pillScale,
 				Tabs = {},
 				ActiveTab = nil,
 				Minimized = false,
 				WindowDragLocked = false,
+				_animToken = 0,
+				_animating = false,
+				_restorePos = nil,
+				_shadowRest = nil,
 				_tabOrder = 0,
 				_activePopoverCloser = nil,
 				_history = {},
@@ -3644,7 +4333,7 @@ local Library = (function()
 
 			local function attachDrag(dragSurface)
 				trove:Connect(dragSurface.InputBegan, function(input)
-					if self.WindowDragLocked then
+					if self.WindowDragLocked or self._animating or self.Minimized then
 						return
 					end
 					if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
@@ -3742,20 +4431,65 @@ local Library = (function()
 			return Themes.SetTheme(themeName)
 		end
 
+		-- Shadow fade helpers (UIShadow uses Transparency, 9-slice fallback uses ImageTransparency)
+		local function shadowProp(shadow)
+			if shadow and shadow:IsA("ImageLabel") then
+				return "ImageTransparency"
+			end
+			return "Transparency"
+		end
+
+		-- Where the window collapses to: centre of the restore pill, in WindowRoot (AnchorPoint 0.5) space
+		local function pillTargetPosition(self)
+			local pill = self.RestorePill
+			return UDim2.new(pill.Position.X.Scale, pill.Position.X.Offset, pill.Position.Y.Scale, pill.Position.Y.Offset + pill.Size.Y.Offset / 2)
+		end
+
+		local MINIMIZED_SCALE = 0.22
+
 		function Window:Minimize()
 			if self.Minimized then
 				return
 			end
 			self:CloseActivePopover()
 			self.Minimized = true
+			self._animating = true
+			self._animToken += 1
+			local token = self._animToken
+
+			if not self._restorePos then
+				self._restorePos = self.WindowRoot.Position
+			end
+			if self.Shadow and self._shadowRest == nil then
+				local ok, v = pcall(function()
+					return self.Shadow[shadowProp(self.Shadow)]
+				end)
+				self._shadowRest = ok and v or nil
+			end
+
 			GlassSurface.SetBackdropBlurActive(false)
-			Spring.Tween(self.RootScale, { Scale = 0.94 }, "Fast")
-			task.delay(0.14, function()
-				if self.Minimized and self.WindowRoot.Parent then
-					self.WindowRoot.Visible = false
-					self.RestorePill.Visible = true
+			Spring.Tween(self.RootScale, { Scale = MINIMIZED_SCALE }, "WindowMinimize")
+			Spring.Tween(self.MainFrame, { GroupTransparency = 1 }, "WindowMinimize")
+			if self.Shadow then
+				Spring.Tween(self.Shadow, { [shadowProp(self.Shadow)] = 1 }, "WindowMinimize")
+			end
+			local moveTween = Spring.Tween(self.WindowRoot, { Position = pillTargetPosition(self) }, "WindowMinimize")
+
+			local function finish()
+				if token ~= self._animToken or not self.Minimized or not self.WindowRoot.Parent then
+					return
 				end
-			end)
+				self._animating = false
+				self.WindowRoot.Visible = false
+				self.PillScale.Scale = 0.6
+				self.RestorePill.Visible = true
+				Spring.Tween(self.PillScale, { Scale = 1 }, "PillPop")
+			end
+			if moveTween then
+				moveTween.Completed:Once(finish)
+			else
+				finish()
+			end
 		end
 
 		function Window:Restore()
@@ -3763,11 +4497,49 @@ local Library = (function()
 				return
 			end
 			self.Minimized = false
+			self._animating = true
+			self._animToken += 1
+			local token = self._animToken
+
 			self.RestorePill.Visible = false
-			self.RootScale.Scale = 0.95
-			self.WindowRoot.Visible = true
+			if not self.WindowRoot.Visible then
+				-- Start fully collapsed at the pill so the window grows out of it
+				self.RootScale.Scale = MINIMIZED_SCALE
+				self.MainFrame.GroupTransparency = 1
+				self.WindowRoot.Position = pillTargetPosition(self)
+				self.WindowRoot.Visible = true
+			end
+
 			GlassSurface.SetBackdropBlurActive(true)
-			Spring.Tween(self.RootScale, { Scale = 1 }, "Snappy")
+			Spring.Tween(self.RootScale, { Scale = 1 }, "WindowRestore")
+			Spring.Tween(self.MainFrame, { GroupTransparency = 0 }, "WindowRestore")
+			if self.Shadow and self._shadowRest ~= nil then
+				Spring.Tween(self.Shadow, { [shadowProp(self.Shadow)] = self._shadowRest }, "WindowRestore")
+			end
+			local target = self._restorePos or UDim2.new(0.5, 0, 0.5, 0)
+			local moveTween = Spring.Tween(self.WindowRoot, { Position = target }, "WindowRestore")
+
+			local function finish()
+				if token ~= self._animToken or self.Minimized then
+					return
+				end
+				self._animating = false
+				self._restorePos = nil
+				self._shadowRest = nil
+			end
+			if moveTween then
+				moveTween.Completed:Once(finish)
+			else
+				finish()
+			end
+		end
+
+		function Window:Toggle()
+			if self.Minimized then
+				self:Restore()
+			else
+				self:Minimize()
+			end
 		end
 
 		function Window:Destroy()
@@ -3797,11 +4569,18 @@ local Library = (function()
 
 		function AppleGlassUI:CreateWindow(cfg)
 			Runtime.StartNewSession()
+			-- Hot-reload: drop any blur a previous session left behind, and make sure THIS session's
+			-- blur + guard are torn down by the next reload (each bundle run has its own module state).
+			GlassSurface.DestroyBackdropBlur()
+			Runtime.RegisterCleanupCallback(GlassSurface.DestroyBackdropBlur)
 			table.clear(self.Options)
 			Themes.ClearBindings()
 
 			if cfg and cfg.Theme then
 				Themes.SetTheme(cfg.Theme)
+			end
+			if cfg and cfg.Accent then
+				Themes.SetAccent(cfg.Accent)
 			end
 			if cfg and cfg.GlassQuality then
 				GlassSurface.SetQuality(cfg.GlassQuality)
@@ -3809,8 +4588,11 @@ local Library = (function()
 			if cfg and cfg.WorldBlur ~= nil then
 				GlassSurface.SetWorldBlur(cfg.WorldBlur)
 			else
-				GlassSurface.SetWorldBlur(false)
+				GlassSurface.SetWorldBlur(true)
 			end
+			-- Opt-in dim/vignette (never darken the screen unasked) + optional window transparency override
+			GlassSurface.SetBackgroundDim(cfg ~= nil and cfg.BackgroundDim == true)
+			GlassSurface.SetWindowTransparency(cfg and cfg.WindowTransparency or nil)
 
 			local win = Window.New(self, cfg)
 			return win
@@ -3824,12 +4606,29 @@ local Library = (function()
 			return Themes.SetTheme(name)
 		end
 
+		function AppleGlassUI:SetAccent(accentName)
+			return Themes.SetAccent(accentName)
+		end
+
 		function AppleGlassUI:SetGlassQuality(level)
 			GlassSurface.SetQuality(level)
 		end
 
 		function AppleGlassUI:SetWorldBlur(enabled)
 			GlassSurface.SetWorldBlur(enabled)
+		end
+
+		function AppleGlassUI:SetBackgroundDim(enabled)
+			GlassSurface.SetBackgroundDim(enabled)
+		end
+
+		-- value: 0 (opaque) .. 0.9 (most see-through), or nil to restore the theme default
+		function AppleGlassUI:SetWindowTransparency(value)
+			GlassSurface.SetWindowTransparency(value)
+		end
+
+		function AppleGlassUI:GetWindowTransparency()
+			return GlassSurface.GetWindowTransparency()
 		end
 
 		function AppleGlassUI:Unload()
@@ -3852,7 +4651,7 @@ local Window = Library:CreateWindow({
 	Title = "System Settings",
 	Theme = "MacBookDark",
 	GlassQuality = "High",
-	WorldBlur = false,
+	WorldBlur = true,
 	Width = 740,
 	Height = 500,
 })
@@ -3874,7 +4673,7 @@ ActionsGroup:AddButton({
 		Library:Notify({
 			Title = "General",
 			Content = "Settings applied.",
-			Duration = 2.5,
+			Duration = 6,
 		})
 	end,
 })
@@ -3944,7 +4743,7 @@ local SlidersGroup = SlidersTab:AddSection({
 })
 
 SlidersGroup:AddSlider("MasterOpacity", {
-	Title = "Window Transparency",
+	Title = "Display Brightness",
 	Min = 0,
 	Max = 100,
 	Default = 72,
@@ -4065,6 +4864,11 @@ ThemeGroup:AddDropdown("ActiveThemePicker", {
 	end,
 })
 
+ThemeGroup:AddAccentPicker("AccentColor", {
+	Title = "Accent Color",
+	Default = "Graphite",
+})
+
 ThemeGroup:AddSmallDropdown("GlassQualityPicker", {
 	Title = "Glass Quality",
 	Searchable = false,
@@ -4076,15 +4880,43 @@ ThemeGroup:AddSmallDropdown("GlassQualityPicker", {
 })
 
 ThemeGroup:AddToggle("WorldBlurToggle", {
-	Title = "Background 3D World Blur",
-	Description = "Optional Lighting BlurEffect behind window",
-	Default = false,
+	Title = "Background Blur",
+	Description = "Frosted world blur, only while Glass Quality is not Off",
+	Default = true,
 	Callback = function(v)
 		Library:SetWorldBlur(v)
+	end,
+})
+
+ThemeGroup:AddSlider("WindowTransparency", {
+	Title = "Window Transparency",
+	Min = 0,
+	Max = 90,
+	Default = 16,
+	Rounding = 0,
+	Suffix = "%",
+	Height = 26,
+	Callback = function(v)
+		Library:SetWindowTransparency(v / 100)
+	end,
+})
+
+ThemeGroup:AddToggle("BackgroundDimToggle", {
+	Title = "Background Dimming",
+	Description = "Darken the game around the window (vignette)",
+	Default = false,
+	Callback = function(v)
+		Library:SetBackgroundDim(v)
 	end,
 })
 
 ThemeGroup:AddParagraph({
 	Title = "About System Settings UI",
 	Content = "1:1 macOS GroupedFormStyle monochrome interface (MacBookDark, MacBookBlack, MacBookGrey, MacBookWhite). Use the traffic lights top-left or RightControl to toggle.",
+})
+
+Library:Notify({
+	Title = "System Settings",
+	Content = "Ready. Pick an Accent Color (Green, Blue, etc.) inside Appearance.",
+	Duration = 6,
 })

@@ -10,6 +10,7 @@ local CheckboxElement = require("Elements/Checkbox")
 local SliderElement = require("Elements/Slider")
 local DropdownElement = require("Elements/Dropdown")
 local ParagraphElement = require("Elements/Paragraph")
+local AccentPickerElement = require("Elements/AccentPicker")
 
 local Section = {}
 Section.__index = Section
@@ -235,6 +236,15 @@ end
 
 function Section:AddParagraph(cfg)
 	return ParagraphElement.New(self, cfg)
+end
+
+function Section:AddAccentPicker(flag, cfg)
+	if type(flag) == "table" then
+		cfg = flag
+		flag = cfg.Flag or cfg.Title
+	end
+	local ctrl = AccentPickerElement.New(self, cfg, flag)
+	return self:_registerOption(flag, ctrl)
 end
 
 return Section
