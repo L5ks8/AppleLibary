@@ -82,6 +82,7 @@ flowchart TD
 - [[09_macOS_System_Settings_1to1]] — Exakte 1:1 macOS Sonoma/Sequoia System-Settings-Nachbildung (`GroupedFormStyle`, flache Rows + Inset-Hairlines, `NSPopUpButton`)
 - [[10_UIShadow_Minimize_Notifications_And_Accents]] — Native `UIShadow` Gauß-Schatten, Scale-to-Pill Minimize, macOS Notification Banners & Accent Colors (`Graphite`/`Blue`/`Green`/...)
 - [[11_Global_Settings_Search_And_Highlight]] — Globale Settings-Suche mit RichText-Highlighting, Score %, Auto-Tab-Navigation, Smooth Scroll & Row-Highlight-Pulse
+- [[12_Keybind_Input_Segmented_ColorPicker_And_Inline_Accessories]] — `Keybind`, `Input`, `Segmented`, `ColorPicker` + Inline-Kombinationen (`AddKeybind`/`AddInput`/`AddColorPicker`) in einer Row
 
 ### 03 — Komponenten & Spezifikationen
 - [[01_Window_And_Chrome]] — Traffic Lights, Translucency Sidebar, Toolbar, Drag/Resize & Mobile Pill

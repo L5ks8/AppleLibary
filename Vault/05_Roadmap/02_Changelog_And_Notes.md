@@ -95,6 +95,13 @@ Dieser Bereich dient als lebendiges Logbuch für alle künftigen Design-Ideen, R
   - **Sidebar Search UI & Navigation (`Window.lua`):** `×`-Clear-Button + Fokus-Ring in `SidebarSearch`, dynamische `Search Results (N)`-Liste mit Bullet-Dot, Score %, Wrapping über `TextService:GetTextSize` (`Overlaps = 0`) sowie `Window:NavigateToSearchItem` (Tab-Wechsel + Quint-Out Smooth-Scroll + pulsierender `SearchRowHighlight`-Rahmen).
 - **Live-Verifikation (`L5ks8`):** `luau-lsp` `0` Issues (`TopLocals_Lib=3`, `TopLocals_Showcase=12`), Live-Tests mit `"sc"` (`11` Results, `Overlaps=0`), `"blur"` (Klick auf `Background Blur` `97%` → automatischer Sprung in `Appearance` + aktiver `SearchRowHighlight` Screenshot-verifiziert) und `×`-Clear-Button (`0` Konsolen-Fehler) · Doku: [[11_Global_Settings_Search_And_Highlight]].
 
+## Eintrag #11 — 2026-12-05: Keybind, Input, Segmented, ColorPicker & Inline Row-Accessories
+- **Idee / Entscheidung:**
+  - Vier neue eigenständige Controls erstellt: `src/Elements/Keybind.lua` (`Toggle`/`Hold`/`Always` Popover-Modi + Capture), `src/Elements/Input.lua` (Clear-`×`, `NumericOnly`, `MaxLength`, Focus-Ring), `src/Elements/Segmented.lua` (`Spring.Snappy` Thumb) und `src/Elements/ColorPicker.lua` (SV-Canvas, Hue/Opacity-Bars, Hex-Box auf `OverlayLayer`).
+  - `Toggle`, `Button` und `Checkbox` mit `RightControls`-Leiste erweitert: akzeptieren jetzt sowohl inline-Config (`Keybind`, `Input`, `ColorPicker`) als auch nachträgliches Chaining (`:AddKeybind`, `:AddInput`, `:AddColorPicker`) in derselben Row ohne Label-Overlap.
+  - Zusätzliche Akzentfarben entfernt (`Themes.lua`, `Window.lua`), sodass nur eingeschaltete Toggles macOS-Blau sind; `BackdropDim`-Tokens (`Themes.lua`, `GlassSurface.lua`) und `Themes.Bind` Property-Merge / `RestorePill` (`Window.lua`) gefixt.
+- **Live-Verifikation (`L5ks8`):** `luau-lsp` `0` Fehler (`TopLocals_Lib=3`, `TopLocals_Showcase=14`), Live-Screenshots für `General` (`Quick Action [G]`, `Teleport [Input][Go]`, `Automatic Sync [F][Toggle]`, `Custom Speed [50][Toggle]`, `Overlaps=0`), `Inputs & Pickers` (offener `ColorPicker`-Popover, `NumericOnly="123.5"`, `Segmented` auf `High`) und Suche `"esp"` (`Search Results (6)`) verifiziert · Doku: [[12_Keybind_Input_Segmented_ColorPicker_And_Inline_Accessories]].
+
 ---
 
 ---

@@ -2072,6 +2072,1615 @@ __MODULES["Components/Notification"] = function(require)
 	return Notification
 end
 
+__MODULES["Elements/Keybind"] = function(require)
+	-- Elements/Keybind.lua: 1:1 macOS Keycap Hotkey Picker (Standalone Row & Inline Accessory with Toggle/Hold/Always Modes)
+
+	local TextService = game:GetService("TextService")
+	local UserInputService = game:GetService("UserInputService")
+
+	local InstanceUtil = require("Utils/Instance")
+	local Icons = require("Utils/Icons")
+	local Themes = require("Themes/Themes")
+	local GlassSurface = require("Glass/GlassSurface")
+	local Spring = require("Motion/Spring")
+	local Signal = require("Core/Signal")
+
+	local Keybind = {}
+	Keybind.__index = Keybind
+
+	local KEY_ALIASES = {
+		RightControl = "RCtrl",
+		LeftControl = "LCtrl",
+		RightShift = "RShift",
+		LeftShift = "LShift",
+		RightAlt = "RAlt",
+		LeftAlt = "LAlt",
+		Space = "Space",
+		Return = "Enter",
+		Backspace = "Back",
+		Escape = "Esc",
+		MouseButton2 = "MB2",
+		MouseButton3 = "MB3",
+	}
+
+	local function normalizeKey(raw)
+		if raw == nil or raw == false or raw == "" or raw == "None" then
+			return nil
+		end
+		if typeof(raw) == "EnumItem" then
+			if raw.EnumType == Enum.KeyCode or raw.EnumType == Enum.UserInputType then
+				return raw
+			end
+			return nil
+		end
+		if type(raw) == "string" then
+			if raw == "MB2" then
+				return Enum.UserInputType.MouseButton2
+			elseif raw == "MB3" then
+				return Enum.UserInputType.MouseButton3
+			end
+			local okK, kc = pcall(function()
+				return Enum.KeyCode[raw]
+			end)
+			if okK and typeof(kc) == "EnumItem" then
+				return kc
+			end
+			local okU, ut = pcall(function()
+				return Enum.UserInputType[raw]
+			end)
+			if okU and typeof(ut) == "EnumItem" then
+				return ut
+			end
+		end
+		return nil
+	end
+
+	local function formatKey(key)
+		if key == nil then
+			return "None"
+		end
+		if typeof(key) == "EnumItem" then
+			return KEY_ALIASES[key.Name] or key.Name
+		end
+		return tostring(key)
+	end
+
+	local function normalizeMode(m)
+		if m == "Hold" or m == "Always" then
+			return m
+		end
+		return "Toggle"
+	end
+
+	function Keybind.CreateWidget(section, parent, cfg, flag)
+		cfg = cfg or {}
+		local defaultKey = normalizeKey(cfg.Default ~= nil and cfg.Default or cfg.Key)
+		local defaultMode = normalizeMode(cfg.Mode)
+		local layoutOrder = tonumber(cfg.LayoutOrder) or 10
+
+		local pill = InstanceUtil.Create("TextButton", {
+			Name = "KeybindPill_" .. tostring(flag or "Key"),
+			Size = UDim2.new(0, 48, 0, 24),
+			AutoButtonColor = false,
+			Font = Enum.Font.GothamMedium,
+			Text = "",
+			TextSize = 11,
+			BorderSizePixel = 0,
+			LayoutOrder = layoutOrder,
+			ZIndex = 24,
+			Parent = parent,
+		})
+		InstanceUtil.AddCorner(pill, 6)
+		Themes.Bind(pill, {
+			BackgroundColor3 = "ControlBg",
+			BackgroundTransparency = "ControlTransparency",
+			TextColor3 = "TextPrimary",
+		})
+		local pillStroke = InstanceUtil.AddStroke(pill, Color3.new(1, 1, 1), 1, 0.72)
+		Themes.Bind(pillStroke, { Color = "Hairline" })
+
+		local changedSignal = Signal.new()
+		local clickSignal = Signal.new()
+		local activePopover = nil
+
+		local self = setmetatable({
+			Flag = flag,
+			Value = defaultKey,
+			Mode = defaultMode,
+			State = (defaultMode == "Always"),
+			Listening = false,
+			Callback = cfg.Callback,
+			Changed = changedSignal,
+			Instance = pill,
+		}, Keybind)
+
+		local function closePopover()
+			if activePopover and activePopover.Parent then
+				activePopover:Destroy()
+			end
+			activePopover = nil
+		end
+
+		local function updatePillVisual()
+			local display = self.Listening and "..." or formatKey(self.Value)
+			pill.Text = display
+			local bounds = TextService:GetTextSize(display, 11, Enum.Font.GothamMedium, Vector2.new(200, 24))
+			local w = math.clamp(math.ceil(bounds.X) + 18, 36, 108)
+			pill.Size = UDim2.new(0, w, 0, 24)
+			local theme = Themes.Get()
+			if self.Listening then
+				pillStroke.Color = theme.TextSecondary
+				pillStroke.Transparency = 0.25
+			elseif self.Value == nil then
+				pill.TextColor3 = theme.TextMuted
+				pillStroke.Color = theme.Hairline
+				pillStroke.Transparency = 0.72
+			else
+				pill.TextColor3 = theme.TextPrimary
+				pillStroke.Color = theme.Hairline
+				pillStroke.Transparency = 0.72
+			end
+		end
+
+		function self:GetValue()
+			return self.Value
+		end
+
+		function self:SetValue(newKey, silent)
+			local norm = normalizeKey(newKey)
+			self.Value = norm
+			self.Listening = false
+			updatePillVisual()
+			if not silent then
+				changedSignal:Fire(norm, self.Mode)
+			end
+		end
+
+		function self:GetMode()
+			return self.Mode
+		end
+
+		function self:SetMode(modeName, silent)
+			local norm = normalizeMode(modeName)
+			self.Mode = norm
+			self.State = (norm == "Always")
+			if not silent then
+				changedSignal:Fire(self.Value, self.Mode)
+				if norm == "Always" then
+					clickSignal:Fire(true)
+					if type(self.Callback) == "function" then
+						task.spawn(self.Callback, true)
+					end
+				end
+			end
+		end
+
+		function self:GetState()
+			if self.Mode == "Always" then
+				return true
+			end
+			return self.State
+		end
+
+		function self:OnChanged(fn)
+			return changedSignal:Connect(fn)
+		end
+
+		function self:OnClick(fn)
+			return clickSignal:Connect(fn)
+		end
+
+		local function openModeMenu()
+			closePopover()
+			local window = section.Window
+			window:SetActivePopover(closePopover)
+
+			local overlay = window.OverlayLayer
+			local origin = overlay.AbsolutePosition
+			local overlaySize = overlay.AbsoluteSize
+			local pPos = pill.AbsolutePosition
+			local pSize = pill.AbsoluteSize
+
+			local popW = 128
+			local modes = { "Toggle", "Hold", "Always" }
+			local popH = (#modes * 26) + 1 + 26 + 10
+			local targetX = math.clamp((pPos.X - origin.X) + pSize.X - popW, 8, math.max(8, overlaySize.X - popW - 8))
+			local targetY = (pPos.Y - origin.Y) + pSize.Y + 4
+			if targetY + popH > overlaySize.Y - 12 then
+				targetY = math.max(12, (pPos.Y - origin.Y) - popH - 4)
+			end
+
+			local holder = InstanceUtil.Create("Frame", {
+				Name = "KeybindModePopover",
+				Position = UDim2.new(0, targetX, 0, targetY),
+				Size = UDim2.new(0, popW, 0, popH),
+				BackgroundTransparency = 1,
+				ZIndex = 548,
+				Parent = overlay,
+			})
+			activePopover = holder
+
+			local pop = InstanceUtil.Create("Frame", {
+				Name = "PopoverBody",
+				Size = UDim2.new(1, 0, 1, 0),
+				ClipsDescendants = true,
+				ZIndex = 550,
+				Parent = holder,
+			})
+			GlassSurface.AddShadow(pop, { Blur = 18, OffsetY = 5, Transparency = 0.56, LightTransparency = 0.78 })
+			InstanceUtil.AddCorner(pop, 8)
+			Themes.Bind(pop, {
+				BackgroundColor3 = "PopoverBg",
+				BackgroundTransparency = "PopoverTransparency",
+			})
+			local popStroke = InstanceUtil.AddStroke(pop, Color3.new(1, 1, 1), 1, 0.72)
+			Themes.Bind(popStroke, { Color = "Hairline" })
+			InstanceUtil.AddPadding(pop, 5, 5, 5, 5)
+			local popScale = InstanceUtil.Create("UIScale", { Scale = 0.95, Parent = holder })
+			Spring.Tween(popScale, { Scale = 1 }, "Fast")
+
+			local yOff = 0
+			for _, mName in ipairs(modes) do
+				local selected = (self.Mode == mName)
+				local btn = InstanceUtil.Create("TextButton", {
+					Name = "Mode_" .. mName,
+					Position = UDim2.new(0, 0, 0, yOff),
+					Size = UDim2.new(1, 0, 0, 26),
+					BackgroundColor3 = Themes.Get().SidebarActiveBg,
+					BackgroundTransparency = 1,
+					BorderSizePixel = 0,
+					AutoButtonColor = false,
+					Text = "",
+					ZIndex = 552,
+					Parent = pop,
+				})
+				InstanceUtil.AddCorner(btn, 5)
+
+				if selected then
+					local chk = Icons.Checkmark(btn, Themes.Get().TextPrimary, 10, 554)
+					chk.AnchorPoint = Vector2.new(0, 0.5)
+					chk.Position = UDim2.new(0, 8, 0.5, 0)
+				end
+
+				InstanceUtil.Create("TextLabel", {
+					Position = UDim2.new(0, 26, 0, 0),
+					Size = UDim2.new(1, -30, 1, 0),
+					BackgroundTransparency = 1,
+					Font = Enum.Font.GothamMedium,
+					Text = mName,
+					TextSize = 12,
+					TextColor3 = selected and Themes.Get().TextPrimary or Themes.Get().TextSecondary,
+					TextXAlignment = Enum.TextXAlignment.Left,
+					ZIndex = 553,
+					Parent = btn,
+				})
+
+				btn.MouseEnter:Connect(function()
+					btn.BackgroundTransparency = 0.28
+				end)
+				btn.MouseLeave:Connect(function()
+					btn.BackgroundTransparency = 1
+				end)
+				btn.MouseButton1Click:Connect(function()
+					self:SetMode(mName, false)
+					closePopover()
+				end)
+				yOff += 26
+			end
+
+			local sep = InstanceUtil.Create("Frame", {
+				Position = UDim2.new(0, 4, 0, yOff),
+				Size = UDim2.new(1, -8, 0, 1),
+				BorderSizePixel = 0,
+				ZIndex = 552,
+				Parent = pop,
+			})
+			Themes.Bind(sep, {
+				BackgroundColor3 = "RowDivider",
+				BackgroundTransparency = "RowDividerTrans",
+			})
+
+			local clearBtn = InstanceUtil.Create("TextButton", {
+				Name = "Mode_Clear",
+				Position = UDim2.new(0, 0, 0, yOff + 1),
+				Size = UDim2.new(1, 0, 0, 26),
+				BackgroundColor3 = Themes.Get().CardHover,
+				BackgroundTransparency = 1,
+				BorderSizePixel = 0,
+				AutoButtonColor = false,
+				Text = "",
+				ZIndex = 552,
+				Parent = pop,
+			})
+			InstanceUtil.AddCorner(clearBtn, 5)
+			InstanceUtil.Create("TextLabel", {
+				Position = UDim2.new(0, 26, 0, 0),
+				Size = UDim2.new(1, -30, 1, 0),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.Gotham,
+				Text = "Clear Key",
+				TextSize = 12,
+				TextColor3 = Themes.Get().TextMuted,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				ZIndex = 553,
+				Parent = clearBtn,
+			})
+			clearBtn.MouseEnter:Connect(function()
+				clearBtn.BackgroundTransparency = 0.35
+			end)
+			clearBtn.MouseLeave:Connect(function()
+				clearBtn.BackgroundTransparency = 1
+			end)
+			clearBtn.MouseButton1Click:Connect(function()
+				self:SetValue(nil, false)
+				closePopover()
+			end)
+		end
+
+		local trove = section.Window.Trove
+		trove:Add(changedSignal)
+		trove:Add(clickSignal)
+		trove:Add(closePopover)
+		trove:Add(Themes.OnChanged(function()
+			updatePillVisual()
+		end))
+
+		trove:Connect(pill.MouseEnter, function()
+			if not self.Listening then
+				Spring.Tween(pill, { BackgroundColor3 = Themes.Get().ControlHover }, "Fast")
+			end
+		end)
+		trove:Connect(pill.MouseLeave, function()
+			if not self.Listening then
+				Spring.Tween(pill, { BackgroundColor3 = Themes.Get().ControlBg }, "Fast")
+			end
+		end)
+
+		trove:Connect(pill.MouseButton1Click, function()
+			closePopover()
+			self.Listening = true
+			section.Window._capturingKeybind = true
+			updatePillVisual()
+		end)
+
+		trove:Connect(pill.MouseButton2Click, function()
+			if activePopover then
+				closePopover()
+			else
+				openModeMenu()
+			end
+		end)
+
+		trove:Connect(UserInputService.InputBegan, function(input, gpe)
+			if self.Listening then
+				if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.MouseButton1 then
+					return
+				end
+				if input.UserInputType == Enum.UserInputType.Keyboard then
+					if input.KeyCode == Enum.KeyCode.Escape or input.KeyCode == Enum.KeyCode.Backspace then
+						self:SetValue(nil, false)
+					elseif input.KeyCode ~= Enum.KeyCode.Unknown then
+						self:SetValue(input.KeyCode, false)
+					end
+				elseif input.UserInputType == Enum.UserInputType.MouseButton2 or input.UserInputType == Enum.UserInputType.MouseButton3 then
+					self:SetValue(input.UserInputType, false)
+				end
+				task.defer(function()
+					section.Window._capturingKeybind = false
+				end)
+				return
+			end
+
+			if gpe or section.Window._capturingKeybind or UserInputService:GetFocusedTextBox() ~= nil then
+				return
+			end
+			if not self.Value or not pill.Parent then
+				return
+			end
+
+			local matches = false
+			if self.Value.EnumType == Enum.KeyCode then
+				matches = (input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode == self.Value)
+			elseif self.Value.EnumType == Enum.UserInputType then
+				matches = (input.UserInputType == self.Value)
+			end
+
+			if not matches then
+				return
+			end
+
+			if self.Mode == "Toggle" then
+				self.State = not self.State
+				clickSignal:Fire(self.State)
+				if type(self.Callback) == "function" then
+					task.spawn(self.Callback, self.State)
+				end
+			elseif self.Mode == "Hold" then
+				self.State = true
+				clickSignal:Fire(true)
+				if type(self.Callback) == "function" then
+					task.spawn(self.Callback, true)
+				end
+			else
+				clickSignal:Fire(true)
+				if type(self.Callback) == "function" then
+					task.spawn(self.Callback, true)
+				end
+			end
+		end)
+
+		trove:Connect(UserInputService.InputEnded, function(input)
+			if self.Listening or self.Mode ~= "Hold" or not self.Value then
+				return
+			end
+			local matches = false
+			if self.Value.EnumType == Enum.KeyCode then
+				matches = (input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode == self.Value)
+			elseif self.Value.EnumType == Enum.UserInputType then
+				matches = (input.UserInputType == self.Value)
+			end
+			if matches and self.State then
+				self.State = false
+				clickSignal:Fire(false)
+				if type(self.Callback) == "function" then
+					task.spawn(self.Callback, false)
+				end
+			end
+		end)
+
+		updatePillVisual()
+		if flag and section.Library and section.Library.Options then
+			section.Library.Options[flag] = self
+		end
+		return self
+	end
+
+	function Keybind.New(section, cfg, flag)
+		cfg = cfg or {}
+		local title = tostring(cfg.Title or cfg.Name or "Keybind")
+		local desc = cfg.Description and tostring(cfg.Description) or nil
+		local hasDesc = desc ~= nil and desc ~= ""
+		local rowH = hasDesc and 52 or 40
+
+		local row = InstanceUtil.Create("Frame", {
+			Name = "Keybind_" .. tostring(flag or title),
+			Size = UDim2.new(1, 0, 0, rowH),
+			BackgroundTransparency = 1,
+			ZIndex = 22,
+		})
+		InstanceUtil.AddPadding(row, 8, 12, 8, 12)
+
+		local widget = Keybind.CreateWidget(section, row, cfg, flag)
+		local pill = widget.Instance
+		pill.AnchorPoint = Vector2.new(1, 0.5)
+		pill.Position = UDim2.new(1, 0, 0.5, 0)
+
+		local cutW = -(pill.Size.X.Offset + 14)
+		local titleLbl = InstanceUtil.Create("TextLabel", {
+			Position = UDim2.new(0, 0, 0, hasDesc and 1 or 0),
+			Size = UDim2.new(1, cutW, 0, hasDesc and 18 or (rowH - 16)),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.GothamMedium,
+			Text = title,
+			TextSize = 13,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			ZIndex = 23,
+			Parent = row,
+		})
+		Themes.Bind(titleLbl, { TextColor3 = "TextPrimary" })
+
+		local descLbl = nil
+		if hasDesc then
+			descLbl = InstanceUtil.Create("TextLabel", {
+				Position = UDim2.new(0, 0, 0, 19),
+				Size = UDim2.new(1, cutW, 0, 15),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.Gotham,
+				Text = desc,
+				TextSize = 11,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextTruncate = Enum.TextTruncate.AtEnd,
+				ZIndex = 23,
+				Parent = row,
+			})
+			Themes.Bind(descLbl, { TextColor3 = "TextMuted" })
+		end
+
+		section.Window.Trove:Connect(pill:GetPropertyChangedSignal("Size"), function()
+			local nextCut = -(pill.Size.X.Offset + 14)
+			titleLbl.Size = UDim2.new(1, nextCut, 0, hasDesc and 18 or (rowH - 16))
+			if descLbl then
+				descLbl.Size = UDim2.new(1, nextCut, 0, 15)
+			end
+		end)
+
+		widget.Row = row
+		section:AttachRow(row, {
+			Title = title,
+			Description = desc or "",
+			Kind = "Keybind",
+		})
+		return widget
+	end
+
+	return Keybind
+end
+
+__MODULES["Elements/Input"] = function(require)
+	-- Elements/Input.lua: 1:1 macOS Rounded Text Input Field (Standalone Row & Inline Accessory)
+
+	local InstanceUtil = require("Utils/Instance")
+	local Icons = require("Utils/Icons")
+	local Themes = require("Themes/Themes")
+	local Spring = require("Motion/Spring")
+	local Signal = require("Core/Signal")
+
+	local Input = {}
+	Input.__index = Input
+
+	local function sanitizeNumeric(str)
+		local out = {}
+		local hasDot = false
+		for i = 1, #str do
+			local ch = string.sub(str, i, i)
+			if ch >= "0" and ch <= "9" then
+				table.insert(out, ch)
+			elseif ch == "-" and #out == 0 then
+				table.insert(out, ch)
+			elseif ch == "." and not hasDot then
+				hasDot = true
+				table.insert(out, ch)
+			end
+		end
+		return table.concat(out)
+	end
+
+	function Input.CreateWidget(section, parent, cfg, flag)
+		cfg = cfg or {}
+		local defaultText = tostring(cfg.Default or "")
+		local placeholder = tostring(cfg.Placeholder or "Enter value...")
+		local numericOnly = cfg.NumericOnly == true or cfg.Numeric == true
+		local finishedOnly = cfg.Finished == true
+		local maxLen = tonumber(cfg.MaxLength)
+		local width = math.clamp(tonumber(cfg.Width) or 184, 54, 250)
+		local layoutOrder = tonumber(cfg.LayoutOrder) or 20
+
+		if numericOnly then
+			defaultText = sanitizeNumeric(defaultText)
+		end
+		if maxLen and #defaultText > maxLen then
+			defaultText = string.sub(defaultText, 1, maxLen)
+		end
+
+		local wrap = InstanceUtil.Create("Frame", {
+			Name = "InputField_" .. tostring(flag or "Input"),
+			Size = UDim2.new(0, width, 0, 26),
+			BorderSizePixel = 0,
+			Active = true,
+			LayoutOrder = layoutOrder,
+			ZIndex = 23,
+			Parent = parent,
+		})
+		InstanceUtil.AddCorner(wrap, 6)
+		Themes.Bind(wrap, {
+			BackgroundColor3 = "SearchBg",
+			BackgroundTransparency = "SearchTrans",
+		})
+		local stroke = InstanceUtil.AddStroke(wrap, Color3.new(1, 1, 1), 1, 0.76)
+		Themes.Bind(stroke, { Color = "Hairline" })
+
+		local box = InstanceUtil.Create("TextBox", {
+			Name = "InputBox",
+			Position = UDim2.new(0, 8, 0, 0),
+			Size = UDim2.new(1, -26, 1, 0),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.Gotham,
+			PlaceholderText = placeholder,
+			Text = defaultText,
+			TextSize = 12,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			ClearTextOnFocus = cfg.ClearTextOnFocus == true,
+			ZIndex = 24,
+			Parent = wrap,
+		})
+		Themes.Bind(box, {
+			TextColor3 = "TextPrimary",
+			PlaceholderColor3 = "TextMuted",
+		})
+
+		local clearBtn = InstanceUtil.Create("TextButton", {
+			Name = "ClearInputBtn",
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -3, 0.5, 0),
+			Size = UDim2.new(0, 16, 0, 16),
+			BackgroundTransparency = 1,
+			Text = "",
+			AutoButtonColor = false,
+			Visible = defaultText ~= "",
+			ZIndex = 25,
+			Parent = wrap,
+		})
+		local cIcon, cParts = Icons.Close(clearBtn, Themes.Get().TextMuted, 8, 26)
+		cIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+		cIcon.Position = UDim2.new(0.5, 0, 0.5, 0)
+
+		local changedSignal = Signal.new()
+		local self = setmetatable({
+			Flag = flag,
+			Value = defaultText,
+			Callback = cfg.Callback,
+			Changed = changedSignal,
+			Instance = wrap,
+			TextBox = box,
+		}, Input)
+
+		local adjusting = false
+
+		local function applyFilter(raw)
+			local v = tostring(raw or "")
+			if numericOnly then
+				v = sanitizeNumeric(v)
+			end
+			if maxLen and #v > maxLen then
+				v = string.sub(v, 1, maxLen)
+			end
+			return v
+		end
+
+		function self:GetValue()
+			return self.Value
+		end
+
+		function self:SetValue(val, silent)
+			local filtered = applyFilter(val)
+			self.Value = filtered
+			adjusting = true
+			box.Text = filtered
+			adjusting = false
+			clearBtn.Visible = filtered ~= ""
+			if not silent then
+				changedSignal:Fire(filtered)
+				if type(self.Callback) == "function" then
+					task.spawn(self.Callback, filtered)
+				end
+			end
+		end
+
+		function self:OnChanged(fn)
+			return changedSignal:Connect(fn)
+		end
+
+		local trove = section.Window.Trove
+		trove:Add(changedSignal)
+		trove:Add(Themes.OnChanged(function(theme)
+			Icons.SetColor(cParts, theme.TextMuted)
+		end))
+
+		trove:Connect(box.Focused, function()
+			Spring.Tween(stroke, { Color = Themes.Get().TextSecondary, Transparency = 0.25 }, "Fast")
+		end)
+
+		trove:Connect(box.FocusLost, function(enterPressed)
+			Spring.Tween(stroke, { Color = Themes.Get().Hairline, Transparency = 0.76 }, "Fast")
+			local filtered = applyFilter(box.Text)
+			if filtered ~= box.Text then
+				adjusting = true
+				box.Text = filtered
+				adjusting = false
+			end
+			clearBtn.Visible = filtered ~= ""
+			if finishedOnly or enterPressed then
+				self.Value = filtered
+				changedSignal:Fire(filtered)
+				if type(self.Callback) == "function" then
+					task.spawn(self.Callback, filtered, enterPressed)
+				end
+			end
+		end)
+
+		trove:Connect(box:GetPropertyChangedSignal("Text"), function()
+			if adjusting then
+				return
+			end
+			local filtered = applyFilter(box.Text)
+			if filtered ~= box.Text then
+				adjusting = true
+				box.Text = filtered
+				adjusting = false
+			end
+			clearBtn.Visible = filtered ~= ""
+			self.Value = filtered
+			if not finishedOnly then
+				changedSignal:Fire(filtered)
+				if type(self.Callback) == "function" then
+					task.spawn(self.Callback, filtered, false)
+				end
+			end
+		end)
+
+		trove:Connect(clearBtn.MouseButton1Click, function()
+			self:SetValue("", false)
+		end)
+
+		if flag and section.Library and section.Library.Options then
+			section.Library.Options[flag] = self
+		end
+		return self
+	end
+
+	function Input.New(section, cfg, flag)
+		cfg = cfg or {}
+		local title = tostring(cfg.Title or cfg.Name or "Input")
+		local desc = cfg.Description and tostring(cfg.Description) or nil
+		local hasDesc = desc ~= nil and desc ~= ""
+		local rowH = hasDesc and 52 or 40
+
+		local row = InstanceUtil.Create("Frame", {
+			Name = "Input_" .. tostring(flag or title),
+			Size = UDim2.new(1, 0, 0, rowH),
+			BackgroundTransparency = 1,
+			ZIndex = 22,
+		})
+		InstanceUtil.AddPadding(row, 8, 12, 8, 12)
+
+		local widget = Input.CreateWidget(section, row, cfg, flag)
+		local fieldWrap = widget.Instance
+		fieldWrap.AnchorPoint = Vector2.new(1, 0.5)
+		fieldWrap.Position = UDim2.new(1, 0, 0.5, 0)
+
+		local cutW = -(fieldWrap.Size.X.Offset + 14)
+		local titleLbl = InstanceUtil.Create("TextLabel", {
+			Position = UDim2.new(0, 0, 0, hasDesc and 1 or 0),
+			Size = UDim2.new(1, cutW, 0, hasDesc and 18 or (rowH - 16)),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.GothamMedium,
+			Text = title,
+			TextSize = 13,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			ZIndex = 23,
+			Parent = row,
+		})
+		Themes.Bind(titleLbl, { TextColor3 = "TextPrimary" })
+
+		if hasDesc then
+			local descLbl = InstanceUtil.Create("TextLabel", {
+				Position = UDim2.new(0, 0, 0, 19),
+				Size = UDim2.new(1, cutW, 0, 15),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.Gotham,
+				Text = desc,
+				TextSize = 11,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextTruncate = Enum.TextTruncate.AtEnd,
+				ZIndex = 23,
+				Parent = row,
+			})
+			Themes.Bind(descLbl, { TextColor3 = "TextMuted" })
+		end
+
+		widget.Row = row
+		section:AttachRow(row, {
+			Title = title,
+			Description = desc or "",
+			Kind = "Input",
+		})
+		return widget
+	end
+
+	return Input
+end
+
+__MODULES["Elements/ColorPicker"] = function(require)
+	-- Elements/ColorPicker.lua: 1:1 macOS Color Well + NSMenu HSV/Alpha Popover (Standalone & Inline Accessory)
+
+	local UserInputService = game:GetService("UserInputService")
+
+	local InstanceUtil = require("Utils/Instance")
+	local Themes = require("Themes/Themes")
+	local GlassSurface = require("Glass/GlassSurface")
+	local Spring = require("Motion/Spring")
+	local Signal = require("Core/Signal")
+
+	local ColorPicker = {}
+	ColorPicker.__index = ColorPicker
+
+	local function colorToHex(c3)
+		local r = math.clamp(math.round(c3.R * 255), 0, 255)
+		local g = math.clamp(math.round(c3.G * 255), 0, 255)
+		local b = math.clamp(math.round(c3.B * 255), 0, 255)
+		return string.format("#%02X%02X%02X", r, g, b)
+	end
+
+	local function parseHex(str)
+		if type(str) ~= "string" then
+			return nil
+		end
+		local clean = str:gsub("#", ""):gsub("%s+", "")
+		if #clean ~= 6 or not clean:match("^[0-9a-fA-F]+$") then
+			return nil
+		end
+		local r = tonumber(string.sub(clean, 1, 2), 16)
+		local g = tonumber(string.sub(clean, 3, 4), 16)
+		local b = tonumber(string.sub(clean, 5, 6), 16)
+		if r and g and b then
+			return Color3.fromRGB(r, g, b)
+		end
+		return nil
+	end
+
+	function ColorPicker.CreateWidget(section, parent, cfg, flag)
+		cfg = cfg or {}
+		local inline = cfg.Inline == true
+		local showAlpha = cfg.Alpha ~= false
+		local initialColor = typeof(cfg.Default) == "Color3" and cfg.Default or Color3.fromRGB(235, 235, 240)
+		local initialAlpha = math.clamp(tonumber(cfg.Transparency) or 0, 0, 1)
+		local layoutOrder = tonumber(cfg.LayoutOrder) or 30
+
+		local h, s, v = Color3.toHSV(initialColor)
+		local triggerW = inline and 24 or 90
+
+		local trigger = InstanceUtil.Create("TextButton", {
+			Name = "ColorTrigger_" .. tostring(flag or "Color"),
+			Size = UDim2.new(0, triggerW, 0, 22),
+			BackgroundTransparency = 1,
+			AutoButtonColor = false,
+			Text = "",
+			LayoutOrder = layoutOrder,
+			ZIndex = 24,
+			Parent = parent,
+		})
+
+		local hexLabel = nil
+		if not inline then
+			hexLabel = InstanceUtil.Create("TextLabel", {
+				Name = "HexReadout",
+				Position = UDim2.new(0, 0, 0, 0),
+				Size = UDim2.new(1, -28, 1, 0),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.Gotham,
+				Text = colorToHex(initialColor),
+				TextSize = 11.5,
+				TextXAlignment = Enum.TextXAlignment.Right,
+				ZIndex = 24,
+				Parent = trigger,
+			})
+			Themes.Bind(hexLabel, { TextColor3 = "TextMuted" })
+		end
+
+		local swatch = InstanceUtil.Create("Frame", {
+			Name = "ColorSwatch",
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, 0, 0.5, 0),
+			Size = UDim2.new(0, 20, 0, 20),
+			BackgroundColor3 = initialColor,
+			BackgroundTransparency = initialAlpha * 0.65,
+			BorderSizePixel = 0,
+			ZIndex = 25,
+			Parent = trigger,
+		})
+		InstanceUtil.AddCorner(swatch, 10)
+		local swatchStroke = InstanceUtil.AddStroke(swatch, Color3.new(1, 1, 1), 1, 0.45)
+		Themes.Bind(swatchStroke, { Color = "Hairline" })
+
+		local changedSignal = Signal.new()
+		local activePopover = nil
+		local popConns = {}
+		local syncPopoverUI = nil
+
+		local self = setmetatable({
+			Flag = flag,
+			Value = initialColor,
+			Alpha = initialAlpha,
+			H = h,
+			S = s,
+			V = v,
+			Callback = cfg.Callback,
+			Changed = changedSignal,
+			Instance = trigger,
+		}, ColorPicker)
+
+		local function closePopover()
+			section.Window.WindowDragLocked = false
+			for _, conn in ipairs(popConns) do
+				pcall(function()
+					conn:Disconnect()
+				end)
+			end
+			table.clear(popConns)
+			syncPopoverUI = nil
+			if activePopover and activePopover.Parent then
+				activePopover:Destroy()
+			end
+			activePopover = nil
+		end
+
+		local function updateTrigger()
+			swatch.BackgroundColor3 = self.Value
+			swatch.BackgroundTransparency = self.Alpha * 0.65
+			if hexLabel then
+				hexLabel.Text = colorToHex(self.Value)
+			end
+		end
+
+		local function commitColor(silent)
+			self.Value = Color3.fromHSV(self.H, self.S, self.V)
+			updateTrigger()
+			if syncPopoverUI then
+				syncPopoverUI()
+			end
+			if not silent then
+				changedSignal:Fire(self.Value, self.Alpha)
+				if type(self.Callback) == "function" then
+					task.spawn(self.Callback, self.Value, self.Alpha)
+				end
+			end
+		end
+
+		function self:GetValue()
+			return self.Value, self.Alpha
+		end
+
+		function self:GetHex()
+			return colorToHex(self.Value)
+		end
+
+		function self:SetValue(newColor, newAlpha, silent)
+			if typeof(newColor) == "Color3" then
+				local nh, ns, nv = Color3.toHSV(newColor)
+				self.H = nh
+				self.S = ns
+				self.V = nv
+				self.Value = newColor
+			end
+			if type(newAlpha) == "number" then
+				self.Alpha = math.clamp(newAlpha, 0, 1)
+			end
+			commitColor(silent)
+		end
+
+		function self:OnChanged(fn)
+			return changedSignal:Connect(fn)
+		end
+
+		local function openPopover()
+			closePopover()
+			local window = section.Window
+			window:SetActivePopover(closePopover)
+
+			local overlay = window.OverlayLayer
+			local origin = overlay.AbsolutePosition
+			local overlaySize = overlay.AbsoluteSize
+			local tPos = trigger.AbsolutePosition
+			local tSize = trigger.AbsoluteSize
+
+			local popW = 220
+			local popH = showAlpha and 236 or 212
+			local targetX = math.clamp((tPos.X - origin.X) + tSize.X - popW, 8, math.max(8, overlaySize.X - popW - 8))
+			local targetY = (tPos.Y - origin.Y) + tSize.Y + 6
+			if targetY + popH > overlaySize.Y - 12 then
+				targetY = math.max(12, (tPos.Y - origin.Y) - popH - 6)
+			end
+
+			local holder = InstanceUtil.Create("Frame", {
+				Name = "ColorPickerPopoverHolder",
+				Position = UDim2.new(0, targetX, 0, targetY),
+				Size = UDim2.new(0, popW, 0, popH),
+				BackgroundTransparency = 1,
+				ZIndex = 548,
+				Parent = overlay,
+			})
+			activePopover = holder
+
+			local pop = InstanceUtil.Create("Frame", {
+				Name = "ColorPickerPopover",
+				Size = UDim2.new(1, 0, 1, 0),
+				ClipsDescendants = true,
+				Active = true,
+				ZIndex = 550,
+				Parent = holder,
+			})
+			GlassSurface.AddShadow(pop, { Blur = 22, OffsetY = 6, Transparency = 0.56, LightTransparency = 0.76 })
+			InstanceUtil.AddCorner(pop, 10)
+			Themes.Bind(pop, {
+				BackgroundColor3 = "PopoverBg",
+				BackgroundTransparency = "PopoverTransparency",
+			})
+			local popStroke = InstanceUtil.AddStroke(pop, Color3.new(1, 1, 1), 1, 0.72)
+			Themes.Bind(popStroke, { Color = "Hairline" })
+			InstanceUtil.AddPadding(pop, 12, 12, 12, 12)
+			local popScale = InstanceUtil.Create("UIScale", { Scale = 0.96, Parent = holder })
+			Spring.Tween(popScale, { Scale = 1 }, "Fast")
+
+			local theme = Themes.Get()
+
+			-- 1. Saturation / Value Canvas
+			local svFrame = InstanceUtil.Create("Frame", {
+				Name = "SVCanvas",
+				Position = UDim2.new(0, 0, 0, 0),
+				Size = UDim2.new(1, 0, 0, 122),
+				BackgroundColor3 = Color3.fromHSV(self.H, 1, 1),
+				BorderSizePixel = 0,
+				ClipsDescendants = true,
+				ZIndex = 552,
+				Parent = pop,
+			})
+			InstanceUtil.AddCorner(svFrame, 6)
+			InstanceUtil.AddStroke(svFrame, theme.Hairline, 1, 0.65)
+
+			local satOverlay = InstanceUtil.Create("Frame", {
+				Size = UDim2.new(1, 0, 1, 0),
+				BackgroundColor3 = Color3.new(1, 1, 1),
+				BorderSizePixel = 0,
+				ZIndex = 553,
+				Parent = svFrame,
+			})
+			InstanceUtil.Create("UIGradient", {
+				Transparency = NumberSequence.new({
+					NumberSequenceKeypoint.new(0, 0),
+					NumberSequenceKeypoint.new(1, 1),
+				}),
+				Parent = satOverlay,
+			})
+
+			local valOverlay = InstanceUtil.Create("Frame", {
+				Size = UDim2.new(1, 0, 1, 0),
+				BackgroundColor3 = Color3.new(0, 0, 0),
+				BorderSizePixel = 0,
+				ZIndex = 554,
+				Parent = svFrame,
+			})
+			InstanceUtil.Create("UIGradient", {
+				Rotation = 90,
+				Transparency = NumberSequence.new({
+					NumberSequenceKeypoint.new(0, 1),
+					NumberSequenceKeypoint.new(1, 0),
+				}),
+				Parent = valOverlay,
+			})
+
+			local svKnob = InstanceUtil.Create("Frame", {
+				Name = "SVKnob",
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.new(self.S, 0, 1 - self.V, 0),
+				Size = UDim2.new(0, 12, 0, 12),
+				BackgroundTransparency = 1,
+				ZIndex = 556,
+				Parent = svFrame,
+			})
+			InstanceUtil.AddCorner(svKnob, 6)
+			InstanceUtil.AddStroke(svKnob, Color3.new(1, 1, 1), 2, 0.05)
+
+			-- 2. Rainbow Hue Track
+			local hueBar = InstanceUtil.Create("Frame", {
+				Name = "HueBar",
+				Position = UDim2.new(0, 0, 0, 132),
+				Size = UDim2.new(1, 0, 0, 14),
+				BackgroundColor3 = Color3.new(1, 1, 1),
+				BorderSizePixel = 0,
+				ZIndex = 552,
+				Parent = pop,
+			})
+			InstanceUtil.AddCorner(hueBar, 7)
+			InstanceUtil.Create("UIGradient", {
+				Color = ColorSequence.new({
+					ColorSequenceKeypoint.new(0.00, Color3.fromRGB(255, 0, 0)),
+					ColorSequenceKeypoint.new(0.17, Color3.fromRGB(255, 255, 0)),
+					ColorSequenceKeypoint.new(0.33, Color3.fromRGB(0, 255, 0)),
+					ColorSequenceKeypoint.new(0.50, Color3.fromRGB(0, 255, 255)),
+					ColorSequenceKeypoint.new(0.67, Color3.fromRGB(0, 0, 255)),
+					ColorSequenceKeypoint.new(0.83, Color3.fromRGB(255, 0, 255)),
+					ColorSequenceKeypoint.new(1.00, Color3.fromRGB(255, 0, 0)),
+				}),
+				Parent = hueBar,
+			})
+
+			local hueKnob = InstanceUtil.Create("Frame", {
+				Name = "HueKnob",
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.new(self.H, 0, 0.5, 0),
+				Size = UDim2.new(0, 14, 0, 14),
+				BackgroundColor3 = Color3.new(1, 1, 1),
+				BorderSizePixel = 0,
+				ZIndex = 554,
+				Parent = hueBar,
+			})
+			InstanceUtil.AddCorner(hueKnob, 7)
+			InstanceUtil.AddStroke(hueKnob, Color3.new(0, 0, 0), 1, 0.55)
+
+			-- 3. Optional Transparency Bar (left = solid 0% trans, right = clear 100% trans)
+			local alphaBar, alphaFill, alphaKnob, alphaPctLbl = nil, nil, nil, nil
+			if showAlpha then
+				alphaBar = InstanceUtil.Create("Frame", {
+					Name = "AlphaBar",
+					Position = UDim2.new(0, 0, 0, 154),
+					Size = UDim2.new(1, 0, 0, 14),
+					BackgroundColor3 = theme.ControlBg,
+					BorderSizePixel = 0,
+					ZIndex = 552,
+					Parent = pop,
+				})
+				InstanceUtil.AddCorner(alphaBar, 7)
+				alphaFill = InstanceUtil.Create("Frame", {
+					Size = UDim2.new(1, 0, 1, 0),
+					BackgroundColor3 = self.Value,
+					BorderSizePixel = 0,
+					ZIndex = 553,
+					Parent = alphaBar,
+				})
+				InstanceUtil.AddCorner(alphaFill, 7)
+				InstanceUtil.Create("UIGradient", {
+					Transparency = NumberSequence.new({
+						NumberSequenceKeypoint.new(0, 0),
+						NumberSequenceKeypoint.new(1, 1),
+					}),
+					Parent = alphaFill,
+				})
+				alphaKnob = InstanceUtil.Create("Frame", {
+					Name = "AlphaKnob",
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					Position = UDim2.new(self.Alpha, 0, 0.5, 0),
+					Size = UDim2.new(0, 14, 0, 14),
+					BackgroundColor3 = Color3.new(1, 1, 1),
+					BorderSizePixel = 0,
+					ZIndex = 554,
+					Parent = alphaBar,
+				})
+				InstanceUtil.AddCorner(alphaKnob, 7)
+				InstanceUtil.AddStroke(alphaKnob, Color3.new(0, 0, 0), 1, 0.55)
+			end
+
+			-- 4. Bottom Hex Input + Preview
+			local hexY = showAlpha and 178 or 154
+			local preview = InstanceUtil.Create("Frame", {
+				Name = "PreviewDot",
+				Position = UDim2.new(0, 0, 0, hexY + 3),
+				Size = UDim2.new(0, 20, 0, 20),
+				BackgroundColor3 = self.Value,
+				BorderSizePixel = 0,
+				ZIndex = 553,
+				Parent = pop,
+			})
+			InstanceUtil.AddCorner(preview, 10)
+			InstanceUtil.AddStroke(preview, theme.Hairline, 1, 0.55)
+
+			local hexBoxWrap = InstanceUtil.Create("Frame", {
+				Position = UDim2.new(0, 28, 0, hexY),
+				Size = UDim2.new(1, showAlpha and -72 or -28, 0, 26),
+				BackgroundColor3 = theme.SearchBg,
+				BackgroundTransparency = theme.SearchTrans,
+				BorderSizePixel = 0,
+				ZIndex = 552,
+				Parent = pop,
+			})
+			InstanceUtil.AddCorner(hexBoxWrap, 6)
+			InstanceUtil.AddStroke(hexBoxWrap, theme.Hairline, 1, 0.72)
+
+			local hexBox = InstanceUtil.Create("TextBox", {
+				Name = "HexInputBox",
+				Position = UDim2.new(0, 8, 0, 0),
+				Size = UDim2.new(1, -16, 1, 0),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.GothamMedium,
+				Text = colorToHex(self.Value),
+				TextSize = 11.5,
+				TextColor3 = theme.TextPrimary,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				ClearTextOnFocus = false,
+				ZIndex = 553,
+				Parent = hexBoxWrap,
+			})
+
+			if showAlpha then
+				alphaPctLbl = InstanceUtil.Create("TextLabel", {
+					AnchorPoint = Vector2.new(1, 0),
+					Position = UDim2.new(1, 0, 0, hexY),
+					Size = UDim2.new(0, 40, 0, 26),
+					BackgroundTransparency = 1,
+					Font = Enum.Font.Gotham,
+					Text = string.format("%d%%", math.round((1 - self.Alpha) * 100)),
+					TextSize = 11,
+					TextColor3 = theme.TextMuted,
+					TextXAlignment = Enum.TextXAlignment.Right,
+					ZIndex = 553,
+					Parent = pop,
+				})
+			end
+
+			syncPopoverUI = function()
+				svFrame.BackgroundColor3 = Color3.fromHSV(self.H, 1, 1)
+				svKnob.Position = UDim2.new(self.S, 0, 1 - self.V, 0)
+				hueKnob.Position = UDim2.new(self.H, 0, 0.5, 0)
+				preview.BackgroundColor3 = self.Value
+				if not hexBox:IsFocused() then
+					hexBox.Text = colorToHex(self.Value)
+				end
+				if alphaBar and alphaFill and alphaKnob and alphaPctLbl then
+					alphaFill.BackgroundColor3 = self.Value
+					alphaKnob.Position = UDim2.new(self.Alpha, 0, 0.5, 0)
+					alphaPctLbl.Text = string.format("%d%%", math.round((1 - self.Alpha) * 100))
+				end
+			end
+
+			local dragTarget = nil -- "sv" | "hue" | "alpha"
+			local function updateFromPointer(pos)
+				if dragTarget == "sv" then
+					local rx = math.clamp((pos.X - svFrame.AbsolutePosition.X) / math.max(1, svFrame.AbsoluteSize.X), 0, 1)
+					local ry = math.clamp((pos.Y - svFrame.AbsolutePosition.Y) / math.max(1, svFrame.AbsoluteSize.Y), 0, 1)
+					self.S = rx
+					self.V = 1 - ry
+					commitColor(false)
+				elseif dragTarget == "hue" then
+					local rx = math.clamp((pos.X - hueBar.AbsolutePosition.X) / math.max(1, hueBar.AbsoluteSize.X), 0, 1)
+					self.H = rx
+					commitColor(false)
+				elseif dragTarget == "alpha" and alphaBar then
+					local rx = math.clamp((pos.X - alphaBar.AbsolutePosition.X) / math.max(1, alphaBar.AbsoluteSize.X), 0, 1)
+					self.Alpha = rx
+					commitColor(false)
+				end
+			end
+
+			local function beginDrag(modeName, input)
+				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+					dragTarget = modeName
+					window.WindowDragLocked = true
+					updateFromPointer(input.Position)
+				end
+			end
+
+			table.insert(popConns, svFrame.InputBegan:Connect(function(input)
+				beginDrag("sv", input)
+			end))
+			table.insert(popConns, hueBar.InputBegan:Connect(function(input)
+				beginDrag("hue", input)
+			end))
+			if alphaBar then
+				table.insert(popConns, alphaBar.InputBegan:Connect(function(input)
+					beginDrag("alpha", input)
+				end))
+			end
+			table.insert(popConns, UserInputService.InputChanged:Connect(function(input)
+				if dragTarget and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+					updateFromPointer(input.Position)
+				end
+			end))
+			table.insert(popConns, UserInputService.InputEnded:Connect(function(input)
+				if dragTarget and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
+					dragTarget = nil
+					window.WindowDragLocked = false
+				end
+			end))
+			table.insert(popConns, hexBox.FocusLost:Connect(function()
+				local parsed = parseHex(hexBox.Text)
+				if parsed then
+					self:SetValue(parsed, self.Alpha, false)
+				else
+					hexBox.Text = colorToHex(self.Value)
+				end
+			end))
+			-- Dismiss when clicking outside popover and trigger
+			table.insert(popConns, UserInputService.InputBegan:Connect(function(input)
+				if input.UserInputType ~= Enum.UserInputType.MouseButton1 then
+					return
+				end
+				if dragTarget then
+					return
+				end
+				local p = input.Position
+				local inPop = p.X >= holder.AbsolutePosition.X and p.X <= holder.AbsolutePosition.X + holder.AbsoluteSize.X
+					and p.Y >= holder.AbsolutePosition.Y and p.Y <= holder.AbsolutePosition.Y + holder.AbsoluteSize.Y
+				local inTrig = p.X >= trigger.AbsolutePosition.X and p.X <= trigger.AbsolutePosition.X + trigger.AbsoluteSize.X
+					and p.Y >= trigger.AbsolutePosition.Y and p.Y <= trigger.AbsolutePosition.Y + trigger.AbsoluteSize.Y
+				if not inPop and not inTrig then
+					closePopover()
+				end
+			end))
+		end
+
+		local trove = section.Window.Trove
+		trove:Add(changedSignal)
+		trove:Add(closePopover)
+		trove:Connect(trigger.MouseButton1Click, function()
+			if activePopover then
+				closePopover()
+			else
+				openPopover()
+			end
+		end)
+
+		if flag and section.Library and section.Library.Options then
+			section.Library.Options[flag] = self
+		end
+		return self
+	end
+
+	function ColorPicker.New(section, cfg, flag)
+		cfg = cfg or {}
+		local title = tostring(cfg.Title or cfg.Name or "Color")
+		local desc = cfg.Description and tostring(cfg.Description) or nil
+		local hasDesc = desc ~= nil and desc ~= ""
+		local rowH = hasDesc and 52 or 40
+
+		local row = InstanceUtil.Create("Frame", {
+			Name = "ColorPicker_" .. tostring(flag or title),
+			Size = UDim2.new(1, 0, 0, rowH),
+			BackgroundTransparency = 1,
+			ZIndex = 22,
+		})
+		InstanceUtil.AddPadding(row, 8, 12, 8, 12)
+
+		local widget = ColorPicker.CreateWidget(section, row, cfg, flag)
+		local trig = widget.Instance
+		trig.AnchorPoint = Vector2.new(1, 0.5)
+		trig.Position = UDim2.new(1, 0, 0.5, 0)
+
+		local cutW = -(trig.Size.X.Offset + 14)
+		local titleLbl = InstanceUtil.Create("TextLabel", {
+			Position = UDim2.new(0, 0, 0, hasDesc and 1 or 0),
+			Size = UDim2.new(1, cutW, 0, hasDesc and 18 or (rowH - 16)),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.GothamMedium,
+			Text = title,
+			TextSize = 13,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			ZIndex = 23,
+			Parent = row,
+		})
+		Themes.Bind(titleLbl, { TextColor3 = "TextPrimary" })
+
+		if hasDesc then
+			local descLbl = InstanceUtil.Create("TextLabel", {
+				Position = UDim2.new(0, 0, 0, 19),
+				Size = UDim2.new(1, cutW, 0, 15),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.Gotham,
+				Text = desc,
+				TextSize = 11,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextTruncate = Enum.TextTruncate.AtEnd,
+				ZIndex = 23,
+				Parent = row,
+			})
+			Themes.Bind(descLbl, { TextColor3 = "TextMuted" })
+		end
+
+		widget.Row = row
+		section:AttachRow(row, {
+			Title = title,
+			Description = desc or "",
+			Kind = "ColorPicker",
+		})
+		return widget
+	end
+
+	return ColorPicker
+end
+
+__MODULES["Elements/Segmented"] = function(require)
+	-- Elements/Segmented.lua: 1:1 macOS NSSegmentedControl sliding pill selector inside GroupedFormStyle row
+
+	local TextService = game:GetService("TextService")
+
+	local InstanceUtil = require("Utils/Instance")
+	local Themes = require("Themes/Themes")
+	local Spring = require("Motion/Spring")
+	local Signal = require("Core/Signal")
+
+	local Segmented = {}
+	Segmented.__index = Segmented
+
+	function Segmented.New(section, cfg, flag)
+		cfg = cfg or {}
+		local title = tostring(cfg.Title or cfg.Name or "Segment")
+		local desc = cfg.Description and tostring(cfg.Description) or nil
+
+		local values = {}
+		local rawList = cfg.Values or cfg.Options or { "Off", "On" }
+		for i, v in ipairs(rawList) do
+			values[i] = tostring(v)
+		end
+		if #values == 0 then
+			values = { "Off", "On" }
+		end
+
+		local count = #values
+		local maxSegTextW = 0
+		for _, opt in ipairs(values) do
+			local b = TextService:GetTextSize(opt, 11.5, Enum.Font.GothamMedium, Vector2.new(200, 26))
+			if b.X > maxSegTextW then
+				maxSegTextW = b.X
+			end
+		end
+		local segW = math.clamp(math.ceil(maxSegTextW) + 18, 42, 92)
+		local trackW = (segW * count) + 4
+		local stacked = trackW > 246
+		local hasDesc = desc ~= nil and desc ~= ""
+		local rowH = stacked and (hasDesc and 82 or 66) or (hasDesc and 52 or 40)
+
+		local row = InstanceUtil.Create("Frame", {
+			Name = "Segmented_" .. tostring(flag or title),
+			Size = UDim2.new(1, 0, 0, rowH),
+			BackgroundTransparency = 1,
+			ZIndex = 22,
+		})
+		InstanceUtil.AddPadding(row, 8, 12, 8, 12)
+
+		local textCut = stacked and 0 or -(trackW + 14)
+		local titleLbl = InstanceUtil.Create("TextLabel", {
+			Position = UDim2.new(0, 0, 0, (hasDesc or stacked) and 1 or 0),
+			Size = UDim2.new(1, textCut, 0, (hasDesc or stacked) and 18 or (rowH - 16)),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.GothamMedium,
+			Text = title,
+			TextSize = 13,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			ZIndex = 23,
+			Parent = row,
+		})
+		Themes.Bind(titleLbl, { TextColor3 = "TextPrimary" })
+
+		if hasDesc then
+			local descLbl = InstanceUtil.Create("TextLabel", {
+				Position = UDim2.new(0, 0, 0, 19),
+				Size = UDim2.new(1, textCut, 0, 15),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.Gotham,
+				Text = desc,
+				TextSize = 11,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextTruncate = Enum.TextTruncate.AtEnd,
+				ZIndex = 23,
+				Parent = row,
+			})
+			Themes.Bind(descLbl, { TextColor3 = "TextMuted" })
+		end
+
+		local track = InstanceUtil.Create("Frame", {
+			Name = "SegmentTrack",
+			AnchorPoint = stacked and Vector2.new(0, 1) or Vector2.new(1, 0.5),
+			Position = stacked and UDim2.new(0, 0, 1, 0) or UDim2.new(1, 0, 0.5, 0),
+			Size = stacked and UDim2.new(1, 0, 0, 26) or UDim2.new(0, trackW, 0, 26),
+			BorderSizePixel = 0,
+			ZIndex = 23,
+			Parent = row,
+		})
+		InstanceUtil.AddCorner(track, 7)
+		Themes.Bind(track, {
+			BackgroundColor3 = "SearchBg",
+			BackgroundTransparency = "SearchTrans",
+		})
+		local trackStroke = InstanceUtil.AddStroke(track, Color3.new(1, 1, 1), 1, 0.72)
+		Themes.Bind(trackStroke, { Color = "Hairline" })
+
+		local thumb = InstanceUtil.Create("Frame", {
+			Name = "ActiveThumb",
+			Position = UDim2.new(0, 2, 0, 2),
+			Size = UDim2.new(1 / count, -4, 1, -4),
+			BorderSizePixel = 0,
+			ZIndex = 24,
+			Parent = track,
+		})
+		InstanceUtil.AddCorner(thumb, 5)
+		Themes.Bind(thumb, { BackgroundColor3 = "ElevatedPillBg" })
+		local thumbStroke = InstanceUtil.AddStroke(thumb, Color3.new(1, 1, 1), 1, 0.65)
+		Themes.Bind(thumbStroke, { Color = "Hairline" })
+
+		local initialIdx = 1
+		if cfg.Default ~= nil then
+			local wanted = tostring(cfg.Default)
+			for i, opt in ipairs(values) do
+				if opt == wanted then
+					initialIdx = i
+					break
+				end
+			end
+		end
+
+		local changedSignal = Signal.new()
+		local self = setmetatable({
+			Flag = flag,
+			Value = values[initialIdx],
+			Index = initialIdx,
+			Values = values,
+			Callback = cfg.Callback,
+			Changed = changedSignal,
+			Instance = row,
+		}, Segmented)
+
+		local buttons = {}
+
+		local function render(animate)
+			local theme = Themes.Get()
+			local targetPos = UDim2.new((self.Index - 1) / count, 2, 0, 2)
+			if animate then
+				Spring.Tween(thumb, { Position = targetPos }, "Snappy")
+			else
+				thumb.Position = targetPos
+			end
+			thumb.BackgroundTransparency = theme.IsLight and 0.02 or 0.08
+			for i, btn in ipairs(buttons) do
+				btn.TextColor3 = (i == self.Index) and theme.TextPrimary or theme.TextSecondary
+			end
+		end
+
+		for i, opt in ipairs(values) do
+			local btn = InstanceUtil.Create("TextButton", {
+				Name = "Segment_" .. opt,
+				Position = UDim2.new((i - 1) / count, 0, 0, 0),
+				Size = UDim2.new(1 / count, 0, 1, 0),
+				BackgroundTransparency = 1,
+				AutoButtonColor = false,
+				Font = Enum.Font.GothamMedium,
+				Text = opt,
+				TextSize = 11.5,
+				TextTruncate = Enum.TextTruncate.AtEnd,
+				ZIndex = 25,
+				Parent = track,
+			})
+			buttons[i] = btn
+
+			btn.MouseButton1Click:Connect(function()
+				self:SetValue(opt, false)
+			end)
+		end
+
+		function self:SetValue(val, silent)
+			local wanted = tostring(val)
+			local foundIdx = nil
+			for i, opt in ipairs(values) do
+				if opt == wanted then
+					foundIdx = i
+					break
+				end
+			end
+			if not foundIdx then
+				return
+			end
+			if self.Index == foundIdx and not silent then
+				return
+			end
+			self.Index = foundIdx
+			self.Value = values[foundIdx]
+			render(true)
+			if not silent then
+				changedSignal:Fire(self.Value)
+				if type(self.Callback) == "function" then
+					task.spawn(self.Callback, self.Value)
+				end
+			end
+		end
+
+		function self:GetValue()
+			return self.Value
+		end
+
+		function self:OnChanged(fn)
+			return changedSignal:Connect(fn)
+		end
+
+		local trove = section.Window.Trove
+		trove:Add(changedSignal)
+		trove:Add(Themes.OnChanged(function()
+			render(false)
+		end))
+
+		render(false)
+		section:AttachRow(row, {
+			Title = title,
+			Description = desc or "",
+			Kind = "Segmented",
+		})
+		return self
+	end
+
+	return Segmented
+end
+
 __MODULES["Elements/Button"] = function(require)
 	-- Elements/Button.lua: 1:1 macOS System Settings flat grouped row with native 24px Push Button
 
@@ -2080,6 +3689,9 @@ __MODULES["Elements/Button"] = function(require)
 	local InstanceUtil = require("Utils/Instance")
 	local Themes = require("Themes/Themes")
 	local Spring = require("Motion/Spring")
+	local KeybindElement = require("Elements/Keybind")
+	local InputElement = require("Elements/Input")
+	local ColorPickerElement = require("Elements/ColorPicker")
 
 	local Button = {}
 	Button.__index = Button
@@ -2121,8 +3733,9 @@ __MODULES["Elements/Button"] = function(require)
 		})
 		Themes.Bind(titleLbl, { TextColor3 = "TextPrimary" })
 
+		local descLbl = nil
 		if hasDesc then
-			local descLbl = InstanceUtil.Create("TextLabel", {
+			descLbl = InstanceUtil.Create("TextLabel", {
 				Position = UDim2.new(0, 0, 0, 19),
 				Size = UDim2.new(1, textLimitW, 0, 15),
 				BackgroundTransparency = 1,
@@ -2137,19 +3750,36 @@ __MODULES["Elements/Button"] = function(require)
 			Themes.Bind(descLbl, { TextColor3 = "TextMuted" })
 		end
 
+		local rightControls = InstanceUtil.Create("Frame", {
+			Name = "RightControls",
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, 0, 0.5, 0),
+			Size = UDim2.new(0, btnW, 1, 0),
+			BackgroundTransparency = 1,
+			ZIndex = 23,
+			Parent = row,
+		})
+		local rightLayout = InstanceUtil.AddListLayout(
+			rightControls,
+			8,
+			Enum.FillDirection.Horizontal,
+			Enum.SortOrder.LayoutOrder,
+			Enum.HorizontalAlignment.Right,
+			Enum.VerticalAlignment.Center
+		)
+
 		-- Native macOS 24px Push Button (Radius = 6)
 		local pushBtn = InstanceUtil.Create("TextButton", {
 			Name = "PushButton",
-			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.new(1, 0, 0.5, 0),
 			Size = UDim2.new(0, btnW, 0, 24),
 			AutoButtonColor = false,
 			Font = Enum.Font.GothamMedium,
 			Text = actionText,
 			TextSize = 12,
 			BorderSizePixel = 0,
+			LayoutOrder = 100,
 			ZIndex = 24,
-			Parent = row,
+			Parent = rightControls,
 		})
 		InstanceUtil.AddCorner(pushBtn, 6)
 
@@ -2171,6 +3801,33 @@ __MODULES["Elements/Button"] = function(require)
 			Themes.Bind(st, { Color = "Hairline" })
 		end
 
+		local self = setmetatable({
+			Instance = row,
+			ActionButton = pushBtn,
+			TitleLabel = titleLbl,
+			SetTitle = function(_, newTitle)
+				titleLbl.Text = tostring(newTitle)
+			end,
+		}, Button)
+
+		local function triggerAction()
+			local prevTrans = pushBtn.BackgroundTransparency
+			Spring.Tween(pushBtn, { BackgroundTransparency = math.min(0.4, prevTrans + 0.14) }, "Fast")
+			task.delay(0.09, function()
+				if pushBtn.Parent then
+					local target = style == "Primary" and 0 or (style == "Destructive" and 0.08 or Themes.Get().ControlTransparency)
+					Spring.Tween(pushBtn, { BackgroundTransparency = target }, "Fast")
+				end
+			end)
+			if type(callback) == "function" then
+				if self.Input then
+					task.spawn(callback, self.Input:GetValue())
+				else
+					task.spawn(callback)
+				end
+			end
+		end
+
 		local trove = section.Window.Trove
 		trove:Connect(pushBtn.MouseEnter, function()
 			if style ~= "Primary" then
@@ -2182,34 +3839,85 @@ __MODULES["Elements/Button"] = function(require)
 				Spring.Tween(pushBtn, { BackgroundColor3 = Themes.Get().ControlBg }, "Fast")
 			end
 		end)
-		trove:Connect(pushBtn.MouseButton1Click, function()
-			local prevTrans = pushBtn.BackgroundTransparency
-			Spring.Tween(pushBtn, { BackgroundTransparency = math.min(0.4, prevTrans + 0.14) }, "Fast")
-			task.delay(0.09, function()
-				if pushBtn.Parent then
-					local target = style == "Primary" and 0 or (style == "Destructive" and 0.08 or Themes.Get().ControlTransparency)
-					Spring.Tween(pushBtn, { BackgroundTransparency = target }, "Fast")
-				end
-			end)
-			if type(callback) == "function" then
-				task.spawn(callback)
-			end
-		end)
+		trove:Connect(pushBtn.MouseButton1Click, triggerAction)
 
+		local function syncRightWidth()
+			if not rightControls.Parent then
+				return
+			end
+			local w = math.max(btnW, math.ceil(rightLayout.AbsoluteContentSize.X))
+			rightControls.Size = UDim2.new(0, w, 1, 0)
+			local cut = -(w + 12)
+			titleLbl.Size = UDim2.new(1, cut, 0, hasDesc and 18 or (rowH - 16))
+			if descLbl then
+				descLbl.Size = UDim2.new(1, cut, 0, 15)
+			end
+		end
+		trove:Connect(rightLayout:GetPropertyChangedSignal("AbsoluteContentSize"), syncRightWidth)
+
+		function self:AddKeybind(subFlag, kbCfg)
+			if type(subFlag) == "table" or typeof(subFlag) == "EnumItem" then
+				kbCfg = subFlag
+				subFlag = (type(kbCfg) == "table" and kbCfg.Flag) or (title .. "_Keybind")
+			end
+			local norm = (type(kbCfg) == "table" and table.clone(kbCfg)) or { Default = kbCfg }
+			norm.LayoutOrder = norm.LayoutOrder or 10
+			local kb = KeybindElement.CreateWidget(section, rightControls, norm, subFlag)
+			trove:Add(kb:OnClick(function()
+				triggerAction()
+			end))
+			self.Keybind = kb
+			syncRightWidth()
+			return kb
+		end
+
+		function self:AddInput(subFlag, inCfg)
+			if type(subFlag) == "table" then
+				inCfg = subFlag
+				subFlag = inCfg.Flag or (title .. "_Input")
+			end
+			local norm = (type(inCfg) == "table" and table.clone(inCfg)) or { Default = tostring(inCfg or "") }
+			norm.Width = norm.Width or 96
+			norm.LayoutOrder = norm.LayoutOrder or 20
+			local inp = InputElement.CreateWidget(section, rightControls, norm, subFlag)
+			self.Input = inp
+			syncRightWidth()
+			return inp
+		end
+
+		function self:AddColorPicker(subFlag, cpCfg)
+			if type(subFlag) == "table" or typeof(subFlag) == "Color3" then
+				cpCfg = subFlag
+				subFlag = (type(cpCfg) == "table" and cpCfg.Flag) or (title .. "_Color")
+			end
+			local norm = (type(cpCfg) == "table" and table.clone(cpCfg)) or { Default = cpCfg }
+			norm.Inline = true
+			norm.LayoutOrder = norm.LayoutOrder or 30
+			local cp = ColorPickerElement.CreateWidget(section, rightControls, norm, subFlag)
+			self.ColorPicker = cp
+			syncRightWidth()
+			return cp
+		end
+
+		if cfg.Keybind ~= nil then
+			self:AddKeybind(nil, cfg.Keybind)
+		end
+		if cfg.Input ~= nil then
+			self:AddInput(nil, cfg.Input)
+		end
+		if cfg.ColorPicker ~= nil then
+			self:AddColorPicker(nil, cfg.ColorPicker)
+		end
+
+		syncRightWidth()
+		task.defer(syncRightWidth)
 		section:AttachRow(row, {
 			Title = title,
 			Description = desc or "",
 			Kind = "Button",
 		})
 
-		return setmetatable({
-			Instance = row,
-			ActionButton = pushBtn,
-			TitleLabel = titleLbl,
-			SetTitle = function(_, newTitle)
-				titleLbl.Text = tostring(newTitle)
-			end,
-		}, Button)
+		return self
 	end
 
 	return Button
@@ -2222,6 +3930,9 @@ __MODULES["Elements/Toggle"] = function(require)
 	local Themes = require("Themes/Themes")
 	local Spring = require("Motion/Spring")
 	local Signal = require("Core/Signal")
+	local KeybindElement = require("Elements/Keybind")
+	local InputElement = require("Elements/Input")
+	local ColorPickerElement = require("Elements/ColorPicker")
 
 	local Toggle = {}
 	Toggle.__index = Toggle
@@ -2258,8 +3969,9 @@ __MODULES["Elements/Toggle"] = function(require)
 		})
 		Themes.Bind(titleLbl, { TextColor3 = "TextPrimary" })
 
+		local descLbl = nil
 		if hasDesc then
-			local descLbl = InstanceUtil.Create("TextLabel", {
+			descLbl = InstanceUtil.Create("TextLabel", {
 				Position = UDim2.new(0, 0, 0, 19),
 				Size = UDim2.new(1, -54, 0, 15),
 				BackgroundTransparency = 1,
@@ -2274,15 +3986,33 @@ __MODULES["Elements/Toggle"] = function(require)
 			Themes.Bind(descLbl, { TextColor3 = "TextMuted" })
 		end
 
+		-- Right-aligned horizontal accessory tray (holds inline Keybind/Input/ColorPicker + SwitchTrack)
+		local rightControls = InstanceUtil.Create("Frame", {
+			Name = "RightControls",
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, 0, 0.5, 0),
+			Size = UDim2.new(0, 38, 1, 0),
+			BackgroundTransparency = 1,
+			ZIndex = 23,
+			Parent = row,
+		})
+		local rightLayout = InstanceUtil.AddListLayout(
+			rightControls,
+			8,
+			Enum.FillDirection.Horizontal,
+			Enum.SortOrder.LayoutOrder,
+			Enum.HorizontalAlignment.Right,
+			Enum.VerticalAlignment.Center
+		)
+
 		-- Native macOS 38x22px Switch with 18x18px circular knob
 		local track = InstanceUtil.Create("Frame", {
 			Name = "SwitchTrack",
-			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.new(1, 0, 0.5, 0),
 			Size = UDim2.new(0, 38, 0, 22),
 			BorderSizePixel = 0,
+			LayoutOrder = 100,
 			ZIndex = 23,
-			Parent = row,
+			Parent = rightControls,
 		})
 		InstanceUtil.AddCorner(track, 11)
 		local trackStroke = InstanceUtil.AddStroke(track, Color3.new(1, 1, 1), 1, 0.85)
@@ -2352,11 +4082,87 @@ __MODULES["Elements/Toggle"] = function(require)
 			render(false)
 		end))
 
+		local function syncRightWidth()
+			if not rightControls.Parent then
+				return
+			end
+			local w = math.max(38, math.ceil(rightLayout.AbsoluteContentSize.X))
+			rightControls.Size = UDim2.new(0, w, 1, 0)
+			local cut = -(w + 12)
+			titleLbl.Size = UDim2.new(1, cut, 0, hasDesc and 18 or (rowH - 16))
+			if descLbl then
+				descLbl.Size = UDim2.new(1, cut, 0, 15)
+			end
+		end
+		trove:Connect(rightLayout:GetPropertyChangedSignal("AbsoluteContentSize"), syncRightWidth)
+
+		function self:AddKeybind(subFlag, kbCfg)
+			if type(subFlag) == "table" or typeof(subFlag) == "EnumItem" then
+				kbCfg = subFlag
+				subFlag = (type(kbCfg) == "table" and kbCfg.Flag) or ((flag or title) .. "_Keybind")
+			end
+			local norm = (type(kbCfg) == "table" and table.clone(kbCfg)) or { Default = kbCfg }
+			norm.LayoutOrder = norm.LayoutOrder or 10
+			local kb = KeybindElement.CreateWidget(section, rightControls, norm, subFlag)
+			trove:Add(kb:OnClick(function(activeState)
+				if kb:GetMode() == "Toggle" then
+					self:SetValue(not self.Value)
+				elseif kb:GetMode() == "Hold" then
+					self:SetValue(activeState)
+				else
+					self:SetValue(true)
+				end
+			end))
+			self.Keybind = kb
+			syncRightWidth()
+			return kb
+		end
+
+		function self:AddInput(subFlag, inCfg)
+			if type(subFlag) == "table" then
+				inCfg = subFlag
+				subFlag = inCfg.Flag or ((flag or title) .. "_Input")
+			end
+			local norm = (type(inCfg) == "table" and table.clone(inCfg)) or { Default = tostring(inCfg or "") }
+			norm.Width = norm.Width or 74
+			norm.LayoutOrder = norm.LayoutOrder or 20
+			local inp = InputElement.CreateWidget(section, rightControls, norm, subFlag)
+			self.Input = inp
+			syncRightWidth()
+			return inp
+		end
+
+		function self:AddColorPicker(subFlag, cpCfg)
+			if type(subFlag) == "table" or typeof(subFlag) == "Color3" then
+				cpCfg = subFlag
+				subFlag = (type(cpCfg) == "table" and cpCfg.Flag) or ((flag or title) .. "_Color")
+			end
+			local norm = (type(cpCfg) == "table" and table.clone(cpCfg)) or { Default = cpCfg }
+			norm.Inline = true
+			norm.LayoutOrder = norm.LayoutOrder or 30
+			local cp = ColorPickerElement.CreateWidget(section, rightControls, norm, subFlag)
+			self.ColorPicker = cp
+			syncRightWidth()
+			return cp
+		end
+
+		if cfg.Keybind ~= nil then
+			self:AddKeybind(nil, cfg.Keybind)
+		end
+		if cfg.Input ~= nil then
+			self:AddInput(nil, cfg.Input)
+		end
+		if cfg.ColorPicker ~= nil then
+			self:AddColorPicker(nil, cfg.ColorPicker)
+		end
+
 		trove:Connect(row.MouseButton1Click, function()
 			self:SetValue(not self.Value)
 		end)
 
 		render(false)
+		syncRightWidth()
+		task.defer(syncRightWidth)
 		section:AttachRow(row, {
 			Title = title,
 			Description = desc or "",
@@ -2376,6 +4182,9 @@ __MODULES["Elements/Checkbox"] = function(require)
 	local Themes = require("Themes/Themes")
 	local Spring = require("Motion/Spring")
 	local Signal = require("Core/Signal")
+	local KeybindElement = require("Elements/Keybind")
+	local InputElement = require("Elements/Input")
+	local ColorPickerElement = require("Elements/ColorPicker")
 
 	local Checkbox = {}
 	Checkbox.__index = Checkbox
@@ -2412,8 +4221,9 @@ __MODULES["Elements/Checkbox"] = function(require)
 		})
 		Themes.Bind(titleLbl, { TextColor3 = "TextPrimary" })
 
+		local descLbl = nil
 		if hasDesc then
-			local descLbl = InstanceUtil.Create("TextLabel", {
+			descLbl = InstanceUtil.Create("TextLabel", {
 				Position = UDim2.new(0, 0, 0, 19),
 				Size = UDim2.new(1, -32, 0, 15),
 				BackgroundTransparency = 1,
@@ -2428,15 +4238,32 @@ __MODULES["Elements/Checkbox"] = function(require)
 			Themes.Bind(descLbl, { TextColor3 = "TextMuted" })
 		end
 
+		local rightControls = InstanceUtil.Create("Frame", {
+			Name = "RightControls",
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, 0, 0.5, 0),
+			Size = UDim2.new(0, 18, 1, 0),
+			BackgroundTransparency = 1,
+			ZIndex = 23,
+			Parent = row,
+		})
+		local rightLayout = InstanceUtil.AddListLayout(
+			rightControls,
+			8,
+			Enum.FillDirection.Horizontal,
+			Enum.SortOrder.LayoutOrder,
+			Enum.HorizontalAlignment.Right,
+			Enum.VerticalAlignment.Center
+		)
+
 		-- Authentic macOS 16x16px checkbox (Radius = 4)
 		local box = InstanceUtil.Create("Frame", {
 			Name = "CheckBoxSquare",
-			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.new(1, 0, 0.5, 0),
 			Size = UDim2.new(0, 16, 0, 16),
 			BorderSizePixel = 0,
+			LayoutOrder = 100,
 			ZIndex = 23,
-			Parent = row,
+			Parent = rightControls,
 		})
 		InstanceUtil.AddCorner(box, 4)
 		local boxStroke = InstanceUtil.AddStroke(box, Color3.new(1, 1, 1), 1, 0.65)
@@ -2510,11 +4337,87 @@ __MODULES["Elements/Checkbox"] = function(require)
 			render(false)
 		end))
 
+		local function syncRightWidth()
+			if not rightControls.Parent then
+				return
+			end
+			local w = math.max(18, math.ceil(rightLayout.AbsoluteContentSize.X))
+			rightControls.Size = UDim2.new(0, w, 1, 0)
+			local cut = -(w + 12)
+			titleLbl.Size = UDim2.new(1, cut, 0, hasDesc and 18 or (rowH - 16))
+			if descLbl then
+				descLbl.Size = UDim2.new(1, cut, 0, 15)
+			end
+		end
+		trove:Connect(rightLayout:GetPropertyChangedSignal("AbsoluteContentSize"), syncRightWidth)
+
+		function self:AddKeybind(subFlag, kbCfg)
+			if type(subFlag) == "table" or typeof(subFlag) == "EnumItem" then
+				kbCfg = subFlag
+				subFlag = (type(kbCfg) == "table" and kbCfg.Flag) or ((flag or title) .. "_Keybind")
+			end
+			local norm = (type(kbCfg) == "table" and table.clone(kbCfg)) or { Default = kbCfg }
+			norm.LayoutOrder = norm.LayoutOrder or 10
+			local kb = KeybindElement.CreateWidget(section, rightControls, norm, subFlag)
+			trove:Add(kb:OnClick(function(activeState)
+				if kb:GetMode() == "Toggle" then
+					self:SetValue(not self.Value)
+				elseif kb:GetMode() == "Hold" then
+					self:SetValue(activeState)
+				else
+					self:SetValue(true)
+				end
+			end))
+			self.Keybind = kb
+			syncRightWidth()
+			return kb
+		end
+
+		function self:AddInput(subFlag, inCfg)
+			if type(subFlag) == "table" then
+				inCfg = subFlag
+				subFlag = inCfg.Flag or ((flag or title) .. "_Input")
+			end
+			local norm = (type(inCfg) == "table" and table.clone(inCfg)) or { Default = tostring(inCfg or "") }
+			norm.Width = norm.Width or 74
+			norm.LayoutOrder = norm.LayoutOrder or 20
+			local inp = InputElement.CreateWidget(section, rightControls, norm, subFlag)
+			self.Input = inp
+			syncRightWidth()
+			return inp
+		end
+
+		function self:AddColorPicker(subFlag, cpCfg)
+			if type(subFlag) == "table" or typeof(subFlag) == "Color3" then
+				cpCfg = subFlag
+				subFlag = (type(cpCfg) == "table" and cpCfg.Flag) or ((flag or title) .. "_Color")
+			end
+			local norm = (type(cpCfg) == "table" and table.clone(cpCfg)) or { Default = cpCfg }
+			norm.Inline = true
+			norm.LayoutOrder = norm.LayoutOrder or 30
+			local cp = ColorPickerElement.CreateWidget(section, rightControls, norm, subFlag)
+			self.ColorPicker = cp
+			syncRightWidth()
+			return cp
+		end
+
+		if cfg.Keybind ~= nil then
+			self:AddKeybind(nil, cfg.Keybind)
+		end
+		if cfg.Input ~= nil then
+			self:AddInput(nil, cfg.Input)
+		end
+		if cfg.ColorPicker ~= nil then
+			self:AddColorPicker(nil, cfg.ColorPicker)
+		end
+
 		trove:Connect(row.MouseButton1Click, function()
 			self:SetValue(not self.Value)
 		end)
 
 		render(false)
+		syncRightWidth()
+		task.defer(syncRightWidth)
 		section:AttachRow(row, {
 			Title = title,
 			Description = desc or "",
@@ -3673,6 +5576,10 @@ __MODULES["Components/Section"] = function(require)
 	local InstanceUtil = require("Utils/Instance")
 	local Themes = require("Themes/Themes")
 
+	local KeybindElement = require("Elements/Keybind")
+	local InputElement = require("Elements/Input")
+	local SegmentedElement = require("Elements/Segmented")
+	local ColorPickerElement = require("Elements/ColorPicker")
 	local ButtonElement = require("Elements/Button")
 	local ToggleElement = require("Elements/Toggle")
 	local CheckboxElement = require("Elements/Checkbox")
@@ -3924,6 +5831,42 @@ __MODULES["Components/Section"] = function(require)
 			flag = cfg.Flag or cfg.Title
 		end
 		local ctrl = AccentPickerElement.New(self, cfg, flag)
+		return self:_registerOption(flag, ctrl)
+	end
+
+	function Section:AddKeybind(flag, cfg)
+		if type(flag) == "table" then
+			cfg = flag
+			flag = cfg.Flag or cfg.Title
+		end
+		local ctrl = KeybindElement.New(self, cfg, flag)
+		return self:_registerOption(flag, ctrl)
+	end
+
+	function Section:AddInput(flag, cfg)
+		if type(flag) == "table" then
+			cfg = flag
+			flag = cfg.Flag or cfg.Title
+		end
+		local ctrl = InputElement.New(self, cfg, flag)
+		return self:_registerOption(flag, ctrl)
+	end
+
+	function Section:AddSegmented(flag, cfg)
+		if type(flag) == "table" then
+			cfg = flag
+			flag = cfg.Flag or cfg.Title
+		end
+		local ctrl = SegmentedElement.New(self, cfg, flag)
+		return self:_registerOption(flag, ctrl)
+	end
+
+	function Section:AddColorPicker(flag, cfg)
+		if type(flag) == "table" then
+			cfg = flag
+			flag = cfg.Flag or cfg.Title
+		end
+		local ctrl = ColorPickerElement.New(self, cfg, flag)
 		return self:_registerOption(flag, ctrl)
 	end
 

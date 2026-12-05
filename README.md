@@ -20,6 +20,8 @@ A modular **macOS & visionOS Liquid Glass** UI library for Roblox Luau, designed
     - `Big Dropdown` (with optional description, with & without searchbar)
     - `Multi-Select Dropdown` (with & without searchbar, leading checkbox column)
   - **Buttons:** Native `24px` (`Radius = 6`) macOS push buttons (`Primary`, `Secondary`, `Destructive` outlined)
+  - **Keybind, Input, Segmented & ColorPicker (`AddKeybind`, `AddInput`, `AddSegmented`, `AddColorPicker`):** Standalone rows with Global Search support, HSV/Hue/Opacity popover color picker, `Toggle`/`Hold`/`Always` keybind modes, numeric/clearable text fields, and sliding segmented pill switches
+  - **Inline Row Accessories:** Combine `Keybind`, `Input`, or `ColorPicker` directly inside `Toggle`, `Button`, or `Checkbox` rows via config or chaining (`toggle:AddKeybind(...)`, `button:AddInput(...)`)
   - **Paragraphs & Notifications:** Flat info rows & 1:1 macOS Sonoma/Sequoia top-right notification banners (`36×36` squircle bell badge, hover close button, pause on hover)
 - **4 Live Monochrome MacBook Themes & Glass Quality Levels:**
   - Themes: `MacBookDark`, `MacBookBlack`, `MacBookGrey`, `MacBookWhite` (pure black, dark charcoal, light grey & crisp white frosted glass; only toggles are macOS Blue)

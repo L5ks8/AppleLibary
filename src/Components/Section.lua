@@ -4,6 +4,10 @@
 local InstanceUtil = require("Utils/Instance")
 local Themes = require("Themes/Themes")
 
+local KeybindElement = require("Elements/Keybind")
+local InputElement = require("Elements/Input")
+local SegmentedElement = require("Elements/Segmented")
+local ColorPickerElement = require("Elements/ColorPicker")
 local ButtonElement = require("Elements/Button")
 local ToggleElement = require("Elements/Toggle")
 local CheckboxElement = require("Elements/Checkbox")
@@ -255,6 +259,42 @@ function Section:AddAccentPicker(flag, cfg)
 		flag = cfg.Flag or cfg.Title
 	end
 	local ctrl = AccentPickerElement.New(self, cfg, flag)
+	return self:_registerOption(flag, ctrl)
+end
+
+function Section:AddKeybind(flag, cfg)
+	if type(flag) == "table" then
+		cfg = flag
+		flag = cfg.Flag or cfg.Title
+	end
+	local ctrl = KeybindElement.New(self, cfg, flag)
+	return self:_registerOption(flag, ctrl)
+end
+
+function Section:AddInput(flag, cfg)
+	if type(flag) == "table" then
+		cfg = flag
+		flag = cfg.Flag or cfg.Title
+	end
+	local ctrl = InputElement.New(self, cfg, flag)
+	return self:_registerOption(flag, ctrl)
+end
+
+function Section:AddSegmented(flag, cfg)
+	if type(flag) == "table" then
+		cfg = flag
+		flag = cfg.Flag or cfg.Title
+	end
+	local ctrl = SegmentedElement.New(self, cfg, flag)
+	return self:_registerOption(flag, ctrl)
+end
+
+function Section:AddColorPicker(flag, cfg)
+	if type(flag) == "table" then
+		cfg = flag
+		flag = cfg.Flag or cfg.Title
+	end
+	local ctrl = ColorPickerElement.New(self, cfg, flag)
 	return self:_registerOption(flag, ctrl)
 end
 

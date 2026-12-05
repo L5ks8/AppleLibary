@@ -36,6 +36,39 @@ ActionsGroup:AddButton({
 })
 
 ActionsGroup:AddButton({
+	Title = "Quick Action",
+	Description = "Button row with inline hotkey trigger (G)",
+	Style = "Secondary",
+	ActionText = "Trigger",
+	Keybind = Enum.KeyCode.G,
+	Callback = function()
+		Library:Notify({
+			Title = "Quick Action",
+			Content = "Triggered via button or [G] hotkey.",
+			Duration = 2,
+		})
+	end,
+})
+
+ActionsGroup:AddButton({
+	Title = "Teleport to Player",
+	Description = "Combined inline Input + PushButton row",
+	Style = "Secondary",
+	ActionText = "Go",
+	Input = {
+		Placeholder = "Player...",
+		Width = 104,
+	},
+	Callback = function(targetName)
+		Library:Notify({
+			Title = "Teleport",
+			Content = "Target: " .. (targetName ~= "" and targetName or "(none)"),
+			Duration = 2.5,
+		})
+	end,
+})
+
+ActionsGroup:AddButton({
 	Title = "Sync Configuration",
 	Description = "Reload saved configuration values",
 	Style = "Secondary",
@@ -68,11 +101,24 @@ local TogglesGroup = GeneralTab:AddSection({
 
 TogglesGroup:AddToggle("AutoSync", {
 	Title = "Automatic Sync",
-	Description = "Keep settings synchronized across sessions",
+	Description = "Press [F] or click to toggle on/off",
 	Default = true,
+	Keybind = Enum.KeyCode.F,
 	Callback = function(v)
 		print("[macOS UI] AutoSync =", v)
 	end,
+})
+
+TogglesGroup:AddToggle("CustomSpeedToggle", {
+	Title = "Custom Speed",
+	Description = "Toggle paired with numeric inline input",
+	Default = false,
+	Input = {
+		Default = "50",
+		Placeholder = "0",
+		NumericOnly = true,
+		Width = 62,
+	},
 })
 
 TogglesGroup:AddToggle("BackgroundAssist", {
@@ -201,7 +247,52 @@ BigPopUpGroup:AddMultiDropdown("MultiWithSearch", {
 	Default = { "Dark Blade", "Shark Anchor" },
 })
 
--- Tab 4: Appearance
+-- Tab 4: Inputs & Pickers (Keybind, Input, Segmented, ColorPicker)
+local InputsTab = Window:AddTab({
+	Title = "Inputs & Pickers",
+})
+
+local InputsGroup = InputsTab:AddSection({
+	Title = "Controls & Fields",
+})
+
+InputsGroup:AddKeybind("ActivationHotkey", {
+	Title = "Activation Hotkey",
+	Description = "Left-click to bind, right-click for Toggle/Hold/Always",
+	Default = Enum.KeyCode.E,
+	Mode = "Toggle",
+})
+
+InputsGroup:AddInput("WebhookUrl", {
+	Title = "Webhook URL",
+	Description = "macOS rounded text field with instant clear button",
+	Placeholder = "https://discord.com/...",
+})
+
+InputsGroup:AddInput("WalkSpeedLimit", {
+	Title = "WalkSpeed Limit",
+	Description = "NumericOnly input sanitizing non-numeric characters",
+	Default = "65",
+	Placeholder = "16",
+	NumericOnly = true,
+	Width = 96,
+})
+
+InputsGroup:AddSegmented("RenderProfile", {
+	Title = "Render Profile",
+	Description = "Quick pill switcher with spring sliding thumb",
+	Values = { "Off", "Low", "Med", "High" },
+	Default = "Med",
+})
+
+InputsGroup:AddColorPicker("EspHighlightColor", {
+	Title = "ESP Highlight Color",
+	Description = "macOS color well with HSV canvas, Hue/Opacity & Hex",
+	Default = Color3.fromRGB(10, 132, 255),
+	Alpha = true,
+})
+
+-- Tab 5: Appearance
 local AppearanceTab = Window:AddTab({
 	Title = "Appearance",
 })
