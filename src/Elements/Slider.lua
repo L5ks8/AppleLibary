@@ -1,5 +1,5 @@
 --!nocheck
--- Elements/Slider.lua: Chunky tall Apple Control Center glass capsule bar slider (NOT a thin line!)
+-- Elements/Slider.lua: Chunky Apple Control Center Liquid Glass capsule slider with inset fill & value badge
 
 local UserInputService = game:GetService("UserInputService")
 
@@ -39,8 +39,8 @@ function Slider.New(section, cfg, flag)
 	local suffix = cfg.Suffix and tostring(cfg.Suffix) or ""
 	local defaultVal = math.clamp(tonumber(cfg.Default) or minVal, minVal, maxVal)
 
-	-- Tall 36px chunky Control Center glass capsule (never a tiny thin line!)
-	local barH = tonumber(cfg.Height) or 36
+	-- Chunky 40px Apple Control Center capsule container
+	local barH = math.max(36, tonumber(cfg.Height) or 40)
 	local capsule = InstanceUtil.Create("Frame", {
 		Name = "Slider_" .. (flag or title),
 		Size = UDim2.new(1, 0, 0, barH),
@@ -49,50 +49,63 @@ function Slider.New(section, cfg, flag)
 		ZIndex = 22,
 		Parent = section.Container,
 	})
-	GlassSurface.Apply(capsule, { Role = "Control", Radius = 12 })
+	GlassSurface.Apply(capsule, { Role = "Control", Radius = 14 })
 
-	-- Full-height liquid-glass progress fill
+	-- 2px inset clipped fill track so the colored capsule fill never pokes past the outer UIStroke
+	local fillTrack = InstanceUtil.Create("Frame", {
+		Name = "FillTrack",
+		Position = UDim2.new(0, 2, 0, 2),
+		Size = UDim2.new(1, -4, 1, -4),
+		BackgroundTransparency = 1,
+		ClipsDescendants = true,
+		ZIndex = 23,
+		Parent = capsule,
+	})
+	InstanceUtil.AddCorner(fillTrack, 12)
+
 	local fill = InstanceUtil.Create("Frame", {
 		Name = "CapsuleFill",
 		Size = UDim2.new(0, 0, 1, 0),
 		BorderSizePixel = 0,
 		ZIndex = 23,
-		Parent = capsule,
+		Parent = fillTrack,
 	})
 	InstanceUtil.AddCorner(fill, 12)
 	Themes.Bind(fill, {
 		BackgroundColor3 = "Accent",
 	})
-	fill.BackgroundTransparency = 0.24
+	fill.BackgroundTransparency = 0.16
 
-	-- Subtle vertical glass sheen over the filled portion
 	local fillGrad = Instance.new("UIGradient")
-	fillGrad.Rotation = 90
-	fillGrad.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.0),
-		NumberSequenceKeypoint.new(0.55, 0.16),
-		NumberSequenceKeypoint.new(1, 0.34),
-	})
+	fillGrad.Rotation = 0
 	fillGrad.Parent = fill
+	Themes.Bind(fillGrad, {
+		Color = function(theme)
+			return ColorSequence.new({
+				ColorSequenceKeypoint.new(0, theme.Accent),
+				ColorSequenceKeypoint.new(1, theme.AccentGradientEnd or theme.Accent),
+			})
+		end,
+	})
 
-	-- Subtle specular right edge line inside fill for crisp Apple bar feel
+	-- Crisp white handle bar indicator inside the leading edge of fill
 	local edgeHighlight = InstanceUtil.Create("Frame", {
 		Name = "LeadingEdge",
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -2, 0.5, 0),
-		Size = UDim2.new(0, 3, 0.58, 0),
+		Position = UDim2.new(1, -4, 0.5, 0),
+		Size = UDim2.new(0, 4, 0, 18),
 		BackgroundColor3 = Color3.new(1, 1, 1),
-		BackgroundTransparency = 0.35,
+		BackgroundTransparency = 0.25,
 		BorderSizePixel = 0,
 		ZIndex = 24,
 		Parent = fill,
 	})
 	InstanceUtil.AddCorner(edgeHighlight, 2)
 
-	-- Inline Title (Left) + Inline Value Readout (Right) inside the chunky bar
+	-- Strictly bounded left Title (never collides with right ValueBadge)
 	local titleLbl = InstanceUtil.Create("TextLabel", {
 		Position = UDim2.new(0, 14, 0, 0),
-		Size = UDim2.new(0.65, -14, 1, 0),
+		Size = UDim2.new(1, -108, 1, 0),
 		BackgroundTransparency = 1,
 		Font = Enum.Font.GothamSemibold,
 		Text = title,
@@ -104,28 +117,40 @@ function Slider.New(section, cfg, flag)
 	})
 	Themes.Bind(titleLbl, { TextColor3 = "TextPrimary" })
 
-	local valueLbl = InstanceUtil.Create("TextLabel", {
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -14, 0, 0),
-		Size = UDim2.new(0.35, -14, 1, 0),
-		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamBold,
-		Text = formatNum(defaultVal, rounding) .. suffix,
-		TextSize = 13,
-		TextXAlignment = Enum.TextXAlignment.Right,
+	-- Dedicated crisp dark glass value badge on right for always-high contrast
+	local valueBadge = InstanceUtil.Create("Frame", {
+		Name = "ValueBadge",
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -8, 0.5, 0),
+		Size = UDim2.new(0, 78, 0, 24),
+		BorderSizePixel = 0,
 		ZIndex = 25,
 		Parent = capsule,
 	})
+	GlassSurface.Apply(valueBadge, { Role = "ValuePill", Radius = 8, SpecularGradient = false })
+
+	local valueLbl = InstanceUtil.Create("TextLabel", {
+		Size = UDim2.new(1, -8, 1, 0),
+		Position = UDim2.new(0, 4, 0, 0),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamBold,
+		Text = formatNum(defaultVal, rounding) .. suffix,
+		TextSize = 12,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		ZIndex = 26,
+		Parent = valueBadge,
+	})
 	Themes.Bind(valueLbl, { TextColor3 = "TextPrimary" })
 
-	-- Transparent hit catcher across the entire tall capsule
+	-- Transparent hit catcher across the full tall capsule
 	local hitArea = InstanceUtil.Create("TextButton", {
 		Name = "HitArea",
 		Size = UDim2.new(1, 0, 1, 0),
 		BackgroundTransparency = 1,
 		Text = "",
 		AutoButtonColor = false,
-		ZIndex = 26,
+		ZIndex = 27,
 		Parent = capsule,
 	})
 
@@ -195,7 +220,7 @@ function Slider.New(section, cfg, flag)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 			sliding = true
 			section.Window.WindowDragLocked = true
-			fill.BackgroundTransparency = 0.12
+			fill.BackgroundTransparency = 0.06
 			updateFromInput(input.Position.X)
 		end
 	end)
@@ -210,7 +235,7 @@ function Slider.New(section, cfg, flag)
 		if sliding and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
 			sliding = false
 			section.Window.WindowDragLocked = false
-			fill.BackgroundTransparency = 0.24
+			fill.BackgroundTransparency = 0.16
 		end
 	end)
 

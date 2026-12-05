@@ -146,6 +146,206 @@ __MODULES["Utils/Instance"] = function(require)
 	return InstanceUtil
 end
 
+__MODULES["Utils/Icons"] = function(require)
+	-- Utils/Icons.lua: Pure-geometry Luau UI icons built from Frame primitives (no Unicode tofu bugs)
+
+	local InstanceUtil = require("Utils/Instance")
+
+	local Icons = {}
+
+	local function makeContainer(parent, name, size, zIndex)
+		local sz = size or 16
+		return InstanceUtil.Create("Frame", {
+			Name = name,
+			Size = UDim2.new(0, sz, 0, sz),
+			BackgroundTransparency = 1,
+			ZIndex = zIndex or 24,
+			Parent = parent,
+		})
+	end
+
+	function Icons.Chevron(parent, color, size, zIndex)
+		local sz = size or 14
+		local holder = makeContainer(parent, "Icon_Chevron", sz, zIndex)
+		local thickness = math.max(2, math.round(sz * 0.14))
+		local armLen = math.round(sz * 0.48)
+		local z = (zIndex or 24) + 1
+
+		local leftArm = InstanceUtil.Create("Frame", {
+			Name = "LeftArm",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0.5, -math.round(sz * 0.16), 0.5, 0),
+			Size = UDim2.new(0, armLen, 0, thickness),
+			BackgroundColor3 = color or Color3.new(1, 1, 1),
+			BorderSizePixel = 0,
+			Rotation = 42,
+			ZIndex = z,
+			Parent = holder,
+		})
+		InstanceUtil.AddCorner(leftArm, thickness)
+
+		local rightArm = InstanceUtil.Create("Frame", {
+			Name = "RightArm",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0.5, math.round(sz * 0.16), 0.5, 0),
+			Size = UDim2.new(0, armLen, 0, thickness),
+			BackgroundColor3 = color or Color3.new(1, 1, 1),
+			BorderSizePixel = 0,
+			Rotation = -42,
+			ZIndex = z,
+			Parent = holder,
+		})
+		InstanceUtil.AddCorner(rightArm, thickness)
+
+		return holder, { leftArm, rightArm }
+	end
+
+	function Icons.ArrowRight(parent, color, size, zIndex)
+		local holder, parts = Icons.Chevron(parent, color, size, zIndex)
+		holder.Name = "Icon_ArrowRight"
+		holder.Rotation = -90
+		return holder, parts
+	end
+
+	function Icons.Checkmark(parent, color, size, zIndex)
+		local sz = size or 14
+		local holder = makeContainer(parent, "Icon_Checkmark", sz, zIndex)
+		local thickness = math.max(2, math.round(sz * 0.16))
+		local z = (zIndex or 24) + 1
+
+		local shortArm = InstanceUtil.Create("Frame", {
+			Name = "ShortArm",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0.32, 0, 0.58, 0),
+			Size = UDim2.new(0, math.round(sz * 0.36), 0, thickness),
+			BackgroundColor3 = color or Color3.new(1, 1, 1),
+			BorderSizePixel = 0,
+			Rotation = 45,
+			ZIndex = z,
+			Parent = holder,
+		})
+		InstanceUtil.AddCorner(shortArm, thickness)
+
+		local longArm = InstanceUtil.Create("Frame", {
+			Name = "LongArm",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0.60, 0, 0.48, 0),
+			Size = UDim2.new(0, math.round(sz * 0.64), 0, thickness),
+			BackgroundColor3 = color or Color3.new(1, 1, 1),
+			BorderSizePixel = 0,
+			Rotation = -48,
+			ZIndex = z,
+			Parent = holder,
+		})
+		InstanceUtil.AddCorner(longArm, thickness)
+
+		return holder, { shortArm, longArm }
+	end
+
+	function Icons.Search(parent, color, size, zIndex)
+		local sz = size or 14
+		local holder = makeContainer(parent, "Icon_Search", sz, zIndex)
+		local z = (zIndex or 24) + 1
+		local ringSz = math.round(sz * 0.62)
+
+		local ring = InstanceUtil.Create("Frame", {
+			Name = "Ring",
+			Position = UDim2.new(0, 1, 0, 1),
+			Size = UDim2.new(0, ringSz, 0, ringSz),
+			BackgroundTransparency = 1,
+			ZIndex = z,
+			Parent = holder,
+		})
+		InstanceUtil.AddCorner(ring, ringSz)
+		local stroke = InstanceUtil.AddStroke(ring, color or Color3.new(1, 1, 1), 1.6, 0)
+
+		local stem = InstanceUtil.Create("Frame", {
+			Name = "Handle",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0.76, 0, 0.76, 0),
+			Size = UDim2.new(0, math.round(sz * 0.36), 0, 2),
+			BackgroundColor3 = color or Color3.new(1, 1, 1),
+			BorderSizePixel = 0,
+			Rotation = 45,
+			ZIndex = z,
+			Parent = holder,
+		})
+		InstanceUtil.AddCorner(stem, 2)
+
+		return holder, { ring = ring, stroke = stroke, stem = stem }
+	end
+
+	function Icons.Close(parent, color, size, zIndex)
+		local sz = size or 12
+		local holder = makeContainer(parent, "Icon_Close", sz, zIndex)
+		local thickness = math.max(1.8, sz * 0.15)
+		local barLen = math.round(sz * 0.78)
+		local z = (zIndex or 24) + 1
+
+		local barA = InstanceUtil.Create("Frame", {
+			Name = "BarA",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0.5, 0, 0.5, 0),
+			Size = UDim2.new(0, barLen, 0, thickness),
+			BackgroundColor3 = color or Color3.new(1, 1, 1),
+			BorderSizePixel = 0,
+			Rotation = 45,
+			ZIndex = z,
+			Parent = holder,
+		})
+		InstanceUtil.AddCorner(barA, 2)
+
+		local barB = InstanceUtil.Create("Frame", {
+			Name = "BarB",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0.5, 0, 0.5, 0),
+			Size = UDim2.new(0, barLen, 0, thickness),
+			BackgroundColor3 = color or Color3.new(1, 1, 1),
+			BorderSizePixel = 0,
+			Rotation = -45,
+			ZIndex = z,
+			Parent = holder,
+		})
+		InstanceUtil.AddCorner(barB, 2)
+
+		return holder, { barA, barB }
+	end
+
+	function Icons.Minus(parent, color, size, zIndex)
+		local sz = size or 14
+		local holder = makeContainer(parent, "Icon_Minus", sz, zIndex)
+		local bar = InstanceUtil.Create("Frame", {
+			Name = "Bar",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0.5, 0, 0.5, 0),
+			Size = UDim2.new(0, math.round(sz * 0.72), 0, 2),
+			BackgroundColor3 = color or Color3.new(1, 1, 1),
+			BorderSizePixel = 0,
+			ZIndex = (zIndex or 24) + 1,
+			Parent = holder,
+		})
+		InstanceUtil.AddCorner(bar, 2)
+		return holder, { bar }
+	end
+
+	function Icons.SetColor(iconParts, color)
+		if type(iconParts) ~= "table" then
+			return
+		end
+		for k, part in pairs(iconParts) do
+			if typeof(part) == "Instance" then
+				if part:IsA("UIStroke") then
+					part.Color = color
+				elseif part:IsA("Frame") then
+					part.BackgroundColor3 = color
+				end
+			end
+		end
+	end
+
+	return Icons
+end
+
 __MODULES["Core/Signal"] = function(require)
 	-- Core/Signal.lua: Lightweight synchronous Luau event signal
 
@@ -479,7 +679,7 @@ __MODULES["Motion/Spring"] = function(require)
 end
 
 __MODULES["Themes/Themes"] = function(require)
-	-- Themes/Themes.lua: Apple Glassy theme tokens & reactive property binding
+	-- Themes/Themes.lua: Apple iOS 26 / macOS 26 Liquid Glass design tokens & reactive binding
 
 	local Signal = require("Core/Signal")
 
@@ -489,99 +689,117 @@ __MODULES["Themes/Themes"] = function(require)
 		AppleGlassDark = {
 			Name = "AppleGlassDark",
 			IsLight = false,
-			WindowBg = Color3.fromRGB(24, 27, 34),
-			WindowTransparency = 0.08,
-			SidebarBg = Color3.fromRGB(15, 17, 23),
-			SidebarTransparency = 0.04,
-			CardBg = Color3.fromRGB(32, 36, 46),
-			CardTransparency = 0.16,
-			CardHover = Color3.fromRGB(40, 45, 58),
-			ControlBg = Color3.fromRGB(25, 29, 38),
-			ControlTransparency = 0.14,
-			ControlHover = Color3.fromRGB(36, 41, 53),
-			PopoverBg = Color3.fromRGB(22, 25, 33),
+			WindowBg = Color3.fromRGB(20, 22, 30),
+			WindowTransparency = 0.10,
+			SidebarBg = Color3.fromRGB(28, 31, 42),
+			SidebarTransparency = 0.14,
+			CardBg = Color3.fromRGB(28, 32, 42),
+			CardTransparency = 0.22,
+			CardHover = Color3.fromRGB(38, 43, 56),
+			ControlBg = Color3.fromRGB(36, 40, 54),
+			ControlTransparency = 0.26,
+			ControlHover = Color3.fromRGB(48, 54, 72),
+			PopoverBg = Color3.fromRGB(26, 29, 39),
 			PopoverTransparency = 0.04,
-			Hairline = Color3.fromRGB(48, 54, 70),
+			ValuePillBg = Color3.fromRGB(20, 23, 31),
+			ValuePillTransparency = 0.16,
+			Hairline = Color3.fromRGB(54, 60, 78),
 			SpecularStroke = Color3.fromRGB(255, 255, 255),
-			SpecularTransparency = 0.88,
-			Accent = Color3.fromRGB(56, 189, 248), -- Vibrant Sky Blue
-			AccentSoft = Color3.fromRGB(34, 118, 168),
-			Success = Color3.fromRGB(34, 197, 94),
-			Purple = Color3.fromRGB(168, 85, 247),
-			Warning = Color3.fromRGB(250, 204, 21),
-			Danger = Color3.fromRGB(239, 68, 68),
-			TextPrimary = Color3.fromRGB(245, 247, 251),
-			TextSecondary = Color3.fromRGB(165, 174, 192),
-			TextMuted = Color3.fromRGB(115, 124, 143),
-			PillPrimaryBg = Color3.fromRGB(244, 246, 250),
-			PillPrimaryText = Color3.fromRGB(16, 18, 24),
-			ToggleOffBg = Color3.fromRGB(52, 58, 74),
+			SpecularTransparency = 0.72,
+			SpecularTopTrans = 0.58,
+			SpecularMidTrans = 0.88,
+			SpecularBotTrans = 0.76,
+			Accent = Color3.fromRGB(0, 145, 255), -- iOS 26 Dark Blue (#0091FF)
+			AccentGradientEnd = Color3.fromRGB(56, 189, 248),
+			AccentSoft = Color3.fromRGB(24, 92, 165),
+			Success = Color3.fromRGB(48, 209, 88), -- iOS 26 Green (#30D158)
+			Purple = Color3.fromRGB(191, 90, 242),
+			Warning = Color3.fromRGB(255, 214, 10),
+			Danger = Color3.fromRGB(255, 66, 69), -- iOS 26 Red (#FF4245)
+			TextPrimary = Color3.fromRGB(245, 247, 252),
+			TextSecondary = Color3.fromRGB(180, 188, 206),
+			TextMuted = Color3.fromRGB(126, 134, 152),
+			PillPrimaryBg = Color3.fromRGB(245, 247, 252),
+			PillPrimaryText = Color3.fromRGB(16, 18, 25),
+			ToggleOffBg = Color3.fromRGB(64, 68, 82),
 			KnobColor = Color3.fromRGB(255, 255, 255),
-			ScrollBar = Color3.fromRGB(140, 152, 176),
+			ScrollBar = Color3.fromRGB(150, 160, 184),
 		},
 
 		ObsidianGlass = {
 			Name = "ObsidianGlass",
 			IsLight = false,
-			WindowBg = Color3.fromRGB(13, 15, 20),
-			WindowTransparency = 0.05,
-			SidebarBg = Color3.fromRGB(9, 10, 14),
-			SidebarTransparency = 0.02,
-			CardBg = Color3.fromRGB(21, 24, 32),
-			CardTransparency = 0.12,
-			CardHover = Color3.fromRGB(28, 32, 42),
-			ControlBg = Color3.fromRGB(17, 20, 27),
-			ControlTransparency = 0.10,
-			ControlHover = Color3.fromRGB(27, 31, 41),
-			PopoverBg = Color3.fromRGB(15, 17, 23),
+			WindowBg = Color3.fromRGB(12, 14, 20),
+			WindowTransparency = 0.06,
+			SidebarBg = Color3.fromRGB(17, 20, 28),
+			SidebarTransparency = 0.08,
+			CardBg = Color3.fromRGB(20, 23, 32),
+			CardTransparency = 0.16,
+			CardHover = Color3.fromRGB(28, 32, 44),
+			ControlBg = Color3.fromRGB(25, 29, 40),
+			ControlTransparency = 0.18,
+			ControlHover = Color3.fromRGB(35, 40, 54),
+			PopoverBg = Color3.fromRGB(16, 18, 26),
 			PopoverTransparency = 0.03,
-			Hairline = Color3.fromRGB(38, 43, 56),
+			ValuePillBg = Color3.fromRGB(12, 14, 20),
+			ValuePillTransparency = 0.12,
+			Hairline = Color3.fromRGB(42, 48, 62),
 			SpecularStroke = Color3.fromRGB(255, 255, 255),
-			SpecularTransparency = 0.90,
-			Accent = Color3.fromRGB(10, 132, 255), -- Apple System Blue
+			SpecularTransparency = 0.78,
+			SpecularTopTrans = 0.65,
+			SpecularMidTrans = 0.90,
+			SpecularBotTrans = 0.80,
+			Accent = Color3.fromRGB(10, 132, 255),
+			AccentGradientEnd = Color3.fromRGB(90, 200, 250),
 			AccentSoft = Color3.fromRGB(20, 82, 165),
 			Success = Color3.fromRGB(48, 209, 88),
 			Purple = Color3.fromRGB(191, 90, 242),
 			Warning = Color3.fromRGB(255, 214, 10),
 			Danger = Color3.fromRGB(255, 69, 58),
 			TextPrimary = Color3.fromRGB(248, 249, 252),
-			TextSecondary = Color3.fromRGB(152, 160, 178),
-			TextMuted = Color3.fromRGB(98, 106, 122),
-			PillPrimaryBg = Color3.fromRGB(242, 244, 248),
+			TextSecondary = Color3.fromRGB(164, 173, 192),
+			TextMuted = Color3.fromRGB(104, 112, 130),
+			PillPrimaryBg = Color3.fromRGB(244, 246, 250),
 			PillPrimaryText = Color3.fromRGB(12, 14, 18),
-			ToggleOffBg = Color3.fromRGB(44, 48, 60),
+			ToggleOffBg = Color3.fromRGB(52, 56, 70),
 			KnobColor = Color3.fromRGB(255, 255, 255),
-			ScrollBar = Color3.fromRGB(120, 130, 150),
+			ScrollBar = Color3.fromRGB(126, 136, 158),
 		},
 
 		AppleGlassLight = {
 			Name = "AppleGlassLight",
 			IsLight = true,
 			WindowBg = Color3.fromRGB(242, 244, 249),
-			WindowTransparency = 0.10,
-			SidebarBg = Color3.fromRGB(230, 234, 242),
-			SidebarTransparency = 0.06,
+			WindowTransparency = 0.12,
+			SidebarBg = Color3.fromRGB(250, 251, 255),
+			SidebarTransparency = 0.16,
 			CardBg = Color3.fromRGB(255, 255, 255),
-			CardTransparency = 0.14,
-			CardHover = Color3.fromRGB(247, 249, 253),
-			ControlBg = Color3.fromRGB(235, 239, 247),
-			ControlTransparency = 0.12,
+			CardTransparency = 0.20,
+			CardHover = Color3.fromRGB(246, 248, 253),
+			ControlBg = Color3.fromRGB(234, 238, 246),
+			ControlTransparency = 0.18,
 			ControlHover = Color3.fromRGB(224, 229, 240),
-			PopoverBg = Color3.fromRGB(250, 251, 255),
+			PopoverBg = Color3.fromRGB(252, 253, 255),
 			PopoverTransparency = 0.04,
+			ValuePillBg = Color3.fromRGB(255, 255, 255),
+			ValuePillTransparency = 0.12,
 			Hairline = Color3.fromRGB(205, 212, 226),
 			SpecularStroke = Color3.fromRGB(255, 255, 255),
-			SpecularTransparency = 0.35,
-			Accent = Color3.fromRGB(0, 122, 255),
-			AccentSoft = Color3.fromRGB(130, 188, 255),
-			Success = Color3.fromRGB(40, 205, 65),
+			SpecularTransparency = 0.25,
+			SpecularTopTrans = 0.08,
+			SpecularMidTrans = 0.72,
+			SpecularBotTrans = 0.42,
+			Accent = Color3.fromRGB(0, 136, 255), -- iOS 26 Light Blue (#0088FF)
+			AccentGradientEnd = Color3.fromRGB(64, 168, 255),
+			AccentSoft = Color3.fromRGB(140, 196, 255),
+			Success = Color3.fromRGB(52, 199, 89),
 			Purple = Color3.fromRGB(175, 82, 222),
 			Warning = Color3.fromRGB(245, 166, 0),
-			Danger = Color3.fromRGB(255, 59, 48),
-			TextPrimary = Color3.fromRGB(22, 25, 34),
+			Danger = Color3.fromRGB(255, 56, 60),
+			TextPrimary = Color3.fromRGB(24, 26, 34),
 			TextSecondary = Color3.fromRGB(82, 92, 112),
 			TextMuted = Color3.fromRGB(128, 138, 158),
-			PillPrimaryBg = Color3.fromRGB(20, 24, 34),
+			PillPrimaryBg = Color3.fromRGB(22, 25, 34),
 			PillPrimaryText = Color3.fromRGB(250, 251, 255),
 			ToggleOffBg = Color3.fromRGB(196, 204, 220),
 			KnobColor = Color3.fromRGB(255, 255, 255),
@@ -591,33 +809,39 @@ __MODULES["Themes/Themes"] = function(require)
 		VisionOSFrost = {
 			Name = "VisionOSFrost",
 			IsLight = false,
-			WindowBg = Color3.fromRGB(38, 43, 56),
+			WindowBg = Color3.fromRGB(36, 41, 54),
 			WindowTransparency = 0.18,
-			SidebarBg = Color3.fromRGB(28, 32, 43),
-			SidebarTransparency = 0.14,
-			CardBg = Color3.fromRGB(52, 58, 75),
-			CardTransparency = 0.24,
-			CardHover = Color3.fromRGB(64, 72, 92),
-			ControlBg = Color3.fromRGB(42, 48, 63),
-			ControlTransparency = 0.22,
-			ControlHover = Color3.fromRGB(56, 63, 82),
+			SidebarBg = Color3.fromRGB(46, 52, 68),
+			SidebarTransparency = 0.20,
+			CardBg = Color3.fromRGB(48, 54, 72),
+			CardTransparency = 0.26,
+			CardHover = Color3.fromRGB(60, 68, 88),
+			ControlBg = Color3.fromRGB(54, 62, 82),
+			ControlTransparency = 0.28,
+			ControlHover = Color3.fromRGB(68, 76, 98),
 			PopoverBg = Color3.fromRGB(34, 39, 52),
-			PopoverTransparency = 0.08,
+			PopoverTransparency = 0.06,
+			ValuePillBg = Color3.fromRGB(28, 32, 44),
+			ValuePillTransparency = 0.20,
 			Hairline = Color3.fromRGB(98, 110, 138),
 			SpecularStroke = Color3.fromRGB(255, 255, 255),
-			SpecularTransparency = 0.78,
-			Accent = Color3.fromRGB(100, 210, 255),
+			SpecularTransparency = 0.62,
+			SpecularTopTrans = 0.42,
+			SpecularMidTrans = 0.80,
+			SpecularBotTrans = 0.65,
+			Accent = Color3.fromRGB(90, 200, 255),
+			AccentGradientEnd = Color3.fromRGB(145, 225, 255),
 			AccentSoft = Color3.fromRGB(56, 140, 190),
 			Success = Color3.fromRGB(52, 211, 153),
 			Purple = Color3.fromRGB(192, 132, 252),
 			Warning = Color3.fromRGB(251, 191, 36),
 			Danger = Color3.fromRGB(248, 113, 113),
 			TextPrimary = Color3.fromRGB(250, 252, 255),
-			TextSecondary = Color3.fromRGB(190, 200, 220),
-			TextMuted = Color3.fromRGB(142, 154, 178),
+			TextSecondary = Color3.fromRGB(194, 204, 224),
+			TextMuted = Color3.fromRGB(146, 158, 182),
 			PillPrimaryBg = Color3.fromRGB(246, 248, 252),
 			PillPrimaryText = Color3.fromRGB(18, 22, 30),
-			ToggleOffBg = Color3.fromRGB(78, 86, 108),
+			ToggleOffBg = Color3.fromRGB(82, 90, 112),
 			KnobColor = Color3.fromRGB(255, 255, 255),
 			ScrollBar = Color3.fromRGB(180, 192, 215),
 		},
@@ -687,7 +911,7 @@ __MODULES["Themes/Themes"] = function(require)
 end
 
 __MODULES["Glass/GlassSurface"] = function(require)
-	-- Glass/GlassSurface.lua: Apple Liquid Glass surface styling, specular edges, and safe backdrop blur
+	-- Glass/GlassSurface.lua: Apple iOS 26 Liquid Glass materials, diagonal specular rims & layered shadows
 
 	local Lighting = game:GetService("Lighting")
 
@@ -697,10 +921,11 @@ __MODULES["Glass/GlassSurface"] = function(require)
 	local GlassSurface = {}
 
 	local qualityLevel = "High" -- "High" | "Medium" | "Low" | "Off"
+	local worldBlurEnabled = false
 	local managedBlur = nil
 
-	local function ensureBlur(active)
-		if qualityLevel == "High" and active then
+	local function syncBlur(active)
+		if worldBlurEnabled and qualityLevel == "High" and active then
 			if not managedBlur or not managedBlur.Parent then
 				local existing = Lighting:FindFirstChild("AppleGlassUI_BackdropBlur")
 				if existing and existing:IsA("BlurEffect") then
@@ -711,7 +936,7 @@ __MODULES["Glass/GlassSurface"] = function(require)
 					managedBlur.Parent = Lighting
 				end
 			end
-			managedBlur.Size = 10
+			managedBlur.Size = 8
 			managedBlur.Enabled = true
 		else
 			if managedBlur and managedBlur.Parent then
@@ -723,8 +948,8 @@ __MODULES["Glass/GlassSurface"] = function(require)
 	function GlassSurface.SetQuality(level)
 		if level == "High" or level == "Medium" or level == "Low" or level == "Off" then
 			qualityLevel = level
-			if level ~= "High" and managedBlur and managedBlur.Parent then
-				managedBlur.Enabled = false
+			if level ~= "High" then
+				syncBlur(false)
 			end
 		end
 	end
@@ -733,8 +958,17 @@ __MODULES["Glass/GlassSurface"] = function(require)
 		return qualityLevel
 	end
 
+	function GlassSurface.SetWorldBlur(enabled)
+		worldBlurEnabled = enabled == true
+		syncBlur(worldBlurEnabled)
+	end
+
+	function GlassSurface.GetWorldBlur()
+		return worldBlurEnabled
+	end
+
 	function GlassSurface.SetBackdropBlurActive(active)
-		ensureBlur(active)
+		syncBlur(active)
 	end
 
 	function GlassSurface.DestroyBackdropBlur()
@@ -744,6 +978,38 @@ __MODULES["Glass/GlassSurface"] = function(require)
 			end)
 			managedBlur = nil
 		end
+	end
+
+	function GlassSurface.AddShadow(parent, radius, zIndex)
+		local shadowHolder = InstanceUtil.Create("Frame", {
+			Name = "SoftShadow",
+			Size = UDim2.new(1, 0, 1, 0),
+			BackgroundTransparency = 1,
+			ZIndex = zIndex or 5,
+			Parent = parent,
+		})
+
+		local layers = {
+			{ pad = 8, y = 2, trans = 0.84, r = (radius or 18) + 4 },
+			{ pad = 18, y = 6, trans = 0.89, r = (radius or 18) + 9 },
+			{ pad = 30, y = 12, trans = 0.94, r = (radius or 18) + 14 },
+		}
+		for i, l in ipairs(layers) do
+			local halo = InstanceUtil.Create("Frame", {
+				Name = "Halo_" .. tostring(i),
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.new(0.5, 0, 0.5, l.y),
+				Size = UDim2.new(1, l.pad, 1, l.pad),
+				BackgroundColor3 = Color3.new(0, 0, 0),
+				BackgroundTransparency = l.trans,
+				BorderSizePixel = 0,
+				ZIndex = (zIndex or 5) + i - 1,
+				Parent = shadowHolder,
+			})
+			InstanceUtil.AddCorner(halo, l.r)
+		end
+
+		return shadowHolder
 	end
 
 	function GlassSurface.Apply(frame, opts)
@@ -767,6 +1033,9 @@ __MODULES["Glass/GlassSurface"] = function(require)
 		elseif role == "Control" then
 			bgToken = "ControlBg"
 			trToken = "ControlTransparency"
+		elseif role == "ValuePill" then
+			bgToken = "ValuePillBg"
+			trToken = "ValuePillTransparency"
 		end
 
 		Themes.Bind(frame, {
@@ -781,7 +1050,7 @@ __MODULES["Glass/GlassSurface"] = function(require)
 			end,
 		})
 
-		local stroke = InstanceUtil.AddStroke(frame, Color3.new(1, 1, 1), opts.StrokeThickness or 1, 0.88)
+		local stroke = InstanceUtil.AddStroke(frame, Color3.new(1, 1, 1), opts.StrokeThickness or 1, 0.78)
 		Themes.Bind(stroke, {
 			Color = opts.HairlineStroke and "Hairline" or "SpecularStroke",
 			Transparency = function(theme)
@@ -794,13 +1063,29 @@ __MODULES["Glass/GlassSurface"] = function(require)
 
 		if opts.SpecularGradient ~= false then
 			local grad = Instance.new("UIGradient")
-			grad.Rotation = 90
-			grad.Transparency = NumberSequence.new({
-				NumberSequenceKeypoint.new(0, 0.10),
-				NumberSequenceKeypoint.new(0.45, 0.65),
-				NumberSequenceKeypoint.new(1, 0.85),
-			})
+			grad.Rotation = 45 -- iOS 26 top-left diagonal rim catchlight
 			grad.Parent = stroke
+			Themes.Bind(grad, {
+				Transparency = function(theme)
+					return NumberSequence.new({
+						NumberSequenceKeypoint.new(0, theme.SpecularTopTrans or 0.55),
+						NumberSequenceKeypoint.new(0.48, theme.SpecularMidTrans or 0.88),
+						NumberSequenceKeypoint.new(1, theme.SpecularBotTrans or 0.74),
+					})
+				end,
+			})
+		end
+
+		-- Subtle internal sheen gradient on floating glass shells (Window, Sidebar, Popover)
+		if opts.SurfaceSheen or role == "Window" or role == "Sidebar" or role == "Popover" then
+			local sheen = Instance.new("UIGradient")
+			sheen.Rotation = 115
+			sheen.Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+				ColorSequenceKeypoint.new(0.4, Color3.fromRGB(235, 240, 250)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(218, 224, 238)),
+			})
+			sheen.Parent = frame
 		end
 
 		return stroke
@@ -810,7 +1095,7 @@ __MODULES["Glass/GlassSurface"] = function(require)
 end
 
 __MODULES["Components/Notification"] = function(require)
-	-- Components/Notification.lua: Apple glassmorphic floating toast notifications
+	-- Components/Notification.lua: Apple glassmorphic floating toast notifications (inset stroke-safe)
 
 	local InstanceUtil = require("Utils/Instance")
 	local Themes = require("Themes/Themes")
@@ -832,7 +1117,7 @@ __MODULES["Components/Notification"] = function(require)
 			Name = "NotificationStack",
 			AnchorPoint = Vector2.new(1, 1),
 			Position = UDim2.new(1, -20, 1, -20),
-			Size = UDim2.new(0, 320, 0, 400),
+			Size = UDim2.new(0, 326, 0, 420),
 			BackgroundTransparency = 1,
 			ZIndex = 700,
 			Parent = overlayLayer,
@@ -875,26 +1160,26 @@ __MODULES["Components/Notification"] = function(require)
 
 		local toastWrapper = InstanceUtil.Create("Frame", {
 			Name = "ToastWrapper",
-			Size = UDim2.new(1, 0, 0, 74),
+			Size = UDim2.new(1, 0, 0, 78),
 			BackgroundTransparency = 1,
 			ClipsDescendants = true,
 			ZIndex = 701,
 			Parent = container,
 		})
 
+		-- Inset by 2px so specular UIStroke never clips against wrapper bounds
 		local card = InstanceUtil.Create("Frame", {
 			Name = "ToastCard",
-			Position = UDim2.new(1, 30, 0, 0),
-			Size = UDim2.new(1, 0, 1, 0),
+			Position = UDim2.new(1, 30, 0, 2),
+			Size = UDim2.new(1, -4, 1, -4),
 			ZIndex = 702,
 			Parent = toastWrapper,
 		})
 		GlassSurface.Apply(card, { Role = "Popover", Radius = 14 })
-		InstanceUtil.AddPadding(card, 10, 14, 12, 14)
 
 		local accentPill = InstanceUtil.Create("Frame", {
-			Size = UDim2.new(0, 4, 1, -4),
-			Position = UDim2.new(0, -2, 0, 2),
+			Size = UDim2.new(0, 4, 1, -20),
+			Position = UDim2.new(0, 10, 0, 10),
 			BorderSizePixel = 0,
 			ZIndex = 703,
 			Parent = card,
@@ -903,12 +1188,12 @@ __MODULES["Components/Notification"] = function(require)
 		Themes.Bind(accentPill, { BackgroundColor3 = accentToken })
 
 		local titleLbl = InstanceUtil.Create("TextLabel", {
-			Position = UDim2.new(0, 10, 0, 0),
-			Size = UDim2.new(1, -14, 0, 20),
+			Position = UDim2.new(0, 22, 0, 9),
+			Size = UDim2.new(1, -34, 0, 18),
 			BackgroundTransparency = 1,
 			Font = Enum.Font.GothamBold,
 			Text = title,
-			TextSize = 14,
+			TextSize = 13,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextTruncate = Enum.TextTruncate.AtEnd,
 			ZIndex = 703,
@@ -917,12 +1202,12 @@ __MODULES["Components/Notification"] = function(require)
 		Themes.Bind(titleLbl, { TextColor3 = "TextPrimary" })
 
 		local descLbl = InstanceUtil.Create("TextLabel", {
-			Position = UDim2.new(0, 10, 0, 20),
-			Size = UDim2.new(1, -14, 0, 32),
+			Position = UDim2.new(0, 22, 0, 27),
+			Size = UDim2.new(1, -34, 0, 30),
 			BackgroundTransparency = 1,
 			Font = Enum.Font.Gotham,
 			Text = desc,
-			TextSize = 12,
+			TextSize = 11,
 			TextWrapped = true,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextYAlignment = Enum.TextYAlignment.Top,
@@ -933,8 +1218,8 @@ __MODULES["Components/Notification"] = function(require)
 
 		local progressTrack = InstanceUtil.Create("Frame", {
 			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.new(0, 10, 1, 6),
-			Size = UDim2.new(1, -10, 0, 3),
+			Position = UDim2.new(0, 22, 1, -7),
+			Size = UDim2.new(1, -34, 0, 3),
 			BorderSizePixel = 0,
 			ZIndex = 703,
 			Parent = card,
@@ -951,7 +1236,7 @@ __MODULES["Components/Notification"] = function(require)
 		InstanceUtil.AddCorner(progressFill, 2)
 		Themes.Bind(progressFill, { BackgroundColor3 = accentToken })
 
-		Spring.Tween(card, { Position = UDim2.new(0, 0, 0, 0) }, "Bouncy")
+		Spring.Tween(card, { Position = UDim2.new(0, 2, 0, 2) }, "Bouncy")
 		Spring.Tween(progressFill, { Size = UDim2.new(0, 0, 1, 0) }, TweenInfo.new(duration, Enum.EasingStyle.Linear))
 
 		local dismissed = false
@@ -961,7 +1246,7 @@ __MODULES["Components/Notification"] = function(require)
 			end
 			dismissed = true
 			if card.Parent then
-				Spring.Tween(card, { Position = UDim2.new(1, 30, 0, 0) }, "Snappy")
+				Spring.Tween(card, { Position = UDim2.new(1, 30, 0, 2) }, "Snappy")
 			end
 			task.delay(0.24, function()
 				if toastWrapper.Parent then
@@ -981,9 +1266,10 @@ __MODULES["Components/Notification"] = function(require)
 end
 
 __MODULES["Elements/Button"] = function(require)
-	-- Elements/Button.lua: Apple glassmorphic interactive button (Primary white pill, Accent, Secondary, Destructive)
+	-- Elements/Button.lua: Apple iOS 26 pill CTA buttons & clean settings-row action pills
 
 	local InstanceUtil = require("Utils/Instance")
+	local Icons = require("Utils/Icons")
 	local Themes = require("Themes/Themes")
 	local GlassSurface = require("Glass/GlassSurface")
 	local Spring = require("Motion/Spring")
@@ -999,62 +1285,125 @@ __MODULES["Elements/Button"] = function(require)
 		local callback = cfg.Callback
 
 		local hasDesc = desc ~= nil and desc ~= ""
-		local rowH = hasDesc and 52 or 38
+		local isFullPill = (cfg.FullWidth == true) or (not hasDesc and style ~= "Secondary")
 
-		local row = InstanceUtil.Create("TextButton", {
-			Name = "Button_" .. title,
+		if isFullPill then
+			local pillBtn = InstanceUtil.Create("TextButton", {
+				Name = "Button_" .. title,
+				Size = UDim2.new(1, 0, 0, 40),
+				AutoButtonColor = false,
+				Text = "",
+				LayoutOrder = section:_nextOrder(),
+				ZIndex = 22,
+				Parent = section.Container,
+			})
+
+			local btnScale = InstanceUtil.Create("UIScale", { Scale = 1, Parent = pillBtn })
+
+			if style == "Primary" then
+				InstanceUtil.AddCorner(pillBtn, 999)
+				Themes.Bind(pillBtn, { BackgroundColor3 = "PillPrimaryBg" })
+				pillBtn.BackgroundTransparency = 0
+			elseif style == "Accent" then
+				InstanceUtil.AddCorner(pillBtn, 999)
+				Themes.Bind(pillBtn, { BackgroundColor3 = "Accent" })
+				pillBtn.BackgroundTransparency = 0.04
+			elseif style == "Destructive" then
+				InstanceUtil.AddCorner(pillBtn, 999)
+				Themes.Bind(pillBtn, { BackgroundColor3 = "Danger" })
+				pillBtn.BackgroundTransparency = 0.08
+			else
+				GlassSurface.Apply(pillBtn, { Role = "Control", Radius = 999 })
+			end
+
+			local textToken = "TextPrimary"
+			if style == "Primary" then
+				textToken = "PillPrimaryText"
+			elseif style == "Accent" or style == "Destructive" then
+				textToken = "KnobColor"
+			end
+
+			local titleLbl = InstanceUtil.Create("TextLabel", {
+				Position = UDim2.new(0, 16, 0, 0),
+				Size = UDim2.new(1, -46, 1, 0),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.GothamBold,
+				Text = title,
+				TextSize = 13,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextTruncate = Enum.TextTruncate.AtEnd,
+				ZIndex = 23,
+				Parent = pillBtn,
+			})
+			Themes.Bind(titleLbl, { TextColor3 = textToken })
+
+			local arrowIcon, arrowParts = Icons.ArrowRight(pillBtn, Themes.Get()[textToken], 12, 23)
+			arrowIcon.AnchorPoint = Vector2.new(1, 0.5)
+			arrowIcon.Position = UDim2.new(1, -16, 0.5, 0)
+
+			local trove = section.Window.Trove
+			trove:Add(Themes.OnChanged(function(theme)
+				Icons.SetColor(arrowParts, theme[textToken])
+			end))
+
+			trove:Connect(pillBtn.MouseEnter, function()
+				Spring.Tween(btnScale, { Scale = 1.01 }, "Fast")
+			end)
+			trove:Connect(pillBtn.MouseLeave, function()
+				Spring.Tween(btnScale, { Scale = 1.0 }, "Fast")
+			end)
+			trove:Connect(pillBtn.MouseButton1Click, function()
+				Spring.Tween(arrowIcon, { Position = UDim2.new(1, -12, 0.5, 0) }, "Fast")
+				task.delay(0.10, function()
+					if arrowIcon.Parent then
+						Spring.Tween(arrowIcon, { Position = UDim2.new(1, -16, 0.5, 0) }, "Snappy")
+					end
+				end)
+				if type(callback) == "function" then
+					task.spawn(callback)
+				end
+			end)
+
+			return setmetatable({
+				Instance = pillBtn,
+				TitleLabel = titleLbl,
+				SetTitle = function(_, newTitle)
+					titleLbl.Text = tostring(newTitle)
+				end,
+			}, Button)
+		end
+
+		-- Settings-row layout with fixed right capsule button (zero overlap with description)
+		local rowH = hasDesc and 56 or 44
+		local row = InstanceUtil.Create("Frame", {
+			Name = "ButtonRow_" .. title,
 			Size = UDim2.new(1, 0, 0, rowH),
-			AutoButtonColor = false,
-			Text = "",
-			LayoutOrder = section:_nextOrder(),
 			ZIndex = 22,
 			Parent = section.Container,
+			LayoutOrder = section:_nextOrder(),
 		})
+		GlassSurface.Apply(row, { Role = "Control", Radius = 12 })
+		InstanceUtil.AddPadding(row, 8, 12, 8, 14)
 
-		if style == "Primary" then
-			InstanceUtil.AddCorner(row, 11)
-			Themes.Bind(row, {
-				BackgroundColor3 = "PillPrimaryBg",
-			})
-			row.BackgroundTransparency = 0
-		elseif style == "Accent" then
-			InstanceUtil.AddCorner(row, 11)
-			Themes.Bind(row, { BackgroundColor3 = "Accent" })
-			row.BackgroundTransparency = 0.08
-		elseif style == "Destructive" then
-			InstanceUtil.AddCorner(row, 11)
-			Themes.Bind(row, { BackgroundColor3 = "Danger" })
-			row.BackgroundTransparency = 0.14
-		else
-			GlassSurface.Apply(row, { Role = "Control", Radius = 11 })
-		end
-
-		InstanceUtil.AddPadding(row, 6, 14, 6, 14)
-
-		local textColorToken = "TextPrimary"
-		if style == "Primary" then
-			textColorToken = "PillPrimaryText"
-		elseif style == "Accent" or style == "Destructive" then
-			textColorToken = "KnobColor"
-		end
-
+		local textLimitW = -120
 		local titleLbl = InstanceUtil.Create("TextLabel", {
 			Position = UDim2.new(0, 0, 0, hasDesc and 2 or 0),
-			Size = UDim2.new(1, -24, 0, hasDesc and 19 or (rowH - 12)),
+			Size = UDim2.new(1, textLimitW, 0, hasDesc and 20 or (rowH - 16)),
 			BackgroundTransparency = 1,
 			Font = Enum.Font.GothamBold,
 			Text = title,
 			TextSize = 13,
 			TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd,
 			ZIndex = 23,
 			Parent = row,
 		})
-		Themes.Bind(titleLbl, { TextColor3 = textColorToken })
+		Themes.Bind(titleLbl, { TextColor3 = "TextPrimary" })
 
 		if hasDesc then
 			local descLbl = InstanceUtil.Create("TextLabel", {
-				Position = UDim2.new(0, 0, 0, 21),
-				Size = UDim2.new(1, -24, 0, 16),
+				Position = UDim2.new(0, 0, 0, 22),
+				Size = UDim2.new(1, textLimitW, 0, 16),
 				BackgroundTransparency = 1,
 				Font = Enum.Font.Gotham,
 				Text = desc,
@@ -1064,49 +1413,54 @@ __MODULES["Elements/Button"] = function(require)
 				ZIndex = 23,
 				Parent = row,
 			})
-			Themes.Bind(descLbl, { TextColor3 = style == "Primary" and "PillPrimaryText" or "TextMuted" })
+			Themes.Bind(descLbl, { TextColor3 = "TextMuted" })
 		end
 
-		local chevron = InstanceUtil.Create("TextLabel", {
+		local actionText = tostring(cfg.ActionText or (style == "Destructive" and "Reset" or "Run"))
+		local actionPill = InstanceUtil.Create("TextButton", {
+			Name = "ActionPill",
 			AnchorPoint = Vector2.new(1, 0.5),
 			Position = UDim2.new(1, 0, 0.5, 0),
-			Size = UDim2.new(0, 18, 0, 18),
-			BackgroundTransparency = 1,
+			Size = UDim2.new(0, 102, 0, 28),
+			AutoButtonColor = false,
 			Font = Enum.Font.GothamBold,
-			Text = "›",
-			TextSize = 18,
-			ZIndex = 23,
+			Text = actionText,
+			TextSize = 12,
+			BorderSizePixel = 0,
+			ZIndex = 24,
 			Parent = row,
 		})
-		Themes.Bind(chevron, { TextColor3 = textColorToken })
+		InstanceUtil.AddCorner(actionPill, 999)
+
+		local pillScale = InstanceUtil.Create("UIScale", { Scale = 1, Parent = actionPill })
+
+		if style == "Primary" then
+			Themes.Bind(actionPill, { BackgroundColor3 = "PillPrimaryBg", TextColor3 = "PillPrimaryText" })
+			actionPill.BackgroundTransparency = 0
+		elseif style == "Accent" then
+			Themes.Bind(actionPill, { BackgroundColor3 = "Accent", TextColor3 = "KnobColor" })
+			actionPill.BackgroundTransparency = 0.04
+		elseif style == "Destructive" then
+			Themes.Bind(actionPill, { BackgroundColor3 = "Danger", TextColor3 = "KnobColor" })
+			actionPill.BackgroundTransparency = 0.08
+		else
+			Themes.Bind(actionPill, { BackgroundColor3 = "CardHover", TextColor3 = "TextPrimary" })
+			local st = InstanceUtil.AddStroke(actionPill, Color3.new(1, 1, 1), 1, 0.80)
+			Themes.Bind(st, { Color = "SpecularStroke" })
+		end
 
 		local trove = section.Window.Trove
-		trove:Connect(row.MouseEnter, function()
-			if style == "Secondary" then
-				Spring.Tween(row, { BackgroundColor3 = Themes.Get().ControlHover }, "Fast")
-			else
-				Spring.Tween(row, { BackgroundTransparency = 0.02 }, "Fast")
-			end
+		trove:Connect(actionPill.MouseEnter, function()
+			Spring.Tween(pillScale, { Scale = 1.04 }, "Fast")
 		end)
-
-		trove:Connect(row.MouseLeave, function()
-			local t = Themes.Get()
-			if style == "Secondary" then
-				Spring.Tween(row, { BackgroundColor3 = t.ControlBg }, "Fast")
-			elseif style == "Primary" then
-				Spring.Tween(row, { BackgroundTransparency = 0 }, "Fast")
-			elseif style == "Accent" then
-				Spring.Tween(row, { BackgroundTransparency = 0.08 }, "Fast")
-			else
-				Spring.Tween(row, { BackgroundTransparency = 0.14 }, "Fast")
-			end
+		trove:Connect(actionPill.MouseLeave, function()
+			Spring.Tween(pillScale, { Scale = 1.0 }, "Fast")
 		end)
-
-		trove:Connect(row.MouseButton1Click, function()
-			Spring.Tween(chevron, { Position = UDim2.new(1, 3, 0.5, 0) }, "Fast")
-			task.delay(0.10, function()
-				if chevron.Parent then
-					Spring.Tween(chevron, { Position = UDim2.new(1, 0, 0.5, 0) }, "Snappy")
+		trove:Connect(actionPill.MouseButton1Click, function()
+			Spring.Tween(pillScale, { Scale = 0.96 }, "Fast")
+			task.delay(0.08, function()
+				if actionPill.Parent then
+					Spring.Tween(pillScale, { Scale = 1.0 }, "Snappy")
 				end
 			end)
 			if type(callback) == "function" then
@@ -1114,22 +1468,21 @@ __MODULES["Elements/Button"] = function(require)
 			end
 		end)
 
-		local obj = setmetatable({
+		return setmetatable({
 			Instance = row,
+			ActionButton = actionPill,
 			TitleLabel = titleLbl,
 			SetTitle = function(_, newTitle)
 				titleLbl.Text = tostring(newTitle)
 			end,
 		}, Button)
-
-		return obj
 	end
 
 	return Button
 end
 
 __MODULES["Elements/Toggle"] = function(require)
-	-- Elements/Toggle.lua: Apple iOS pill switch toggle with spring thumb animation
+	-- Elements/Toggle.lua: Apple iOS 26 elongated Liquid Glass pill switch (52x28 track, 28x22 thumb)
 
 	local InstanceUtil = require("Utils/Instance")
 	local Themes = require("Themes/Themes")
@@ -1146,7 +1499,7 @@ __MODULES["Elements/Toggle"] = function(require)
 		local desc = cfg.Description and tostring(cfg.Description) or nil
 		local default = cfg.Default == true
 		local hasDesc = desc ~= nil and desc ~= ""
-		local rowH = hasDesc and 52 or 38
+		local rowH = hasDesc and 54 or 42
 
 		local row = InstanceUtil.Create("TextButton", {
 			Name = "Toggle_" .. (flag or title),
@@ -1157,12 +1510,12 @@ __MODULES["Elements/Toggle"] = function(require)
 			ZIndex = 22,
 			Parent = section.Container,
 		})
-		GlassSurface.Apply(row, { Role = "Control", Radius = 11 })
-		InstanceUtil.AddPadding(row, 6, 12, 6, 14)
+		GlassSurface.Apply(row, { Role = "Control", Radius = 12 })
+		InstanceUtil.AddPadding(row, 8, 12, 8, 14)
 
 		local titleLbl = InstanceUtil.Create("TextLabel", {
-			Position = UDim2.new(0, 0, 0, hasDesc and 2 or 0),
-			Size = UDim2.new(1, -56, 0, hasDesc and 19 or (rowH - 12)),
+			Position = UDim2.new(0, 0, 0, hasDesc and 1 or 0),
+			Size = UDim2.new(1, -68, 0, hasDesc and 19 or (rowH - 16)),
 			BackgroundTransparency = 1,
 			Font = Enum.Font.GothamSemibold,
 			Text = title,
@@ -1177,7 +1530,7 @@ __MODULES["Elements/Toggle"] = function(require)
 		if hasDesc then
 			local descLbl = InstanceUtil.Create("TextLabel", {
 				Position = UDim2.new(0, 0, 0, 21),
-				Size = UDim2.new(1, -56, 0, 16),
+				Size = UDim2.new(1, -68, 0, 16),
 				BackgroundTransparency = 1,
 				Font = Enum.Font.Gotham,
 				Text = desc,
@@ -1190,30 +1543,33 @@ __MODULES["Elements/Toggle"] = function(require)
 			Themes.Bind(descLbl, { TextColor3 = "TextMuted" })
 		end
 
+		-- Authentic iOS 26 proportions: 52x28 track, 28x22 elongated capsule thumb
 		local track = InstanceUtil.Create("Frame", {
 			Name = "SwitchTrack",
 			AnchorPoint = Vector2.new(1, 0.5),
 			Position = UDim2.new(1, 0, 0.5, 0),
-			Size = UDim2.new(0, 44, 0, 24),
+			Size = UDim2.new(0, 52, 0, 28),
 			BorderSizePixel = 0,
 			ZIndex = 23,
 			Parent = row,
 		})
-		InstanceUtil.AddCorner(track, 12)
-		local trackStroke = InstanceUtil.AddStroke(track, Color3.new(1, 1, 1), 1, 0.85)
+		InstanceUtil.AddCorner(track, 999)
+		local trackStroke = InstanceUtil.AddStroke(track, Color3.new(1, 1, 1), 1, 0.80)
 		Themes.Bind(trackStroke, { Color = "SpecularStroke" })
 
 		local thumb = InstanceUtil.Create("Frame", {
 			Name = "SwitchThumb",
 			AnchorPoint = Vector2.new(0, 0.5),
 			Position = UDim2.new(0, 3, 0.5, 0),
-			Size = UDim2.new(0, 18, 0, 18),
+			Size = UDim2.new(0, 28, 0, 22),
 			BorderSizePixel = 0,
 			ZIndex = 24,
 			Parent = track,
 		})
-		InstanceUtil.AddCorner(thumb, 9)
+		InstanceUtil.AddCorner(thumb, 999)
 		Themes.Bind(thumb, { BackgroundColor3 = "KnobColor" })
+		local thumbStroke = InstanceUtil.AddStroke(thumb, Color3.new(1, 1, 1), 1, 0.45)
+		Themes.Bind(thumbStroke, { Color = "SpecularStroke" })
 
 		local changedSignal = Signal.new()
 		local self = setmetatable({
@@ -1226,8 +1582,8 @@ __MODULES["Elements/Toggle"] = function(require)
 
 		local function render(animate)
 			local theme = Themes.Get()
-			local targetColor = self.Value and theme.Accent or theme.ToggleOffBg
-			local targetPos = self.Value and UDim2.new(0, 23, 0.5, 0) or UDim2.new(0, 3, 0.5, 0)
+			local targetColor = self.Value and theme.Success or theme.ToggleOffBg
+			local targetPos = self.Value and UDim2.new(0, 21, 0.5, 0) or UDim2.new(0, 3, 0.5, 0)
 			if animate then
 				Spring.Tween(track, { BackgroundColor3 = targetColor }, "Snappy")
 				Spring.Tween(thumb, { Position = targetPos }, "Bouncy")
@@ -1278,9 +1634,10 @@ __MODULES["Elements/Toggle"] = function(require)
 end
 
 __MODULES["Elements/Checkbox"] = function(require)
-	-- Elements/Checkbox.lua: Rounded Apple glass checkbox with crisp animated checkmark
+	-- Elements/Checkbox.lua: Rounded Apple glass checkbox with crisp pure-geometry Checkmark
 
 	local InstanceUtil = require("Utils/Instance")
+	local Icons = require("Utils/Icons")
 	local Themes = require("Themes/Themes")
 	local GlassSurface = require("Glass/GlassSurface")
 	local Spring = require("Motion/Spring")
@@ -1295,7 +1652,7 @@ __MODULES["Elements/Checkbox"] = function(require)
 		local desc = cfg.Description and tostring(cfg.Description) or nil
 		local default = cfg.Default == true
 		local hasDesc = desc ~= nil and desc ~= ""
-		local rowH = hasDesc and 52 or 38
+		local rowH = hasDesc and 54 or 42
 
 		local row = InstanceUtil.Create("TextButton", {
 			Name = "Checkbox_" .. (flag or title),
@@ -1306,12 +1663,12 @@ __MODULES["Elements/Checkbox"] = function(require)
 			ZIndex = 22,
 			Parent = section.Container,
 		})
-		GlassSurface.Apply(row, { Role = "Control", Radius = 11 })
-		InstanceUtil.AddPadding(row, 6, 12, 6, 14)
+		GlassSurface.Apply(row, { Role = "Control", Radius = 12 })
+		InstanceUtil.AddPadding(row, 8, 12, 8, 14)
 
 		local titleLbl = InstanceUtil.Create("TextLabel", {
-			Position = UDim2.new(0, 0, 0, hasDesc and 2 or 0),
-			Size = UDim2.new(1, -40, 0, hasDesc and 19 or (rowH - 12)),
+			Position = UDim2.new(0, 0, 0, hasDesc and 1 or 0),
+			Size = UDim2.new(1, -42, 0, hasDesc and 19 or (rowH - 16)),
 			BackgroundTransparency = 1,
 			Font = Enum.Font.GothamSemibold,
 			Text = title,
@@ -1326,7 +1683,7 @@ __MODULES["Elements/Checkbox"] = function(require)
 		if hasDesc then
 			local descLbl = InstanceUtil.Create("TextLabel", {
 				Position = UDim2.new(0, 0, 0, 21),
-				Size = UDim2.new(1, -40, 0, 16),
+				Size = UDim2.new(1, -42, 0, 16),
 				BackgroundTransparency = 1,
 				Font = Enum.Font.Gotham,
 				Text = desc,
@@ -1343,25 +1700,18 @@ __MODULES["Elements/Checkbox"] = function(require)
 			Name = "CheckBoxSquare",
 			AnchorPoint = Vector2.new(1, 0.5),
 			Position = UDim2.new(1, 0, 0.5, 0),
-			Size = UDim2.new(0, 22, 0, 22),
+			Size = UDim2.new(0, 24, 0, 24),
 			BorderSizePixel = 0,
 			ZIndex = 23,
 			Parent = row,
 		})
-		InstanceUtil.AddCorner(box, 7)
-		local boxStroke = InstanceUtil.AddStroke(box, Color3.new(1, 1, 1), 1, 0.75)
+		InstanceUtil.AddCorner(box, 8)
+		local boxStroke = InstanceUtil.AddStroke(box, Color3.new(1, 1, 1), 1, 0.72)
 
-		local mark = InstanceUtil.Create("TextLabel", {
-			Name = "CheckMark",
-			Size = UDim2.new(1, 0, 1, 0),
-			BackgroundTransparency = 1,
-			Font = Enum.Font.GothamBold,
-			Text = "✓",
-			TextSize = 14,
-			TextColor3 = Color3.new(1, 1, 1),
-			ZIndex = 24,
-			Parent = box,
-		})
+		local markIcon = Icons.Checkmark(box, Color3.new(1, 1, 1), 14, 24)
+		markIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+		markIcon.Position = UDim2.new(0.5, 0, 0.5, 0)
+		local markScale = InstanceUtil.Create("UIScale", { Scale = 1, Parent = markIcon })
 
 		local changedSignal = Signal.new()
 		local self = setmetatable({
@@ -1378,18 +1728,22 @@ __MODULES["Elements/Checkbox"] = function(require)
 			local bgTrans = self.Value and 0.04 or 0.45
 			local strokeColor = self.Value and theme.Accent or theme.SpecularStroke
 			local strokeTrans = self.Value and 0.25 or 0.72
-			local markTrans = self.Value and 0 or 1
+			local targetScale = self.Value and 1 or 0
+			markIcon.Visible = self.Value
 
 			if animate then
 				Spring.Tween(box, { BackgroundColor3 = bgColor, BackgroundTransparency = bgTrans }, "Snappy")
 				Spring.Tween(boxStroke, { Color = strokeColor, Transparency = strokeTrans }, "Snappy")
-				Spring.Tween(mark, { TextTransparency = markTrans }, "Fast")
+				if self.Value then
+					markScale.Scale = 0.4
+					Spring.Tween(markScale, { Scale = 1 }, "Bouncy")
+				end
 			else
 				box.BackgroundColor3 = bgColor
 				box.BackgroundTransparency = bgTrans
 				boxStroke.Color = strokeColor
 				boxStroke.Transparency = strokeTrans
-				mark.TextTransparency = markTrans
+				markScale.Scale = targetScale
 			end
 		end
 
@@ -1434,7 +1788,7 @@ __MODULES["Elements/Checkbox"] = function(require)
 end
 
 __MODULES["Elements/Slider"] = function(require)
-	-- Elements/Slider.lua: Chunky tall Apple Control Center glass capsule bar slider (NOT a thin line!)
+	-- Elements/Slider.lua: Chunky Apple Control Center Liquid Glass capsule slider with inset fill & value badge
 
 	local UserInputService = game:GetService("UserInputService")
 
@@ -1474,8 +1828,8 @@ __MODULES["Elements/Slider"] = function(require)
 		local suffix = cfg.Suffix and tostring(cfg.Suffix) or ""
 		local defaultVal = math.clamp(tonumber(cfg.Default) or minVal, minVal, maxVal)
 
-		-- Tall 36px chunky Control Center glass capsule (never a tiny thin line!)
-		local barH = tonumber(cfg.Height) or 36
+		-- Chunky 40px Apple Control Center capsule container
+		local barH = math.max(36, tonumber(cfg.Height) or 40)
 		local capsule = InstanceUtil.Create("Frame", {
 			Name = "Slider_" .. (flag or title),
 			Size = UDim2.new(1, 0, 0, barH),
@@ -1484,50 +1838,63 @@ __MODULES["Elements/Slider"] = function(require)
 			ZIndex = 22,
 			Parent = section.Container,
 		})
-		GlassSurface.Apply(capsule, { Role = "Control", Radius = 12 })
+		GlassSurface.Apply(capsule, { Role = "Control", Radius = 14 })
 
-		-- Full-height liquid-glass progress fill
+		-- 2px inset clipped fill track so the colored capsule fill never pokes past the outer UIStroke
+		local fillTrack = InstanceUtil.Create("Frame", {
+			Name = "FillTrack",
+			Position = UDim2.new(0, 2, 0, 2),
+			Size = UDim2.new(1, -4, 1, -4),
+			BackgroundTransparency = 1,
+			ClipsDescendants = true,
+			ZIndex = 23,
+			Parent = capsule,
+		})
+		InstanceUtil.AddCorner(fillTrack, 12)
+
 		local fill = InstanceUtil.Create("Frame", {
 			Name = "CapsuleFill",
 			Size = UDim2.new(0, 0, 1, 0),
 			BorderSizePixel = 0,
 			ZIndex = 23,
-			Parent = capsule,
+			Parent = fillTrack,
 		})
 		InstanceUtil.AddCorner(fill, 12)
 		Themes.Bind(fill, {
 			BackgroundColor3 = "Accent",
 		})
-		fill.BackgroundTransparency = 0.24
+		fill.BackgroundTransparency = 0.16
 
-		-- Subtle vertical glass sheen over the filled portion
 		local fillGrad = Instance.new("UIGradient")
-		fillGrad.Rotation = 90
-		fillGrad.Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 0.0),
-			NumberSequenceKeypoint.new(0.55, 0.16),
-			NumberSequenceKeypoint.new(1, 0.34),
-		})
+		fillGrad.Rotation = 0
 		fillGrad.Parent = fill
+		Themes.Bind(fillGrad, {
+			Color = function(theme)
+				return ColorSequence.new({
+					ColorSequenceKeypoint.new(0, theme.Accent),
+					ColorSequenceKeypoint.new(1, theme.AccentGradientEnd or theme.Accent),
+				})
+			end,
+		})
 
-		-- Subtle specular right edge line inside fill for crisp Apple bar feel
+		-- Crisp white handle bar indicator inside the leading edge of fill
 		local edgeHighlight = InstanceUtil.Create("Frame", {
 			Name = "LeadingEdge",
 			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.new(1, -2, 0.5, 0),
-			Size = UDim2.new(0, 3, 0.58, 0),
+			Position = UDim2.new(1, -4, 0.5, 0),
+			Size = UDim2.new(0, 4, 0, 18),
 			BackgroundColor3 = Color3.new(1, 1, 1),
-			BackgroundTransparency = 0.35,
+			BackgroundTransparency = 0.25,
 			BorderSizePixel = 0,
 			ZIndex = 24,
 			Parent = fill,
 		})
 		InstanceUtil.AddCorner(edgeHighlight, 2)
 
-		-- Inline Title (Left) + Inline Value Readout (Right) inside the chunky bar
+		-- Strictly bounded left Title (never collides with right ValueBadge)
 		local titleLbl = InstanceUtil.Create("TextLabel", {
 			Position = UDim2.new(0, 14, 0, 0),
-			Size = UDim2.new(0.65, -14, 1, 0),
+			Size = UDim2.new(1, -108, 1, 0),
 			BackgroundTransparency = 1,
 			Font = Enum.Font.GothamSemibold,
 			Text = title,
@@ -1539,28 +1906,40 @@ __MODULES["Elements/Slider"] = function(require)
 		})
 		Themes.Bind(titleLbl, { TextColor3 = "TextPrimary" })
 
-		local valueLbl = InstanceUtil.Create("TextLabel", {
-			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.new(1, -14, 0, 0),
-			Size = UDim2.new(0.35, -14, 1, 0),
-			BackgroundTransparency = 1,
-			Font = Enum.Font.GothamBold,
-			Text = formatNum(defaultVal, rounding) .. suffix,
-			TextSize = 13,
-			TextXAlignment = Enum.TextXAlignment.Right,
+		-- Dedicated crisp dark glass value badge on right for always-high contrast
+		local valueBadge = InstanceUtil.Create("Frame", {
+			Name = "ValueBadge",
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -8, 0.5, 0),
+			Size = UDim2.new(0, 78, 0, 24),
+			BorderSizePixel = 0,
 			ZIndex = 25,
 			Parent = capsule,
 		})
+		GlassSurface.Apply(valueBadge, { Role = "ValuePill", Radius = 8, SpecularGradient = false })
+
+		local valueLbl = InstanceUtil.Create("TextLabel", {
+			Size = UDim2.new(1, -8, 1, 0),
+			Position = UDim2.new(0, 4, 0, 0),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.GothamBold,
+			Text = formatNum(defaultVal, rounding) .. suffix,
+			TextSize = 12,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			ZIndex = 26,
+			Parent = valueBadge,
+		})
 		Themes.Bind(valueLbl, { TextColor3 = "TextPrimary" })
 
-		-- Transparent hit catcher across the entire tall capsule
+		-- Transparent hit catcher across the full tall capsule
 		local hitArea = InstanceUtil.Create("TextButton", {
 			Name = "HitArea",
 			Size = UDim2.new(1, 0, 1, 0),
 			BackgroundTransparency = 1,
 			Text = "",
 			AutoButtonColor = false,
-			ZIndex = 26,
+			ZIndex = 27,
 			Parent = capsule,
 		})
 
@@ -1630,7 +2009,7 @@ __MODULES["Elements/Slider"] = function(require)
 			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 				sliding = true
 				section.Window.WindowDragLocked = true
-				fill.BackgroundTransparency = 0.12
+				fill.BackgroundTransparency = 0.06
 				updateFromInput(input.Position.X)
 			end
 		end)
@@ -1645,7 +2024,7 @@ __MODULES["Elements/Slider"] = function(require)
 			if sliding and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
 				sliding = false
 				section.Window.WindowDragLocked = false
-				fill.BackgroundTransparency = 0.24
+				fill.BackgroundTransparency = 0.16
 			end
 		end)
 
@@ -1657,11 +2036,10 @@ __MODULES["Elements/Slider"] = function(require)
 end
 
 __MODULES["Elements/Dropdown"] = function(require)
-	-- Elements/Dropdown.lua: Unified Small, Big, Searchable & Multi-Select Apple Glass Dropdown
-
-	local Workspace = game:GetService("Workspace")
+	-- Elements/Dropdown.lua: iOS 26 Liquid Glass Small, Big, Searchable & Multi-Select Dropdown (100% inset-immune & overlap-free)
 
 	local InstanceUtil = require("Utils/Instance")
+	local Icons = require("Utils/Icons")
 	local Themes = require("Themes/Themes")
 	local GlassSurface = require("Glass/GlassSurface")
 	local Spring = require("Motion/Spring")
@@ -1678,6 +2056,7 @@ __MODULES["Elements/Dropdown"] = function(require)
 		local isBig = sizeMode == "Big"
 		local searchable = cfg.Searchable == true
 		local multi = cfg.Multi == true
+
 		local optionsList = {}
 		if type(cfg.Values) == "table" then
 			for i, v in ipairs(cfg.Values) do
@@ -1690,7 +2069,10 @@ __MODULES["Elements/Dropdown"] = function(require)
 		end
 
 		local hasDesc = isBig and desc ~= nil and desc ~= ""
-		local rowH = hasDesc and 54 or (isBig and 44 or 36)
+		local rowH = hasDesc and 58 or (isBig and 46 or 42)
+		local pillW = isBig and 212 or 182
+		local pillH = isBig and 30 or 26
+		local textCut = -(pillW + 18)
 
 		local row = InstanceUtil.Create("TextButton", {
 			Name = "Dropdown_" .. (flag or title),
@@ -1701,12 +2083,12 @@ __MODULES["Elements/Dropdown"] = function(require)
 			ZIndex = 22,
 			Parent = section.Container,
 		})
-		GlassSurface.Apply(row, { Role = "Control", Radius = 11 })
-		InstanceUtil.AddPadding(row, 6, 12, 6, 14)
+		GlassSurface.Apply(row, { Role = "Control", Radius = 12 })
+		InstanceUtil.AddPadding(row, 8, 12, 8, 14)
 
 		local titleLbl = InstanceUtil.Create("TextLabel", {
 			Position = UDim2.new(0, 0, 0, hasDesc and 2 or 0),
-			Size = UDim2.new(0.48, 0, 0, hasDesc and 19 or (rowH - 12)),
+			Size = UDim2.new(1, textCut, 0, hasDesc and 20 or (rowH - 16)),
 			BackgroundTransparency = 1,
 			Font = Enum.Font.GothamSemibold,
 			Text = title,
@@ -1721,7 +2103,7 @@ __MODULES["Elements/Dropdown"] = function(require)
 		if hasDesc then
 			local descLbl = InstanceUtil.Create("TextLabel", {
 				Position = UDim2.new(0, 0, 0, 22),
-				Size = UDim2.new(0.55, 0, 0, 16),
+				Size = UDim2.new(1, textCut, 0, 16),
 				BackgroundTransparency = 1,
 				Font = Enum.Font.Gotham,
 				Text = desc,
@@ -1734,46 +2116,35 @@ __MODULES["Elements/Dropdown"] = function(require)
 			Themes.Bind(descLbl, { TextColor3 = "TextMuted" })
 		end
 
+		-- Fixed-width Value Pill on right so left text NEVER overlaps pill
 		local valuePill = InstanceUtil.Create("Frame", {
 			Name = "ValuePill",
 			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.new(1, -18, 0.5, 0),
-			Size = UDim2.new(0.46, -18, 0, isBig and 26 or 22),
+			Position = UDim2.new(1, 0, 0.5, 0),
+			Size = UDim2.new(0, pillW, 0, pillH),
 			BorderSizePixel = 0,
 			ZIndex = 23,
 			Parent = row,
 		})
-		InstanceUtil.AddCorner(valuePill, 8)
-		Themes.Bind(valuePill, { BackgroundColor3 = "CardBg" })
-		local pillStroke = InstanceUtil.AddStroke(valuePill, Color3.new(1, 1, 1), 1, 0.88)
-		Themes.Bind(pillStroke, { Color = "SpecularStroke" })
+		GlassSurface.Apply(valuePill, { Role = "ValuePill", Radius = 9, SpecularGradient = false })
 
 		local valueText = InstanceUtil.Create("TextLabel", {
-			Size = UDim2.new(1, -12, 1, 0),
-			Position = UDim2.new(0, 6, 0, 0),
+			Size = UDim2.new(1, -28, 1, 0),
+			Position = UDim2.new(0, 10, 0, 0),
 			BackgroundTransparency = 1,
 			Font = Enum.Font.GothamSemibold,
 			Text = "Select...",
 			TextSize = 11,
-			TextXAlignment = Enum.TextXAlignment.Center,
+			TextXAlignment = Enum.TextXAlignment.Left,
 			TextTruncate = Enum.TextTruncate.AtEnd,
 			ZIndex = 24,
 			Parent = valuePill,
 		})
 		Themes.Bind(valueText, { TextColor3 = "TextSecondary" })
 
-		local chevron = InstanceUtil.Create("TextLabel", {
-			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.new(1, 0, 0.5, 0),
-			Size = UDim2.new(0, 14, 0, 14),
-			BackgroundTransparency = 1,
-			Font = Enum.Font.GothamBold,
-			Text = "⌄",
-			TextSize = 14,
-			ZIndex = 23,
-			Parent = row,
-		})
-		Themes.Bind(chevron, { TextColor3 = "TextMuted" })
+		local chevronIcon, chevronParts = Icons.Chevron(valuePill, Themes.Get().TextMuted, 11, 24)
+		chevronIcon.AnchorPoint = Vector2.new(1, 0.5)
+		chevronIcon.Position = UDim2.new(1, -9, 0.5, 0)
 
 		local changedSignal = Signal.new()
 
@@ -1803,8 +2174,19 @@ __MODULES["Elements/Dropdown"] = function(require)
 			Callback = cfg.Callback,
 			Changed = changedSignal,
 			Instance = row,
+			ValuePill = valuePill,
 			IsOpen = false,
 		}, Dropdown)
+
+		local function countSelected()
+			local n = 0
+			for _, opt in ipairs(self.Options) do
+				if self.Value[opt] then
+					n += 1
+				end
+			end
+			return n
+		end
 
 		local function getSummaryText()
 			if multi then
@@ -1834,7 +2216,7 @@ __MODULES["Elements/Dropdown"] = function(require)
 				return
 			end
 			self.IsOpen = false
-			chevron.Text = "⌄"
+			Spring.Tween(chevronIcon, { Rotation = 0 }, "Snappy")
 			if activePopover then
 				pcall(function()
 					activePopover:Destroy()
@@ -1913,13 +2295,19 @@ __MODULES["Elements/Dropdown"] = function(require)
 			return changedSignal:Connect(fn)
 		end
 
+		function self:Close()
+			closePopover()
+		end
+
 		local function openPopover()
 			if self.IsOpen then
-				closePopover()
+				section.Window:CloseActivePopover()
 				return
 			end
+
+			section.Window:SetActivePopover(closePopover)
 			self.IsOpen = true
-			chevron.Text = "⌃"
+			Spring.Tween(chevronIcon, { Rotation = 180 }, "Snappy")
 
 			local overlay = section.Window.OverlayLayer
 			local blocker = InstanceUtil.Create("TextButton", {
@@ -1931,54 +2319,104 @@ __MODULES["Elements/Dropdown"] = function(require)
 				Parent = overlay,
 			})
 			activeBlocker = blocker
-			blocker.MouseButton1Click:Connect(closePopover)
+			blocker.MouseButton1Click:Connect(function()
+				section.Window:CloseActivePopover()
+			end)
 
-			local itemH = isBig and 32 or 26
-			local searchH = searchable and 34 or 0
-			local maxListH = isBig and 210 or 136
-			local listContentH = math.min(#self.Options * (itemH + 4), maxListH)
-			local popH = math.max(52, searchH + listContentH + 20)
-			local popW = math.max(row.AbsoluteSize.X, isBig and 260 or 210)
+			local itemH = isBig and 34 or 30
+			local searchH = searchable and 40 or 0
+			local multiBarH = multi and 28 or 0
+			local maxListH = isBig and 220 or 148
+			local visibleRows = math.max(1, #self.Options)
+			local listContentH = math.min(visibleRows * (itemH + 4), maxListH)
+			local popH = math.max(60, searchH + multiBarH + listContentH + 20)
+			local popW = isBig and math.max(260, math.min(row.AbsoluteSize.X, 420)) or 236
 
-			local absPos = row.AbsolutePosition
-			local absSize = row.AbsoluteSize
-			local viewport = (Workspace.CurrentCamera and Workspace.CurrentCamera.ViewportSize) or Vector2.new(1280, 720)
-			local targetX = math.clamp(absPos.X + absSize.X - popW, 8, viewport.X - popW - 8)
-			local targetY = absPos.Y + absSize.Y + 6
-			if targetY + popH > viewport.Y - 12 then
-				targetY = math.max(12, absPos.Y - popH - 6)
+			-- Compute position strictly relative to overlay.AbsolutePosition (100% immune to IgnoreGuiInset)
+			local origin = overlay.AbsolutePosition
+			local overlaySize = overlay.AbsoluteSize
+			local rowPos = row.AbsolutePosition
+			local rowSize = row.AbsoluteSize
+			local pillPos = valuePill.AbsolutePosition
+			local pillSize = valuePill.AbsoluteSize
+
+			local targetX
+			if isBig then
+				targetX = math.clamp(rowPos.X - origin.X, 8, math.max(8, overlaySize.X - popW - 8))
+			else
+				targetX = math.clamp((pillPos.X - origin.X) + pillSize.X - popW, 8, math.max(8, overlaySize.X - popW - 8))
 			end
+
+			local targetY = (rowPos.Y - origin.Y) + rowSize.Y + 6
+			if targetY + popH > overlaySize.Y - 12 then
+				targetY = math.max(12, (rowPos.Y - origin.Y) - popH - 6)
+			end
+
+			-- Outer container holds layered drop shadow + clipped Liquid Glass popover
+			local popoverHolder = InstanceUtil.Create("Frame", {
+				Name = "DropdownPopoverHolder",
+				Position = UDim2.new(0, targetX, 0, targetY),
+				Size = UDim2.new(0, popW, 0, popH),
+				BackgroundTransparency = 1,
+				ZIndex = 548,
+				Parent = overlay,
+			})
+			activePopover = popoverHolder
+			self.ActivePopover = popoverHolder
+
+			GlassSurface.AddShadow(popoverHolder, 16, 548)
 
 			local popover = InstanceUtil.Create("Frame", {
 				Name = "DropdownPopover",
-				Position = UDim2.new(0, targetX, 0, targetY),
-				Size = UDim2.new(0, popW, 0, 0),
+				Size = UDim2.new(1, 0, 1, 0),
 				ClipsDescendants = true,
 				ZIndex = 550,
-				Parent = overlay,
+				Parent = popoverHolder,
 			})
-			activePopover = popover
-			GlassSurface.Apply(popover, { Role = "Popover", Radius = 12 })
+			GlassSurface.Apply(popover, { Role = "Popover", Radius = 16 })
 			InstanceUtil.AddPadding(popover, 8, 8, 8, 8)
 
-			local listTopOffset = 0
+			local popScale = InstanceUtil.Create("UIScale", { Scale = 0.92, Parent = popoverHolder })
+			Spring.Tween(popScale, { Scale = 1 }, "Bouncy")
+
+			local yCursor = 0
 			local searchBox = nil
+
 			if searchable then
-				listTopOffset = 34
 				local searchWrap = InstanceUtil.Create("Frame", {
 					Name = "SearchWrap",
-					Size = UDim2.new(1, 0, 0, 28),
+					Position = UDim2.new(0, 0, 0, yCursor),
+					Size = UDim2.new(1, 0, 0, 32),
 					ZIndex = 552,
 					Parent = popover,
 				})
-				GlassSurface.Apply(searchWrap, { Role = "Control", Radius = 8, SpecularGradient = false })
-				InstanceUtil.AddPadding(searchWrap, 0, 8, 0, 8)
+				GlassSurface.Apply(searchWrap, { Role = "Control", Radius = 999, SpecularGradient = false })
+
+				local sIcon = Icons.Search(searchWrap, Themes.Get().TextMuted, 13, 553)
+				sIcon.AnchorPoint = Vector2.new(0, 0.5)
+				sIcon.Position = UDim2.new(0, 11, 0.5, 0)
+
+				local clearBtn = InstanceUtil.Create("TextButton", {
+					Name = "ClearSearch",
+					AnchorPoint = Vector2.new(1, 0.5),
+					Position = UDim2.new(1, -6, 0.5, 0),
+					Size = UDim2.new(0, 20, 0, 20),
+					BackgroundTransparency = 1,
+					Text = "",
+					Visible = false,
+					ZIndex = 554,
+					Parent = searchWrap,
+				})
+				local cIcon = Icons.Close(clearBtn, Themes.Get().TextMuted, 10, 555)
+				cIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+				cIcon.Position = UDim2.new(0.5, 0, 0.5, 0)
 
 				searchBox = InstanceUtil.Create("TextBox", {
-					Size = UDim2.new(1, 0, 1, 0),
+					Position = UDim2.new(0, 30, 0, 0),
+					Size = UDim2.new(1, -56, 1, 0),
 					BackgroundTransparency = 1,
 					Font = Enum.Font.Gotham,
-					PlaceholderText = "Search options...",
+					PlaceholderText = "Search...",
 					Text = "",
 					TextSize = 12,
 					TextXAlignment = Enum.TextXAlignment.Left,
@@ -1990,33 +2428,96 @@ __MODULES["Elements/Dropdown"] = function(require)
 					TextColor3 = "TextPrimary",
 					PlaceholderColor3 = "TextMuted",
 				})
+
+				clearBtn.MouseButton1Click:Connect(function()
+					searchBox.Text = ""
+				end)
+
+				searchBox:GetPropertyChangedSignal("Text"):Connect(function()
+					clearBtn.Visible = searchBox.Text ~= ""
+				end)
+
+				yCursor += 38
+			end
+
+			local multiCountLbl = nil
+			if multi then
+				local statusBar = InstanceUtil.Create("Frame", {
+					Name = "MultiStatusBar",
+					Position = UDim2.new(0, 2, 0, yCursor),
+					Size = UDim2.new(1, -4, 0, 22),
+					BackgroundTransparency = 1,
+					ZIndex = 552,
+					Parent = popover,
+				})
+
+				multiCountLbl = InstanceUtil.Create("TextLabel", {
+					Size = UDim2.new(1, -60, 1, 0),
+					BackgroundTransparency = 1,
+					Font = Enum.Font.GothamSemibold,
+					Text = string.format("%d selected", countSelected()),
+					TextSize = 11,
+					TextXAlignment = Enum.TextXAlignment.Left,
+					ZIndex = 553,
+					Parent = statusBar,
+				})
+				Themes.Bind(multiCountLbl, { TextColor3 = "TextMuted" })
+
+				local clearAllBtn = InstanceUtil.Create("TextButton", {
+					AnchorPoint = Vector2.new(1, 0.5),
+					Position = UDim2.new(1, 0, 0.5, 0),
+					Size = UDim2.new(0, 50, 0, 18),
+					AutoButtonColor = false,
+					Font = Enum.Font.GothamBold,
+					Text = "Clear",
+					TextSize = 10,
+					BorderSizePixel = 0,
+					ZIndex = 553,
+					Parent = statusBar,
+				})
+				InstanceUtil.AddCorner(clearAllBtn, 999)
+				Themes.Bind(clearAllBtn, { BackgroundColor3 = "ControlBg", TextColor3 = "TextSecondary" })
+
+				yCursor += 26
 			end
 
 			local scroll = InstanceUtil.Create("ScrollingFrame", {
 				Name = "OptionsScroll",
-				Position = UDim2.new(0, 0, 0, listTopOffset),
-				Size = UDim2.new(1, 0, 1, -listTopOffset),
+				Position = UDim2.new(0, 0, 0, yCursor),
+				Size = UDim2.new(1, 0, 1, -yCursor),
 				BackgroundTransparency = 1,
 				BorderSizePixel = 0,
 				ScrollBarThickness = 2,
 				ScrollBarImageTransparency = 0.45,
 				CanvasSize = UDim2.new(0, 0, 0, 0),
-				AutomaticCanvasSize = Enum.AutomaticSize.Y,
+				AutomaticCanvasSize = Enum.AutomaticSize.None,
+				ScrollingDirection = Enum.ScrollingDirection.Y,
 				ZIndex = 552,
 				Parent = popover,
 			})
 			Themes.Bind(scroll, { ScrollBarImageColor3 = "ScrollBar" })
-			InstanceUtil.AddListLayout(scroll, 4, Enum.FillDirection.Vertical, Enum.SortOrder.LayoutOrder)
+			local scrollLayout = InstanceUtil.AddListLayout(scroll, 4, Enum.FillDirection.Vertical, Enum.SortOrder.LayoutOrder)
 
-			local itemButtons = {}
+			local function syncScrollCanvas()
+				scroll.CanvasSize = UDim2.new(0, 0, 0, scrollLayout.AbsoluteContentSize.Y + 4)
+			end
+
+			local itemEntries = {}
 
 			local function refreshItems()
 				local theme = Themes.Get()
-				for optName, entry in pairs(itemButtons) do
+				if multiCountLbl then
+					multiCountLbl.Text = string.format("%d selected", countSelected())
+				end
+				for optName, entry in pairs(itemEntries) do
 					local selected = multi and (self.Value[optName] == true) or (self.Value == optName)
-					entry.Check.Text = selected and "✓" or ""
 					entry.Label.TextColor3 = selected and theme.Accent or theme.TextPrimary
-					entry.Button.BackgroundTransparency = selected and 0.10 or 0.45
+					entry.Button.BackgroundTransparency = selected and 0.14 or 0.55
+					entry.CheckHolder.Visible = selected
+					if entry.Box then
+						entry.Box.BackgroundColor3 = selected and theme.Accent or theme.ToggleOffBg
+						entry.Box.BackgroundTransparency = selected and 0.04 or 0.45
+					end
 				end
 			end
 
@@ -2031,12 +2532,12 @@ __MODULES["Elements/Dropdown"] = function(require)
 					ZIndex = 553,
 					Parent = scroll,
 				})
-				InstanceUtil.AddCorner(itemBtn, 8)
+				InstanceUtil.AddCorner(itemBtn, 9)
 				Themes.Bind(itemBtn, { BackgroundColor3 = "ControlBg" })
 
 				local lbl = InstanceUtil.Create("TextLabel", {
 					Position = UDim2.new(0, 10, 0, 0),
-					Size = UDim2.new(1, -34, 1, 0),
+					Size = UDim2.new(1, -36, 1, 0),
 					BackgroundTransparency = 1,
 					Font = Enum.Font.GothamSemibold,
 					Text = optName,
@@ -2047,24 +2548,39 @@ __MODULES["Elements/Dropdown"] = function(require)
 					Parent = itemBtn,
 				})
 
-				local chk = InstanceUtil.Create("TextLabel", {
-					AnchorPoint = Vector2.new(1, 0.5),
-					Position = UDim2.new(1, -8, 0.5, 0),
-					Size = UDim2.new(0, 16, 0, 16),
-					BackgroundTransparency = 1,
-					Font = Enum.Font.GothamBold,
-					Text = "",
-					TextSize = 13,
-					ZIndex = 554,
-					Parent = itemBtn,
-				})
-				Themes.Bind(chk, { TextColor3 = "Accent" })
+				local checkHolder, boxFrame
+				if multi then
+					boxFrame = InstanceUtil.Create("Frame", {
+						AnchorPoint = Vector2.new(1, 0.5),
+						Position = UDim2.new(1, -8, 0.5, 0),
+						Size = UDim2.new(0, 18, 0, 18),
+						BorderSizePixel = 0,
+						ZIndex = 554,
+						Parent = itemBtn,
+					})
+					InstanceUtil.AddCorner(boxFrame, 5)
+					checkHolder = Icons.Checkmark(boxFrame, Color3.new(1, 1, 1), 11, 555)
+					checkHolder.AnchorPoint = Vector2.new(0.5, 0.5)
+					checkHolder.Position = UDim2.new(0.5, 0, 0.5, 0)
+				else
+					checkHolder = Icons.Checkmark(itemBtn, Themes.Get().Accent, 12, 554)
+					checkHolder.AnchorPoint = Vector2.new(1, 0.5)
+					checkHolder.Position = UDim2.new(1, -10, 0.5, 0)
+				end
 
-				itemButtons[optName] = {
+				itemEntries[optName] = {
 					Button = itemBtn,
 					Label = lbl,
-					Check = chk,
+					CheckHolder = checkHolder,
+					Box = boxFrame,
 				}
+
+				itemBtn.MouseEnter:Connect(function()
+					itemBtn.BackgroundColor3 = Themes.Get().ControlHover
+				end)
+				itemBtn.MouseLeave:Connect(function()
+					itemBtn.BackgroundColor3 = Themes.Get().ControlBg
+				end)
 
 				itemBtn.MouseButton1Click:Connect(function()
 					if multi then
@@ -2074,27 +2590,49 @@ __MODULES["Elements/Dropdown"] = function(require)
 						fireChange()
 					else
 						self:SetValue(optName, false)
-						closePopover()
+						section.Window:CloseActivePopover()
 					end
 				end)
+			end
+
+			if multi and popover:FindFirstChild("MultiStatusBar") then
+				local clearAllBtn = popover.MultiStatusBar:FindFirstChildOfClass("TextButton")
+				if clearAllBtn then
+					clearAllBtn.MouseButton1Click:Connect(function()
+						table.clear(self.Value)
+						updateHeaderText()
+						refreshItems()
+						fireChange()
+					end)
+				end
 			end
 
 			if searchBox then
 				searchBox:GetPropertyChangedSignal("Text"):Connect(function()
 					local q = string.lower(searchBox.Text)
-					for optName, entry in pairs(itemButtons) do
+					for optName, entry in pairs(itemEntries) do
 						entry.Button.Visible = (q == "") or (string.find(string.lower(optName), q, 1, true) ~= nil)
 					end
+					syncScrollCanvas()
 				end)
 			end
 
 			refreshItems()
-			Spring.Tween(popover, { Size = UDim2.new(0, popW, 0, popH) }, "Snappy")
+			syncScrollCanvas()
+		end
+
+		function self:Open()
+			if not self.IsOpen then
+				openPopover()
+			end
 		end
 
 		local trove = section.Window.Trove
 		trove:Add(changedSignal)
 		trove:Add(closePopover)
+		trove:Add(Themes.OnChanged(function(theme)
+			Icons.SetColor(chevronParts, theme.TextMuted)
+		end))
 		trove:Connect(row.MouseButton1Click, function()
 			openPopover()
 		end)
@@ -2107,7 +2645,9 @@ __MODULES["Elements/Dropdown"] = function(require)
 end
 
 __MODULES["Elements/Paragraph"] = function(require)
-	-- Elements/Paragraph.lua: Apple glass status/information block inside a Section
+	-- Elements/Paragraph.lua: Explicit TextService-measured glass info block (zero AutomaticSize overlap bugs)
+
+	local TextService = game:GetService("TextService")
 
 	local InstanceUtil = require("Utils/Instance")
 	local Themes = require("Themes/Themes")
@@ -2123,32 +2663,32 @@ __MODULES["Elements/Paragraph"] = function(require)
 
 		local card = InstanceUtil.Create("Frame", {
 			Name = "Paragraph_" .. title,
-			Size = UDim2.new(1, 0, 0, 52),
-			AutomaticSize = Enum.AutomaticSize.Y,
+			Size = UDim2.new(1, 0, 0, 56),
+			AutomaticSize = Enum.AutomaticSize.None,
 			LayoutOrder = section:_nextOrder(),
 			ZIndex = 22,
 			Parent = section.Container,
 		})
-		GlassSurface.Apply(card, { Role = "Control", Radius = 11 })
-		InstanceUtil.AddPadding(card, 10, 12, 10, 14)
-		InstanceUtil.AddListLayout(card, 4, Enum.FillDirection.Vertical, Enum.SortOrder.LayoutOrder)
+		GlassSurface.Apply(card, { Role = "Control", Radius = 12 })
+		InstanceUtil.AddPadding(card, 10, 14, 12, 14)
 
 		local titleLbl = InstanceUtil.Create("TextLabel", {
-			Size = UDim2.new(1, 0, 0, 16),
+			Position = UDim2.new(0, 0, 0, 0),
+			Size = UDim2.new(1, 0, 0, 18),
 			BackgroundTransparency = 1,
 			Font = Enum.Font.GothamBold,
 			Text = title,
 			TextSize = 12,
 			TextXAlignment = Enum.TextXAlignment.Left,
-			LayoutOrder = 1,
+			TextTruncate = Enum.TextTruncate.AtEnd,
 			ZIndex = 23,
 			Parent = card,
 		})
 		Themes.Bind(titleLbl, { TextColor3 = "TextPrimary" })
 
 		local bodyLbl = InstanceUtil.Create("TextLabel", {
-			Size = UDim2.new(1, 0, 0, 0),
-			AutomaticSize = Enum.AutomaticSize.Y,
+			Position = UDim2.new(0, 0, 0, 21),
+			Size = UDim2.new(1, 0, 0, 18),
 			BackgroundTransparency = 1,
 			Font = Enum.Font.Gotham,
 			Text = content,
@@ -2156,11 +2696,24 @@ __MODULES["Elements/Paragraph"] = function(require)
 			TextWrapped = true,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextYAlignment = Enum.TextYAlignment.Top,
-			LayoutOrder = 2,
 			ZIndex = 23,
 			Parent = card,
 		})
 		Themes.Bind(bodyLbl, { TextColor3 = "TextSecondary" })
+
+		local function recomputeHeight()
+			local availW = math.max(180, (card.AbsoluteSize.X > 0 and card.AbsoluteSize.X - 28) or 500)
+			local bounds = TextService:GetTextSize(bodyLbl.Text, 12, Enum.Font.Gotham, Vector2.new(availW, 2000))
+			local bodyH = math.max(16, math.ceil(bounds.Y) + 2)
+			bodyLbl.Size = UDim2.new(1, 0, 0, bodyH)
+			card.Size = UDim2.new(1, 0, 0, 21 + bodyH + 22)
+			if section and section.UpdateLayout then
+				section:UpdateLayout()
+			end
+		end
+
+		local trove = section.Window.Trove
+		trove:Connect(card:GetPropertyChangedSignal("AbsoluteSize"), recomputeHeight)
 
 		local self = setmetatable({
 			Instance = card,
@@ -2174,11 +2727,15 @@ __MODULES["Elements/Paragraph"] = function(require)
 
 		function self:SetContent(newContent)
 			bodyLbl.Text = tostring(newContent)
+			recomputeHeight()
 		end
 
 		function self:SetDesc(newContent)
-			bodyLbl.Text = tostring(newContent)
+			self:SetContent(newContent)
 		end
+
+		recomputeHeight()
+		task.defer(recomputeHeight)
 
 		return self
 	end
@@ -2187,7 +2744,7 @@ __MODULES["Elements/Paragraph"] = function(require)
 end
 
 __MODULES["Components/Section"] = function(require)
-	-- Components/Section.lua: Elevated glass section card with clean factory wiring
+	-- Components/Section.lua: Deterministic zero-overlap glass card container
 
 	local InstanceUtil = require("Utils/Instance")
 	local Themes = require("Themes/Themes")
@@ -2203,28 +2760,33 @@ __MODULES["Components/Section"] = function(require)
 	local Section = {}
 	Section.__index = Section
 
+	local PAD_TOP = 14
+	local PAD_BOTTOM = 14
+	local PAD_LR = 14
+
 	function Section.New(tabObj, cfg)
 		cfg = cfg or {}
 		local title = tostring(cfg.Title or cfg.Name or "Section")
 		local order = tabObj:_nextOrder()
 
+		-- AutomaticSize = None + explicit UIListLayout.AbsoluteContentSize calculation prevents nested ScrollingFrame overlap bugs
 		local card = InstanceUtil.Create("Frame", {
 			Name = "Section_" .. title,
-			Size = UDim2.new(1, 0, 0, 60),
-			AutomaticSize = Enum.AutomaticSize.Y,
+			Size = UDim2.new(1, 0, 0, 62),
+			AutomaticSize = Enum.AutomaticSize.None,
 			LayoutOrder = order,
 			ZIndex = 20,
 			Parent = tabObj.Page,
 		})
 		GlassSurface.Apply(card, { Role = "Card", Radius = 14 })
-		InstanceUtil.AddPadding(card, 12, 14, 14, 14)
+		InstanceUtil.AddPadding(card, PAD_TOP, PAD_LR, PAD_BOTTOM, PAD_LR)
 
 		local list = InstanceUtil.AddListLayout(card, 8, Enum.FillDirection.Vertical, Enum.SortOrder.LayoutOrder)
 		list.HorizontalAlignment = Enum.HorizontalAlignment.Left
 
 		local header = InstanceUtil.Create("Frame", {
 			Name = "SectionHeader",
-			Size = UDim2.new(1, 0, 0, 22),
+			Size = UDim2.new(1, 0, 0, 20),
 			BackgroundTransparency = 1,
 			LayoutOrder = 1,
 			ZIndex = 21,
@@ -2250,6 +2812,7 @@ __MODULES["Components/Section"] = function(require)
 			Text = title,
 			TextSize = 13,
 			TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd,
 			ZIndex = 22,
 			Parent = header,
 		})
@@ -2265,15 +2828,40 @@ __MODULES["Components/Section"] = function(require)
 		})
 		Themes.Bind(divider, { BackgroundColor3 = "Hairline" })
 
+		local function updateSectionHeight()
+			if not card.Parent then
+				return
+			end
+			local contentH = list.AbsoluteContentSize.Y
+			card.Size = UDim2.new(1, 0, 0, contentH + PAD_TOP + PAD_BOTTOM)
+			if tabObj and tabObj._syncCanvas then
+				tabObj:_syncCanvas()
+			end
+		end
+
+		local trove = tabObj.Window.Trove
+		trove:Connect(list:GetPropertyChangedSignal("AbsoluteContentSize"), updateSectionHeight)
+
 		local self = setmetatable({
 			Tab = tabObj,
 			Window = tabObj.Window,
 			Library = tabObj.Window.Library,
 			Container = card,
+			ListLayout = list,
 			_order = 2,
+			_updateHeight = updateSectionHeight,
 		}, Section)
 
+		updateSectionHeight()
+		task.defer(updateSectionHeight)
+
 		return self
+	end
+
+	function Section:UpdateLayout()
+		if self._updateHeight then
+			self._updateHeight()
+		end
 	end
 
 	function Section:_nextOrder()
@@ -2285,11 +2873,20 @@ __MODULES["Components/Section"] = function(require)
 		if flag and self.Library and self.Library.Options then
 			self.Library.Options[flag] = control
 		end
+		self:UpdateLayout()
+		task.defer(function()
+			self:UpdateLayout()
+		end)
 		return control
 	end
 
 	function Section:AddButton(cfg)
-		return ButtonElement.New(self, cfg)
+		local ctrl = ButtonElement.New(self, cfg)
+		self:UpdateLayout()
+		task.defer(function()
+			self:UpdateLayout()
+		end)
+		return ctrl
 	end
 
 	function Section:AddToggle(flag, cfg)
@@ -2362,14 +2959,19 @@ __MODULES["Components/Section"] = function(require)
 	end
 
 	function Section:AddParagraph(cfg)
-		return ParagraphElement.New(self, cfg)
+		local ctrl = ParagraphElement.New(self, cfg)
+		self:UpdateLayout()
+		task.defer(function()
+			self:UpdateLayout()
+		end)
+		return ctrl
 	end
 
 	return Section
 end
 
 __MODULES["Components/Tab"] = function(require)
-	-- Components/Tab.lua: Sidebar navigation tab + scrollable glass content page
+	-- Components/Tab.lua: Floating sidebar tab button + deterministic CanvasSize scrollable page
 
 	local InstanceUtil = require("Utils/Instance")
 	local Themes = require("Themes/Themes")
@@ -2387,12 +2989,12 @@ __MODULES["Components/Tab"] = function(require)
 
 		local navButton = InstanceUtil.Create("TextButton", {
 			Name = "Nav_" .. title,
-			Size = UDim2.new(1, 0, 0, 36),
+			Size = UDim2.new(1, -2, 0, 34),
 			AutoButtonColor = false,
 			BackgroundTransparency = 1,
 			Text = "",
 			LayoutOrder = order,
-			ZIndex = 12,
+			ZIndex = 13,
 			Parent = windowObj.NavList,
 		})
 		InstanceUtil.AddCorner(navButton, 10)
@@ -2402,12 +3004,12 @@ __MODULES["Components/Tab"] = function(require)
 			Size = UDim2.new(1, 0, 1, 0),
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
-			ZIndex = 12,
+			ZIndex = 13,
 			Parent = navButton,
 		})
 		InstanceUtil.AddCorner(activePill, 10)
 		local pillStroke = InstanceUtil.AddStroke(activePill, Color3.new(1, 1, 1), 1, 1)
-		Themes.Bind(activePill, { BackgroundColor3 = "CardBg" })
+		Themes.Bind(activePill, { BackgroundColor3 = "ControlBg" })
 		Themes.Bind(pillStroke, { Color = "SpecularStroke" })
 
 		local activeBar = InstanceUtil.Create("Frame", {
@@ -2417,7 +3019,7 @@ __MODULES["Components/Tab"] = function(require)
 			Size = UDim2.new(0, 3, 0, 16),
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
-			ZIndex = 14,
+			ZIndex = 15,
 			Parent = navButton,
 		})
 		InstanceUtil.AddCorner(activeBar, 2)
@@ -2433,10 +3035,11 @@ __MODULES["Components/Tab"] = function(require)
 			TextSize = 13,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextTruncate = Enum.TextTruncate.AtEnd,
-			ZIndex = 14,
+			ZIndex = 15,
 			Parent = navButton,
 		})
 
+		-- Explicit CanvasSize synced with UIListLayout.AbsoluteContentSize avoids AutomaticCanvasSize bugs
 		local page = InstanceUtil.Create("ScrollingFrame", {
 			Name = "Page_" .. title,
 			Size = UDim2.new(1, 0, 1, 0),
@@ -2445,15 +3048,21 @@ __MODULES["Components/Tab"] = function(require)
 			ScrollBarThickness = 3,
 			ScrollBarImageTransparency = 0.45,
 			CanvasSize = UDim2.new(0, 0, 0, 0),
-			AutomaticCanvasSize = Enum.AutomaticSize.Y,
+			AutomaticCanvasSize = Enum.AutomaticSize.None,
 			ScrollingDirection = Enum.ScrollingDirection.Y,
 			Visible = false,
 			ZIndex = 18,
 			Parent = windowObj.PageContainer,
 		})
 		Themes.Bind(page, { ScrollBarImageColor3 = "ScrollBar" })
-		InstanceUtil.AddPadding(page, 2, 10, 18, 2)
-		InstanceUtil.AddListLayout(page, 12, Enum.FillDirection.Vertical, Enum.SortOrder.LayoutOrder)
+		InstanceUtil.AddPadding(page, 4, 10, 18, 6)
+		local pageList = InstanceUtil.AddListLayout(page, 12, Enum.FillDirection.Vertical, Enum.SortOrder.LayoutOrder)
+
+		local function syncCanvas()
+			if page.Parent then
+				page.CanvasSize = UDim2.new(0, 0, 0, pageList.AbsoluteContentSize.Y + 26)
+			end
+		end
 
 		local self = setmetatable({
 			Window = windowObj,
@@ -2465,8 +3074,10 @@ __MODULES["Components/Tab"] = function(require)
 			ActiveBar = activeBar,
 			TitleLabel = titleLabel,
 			Page = page,
+			PageList = pageList,
 			Selected = false,
 			_sectionOrder = 0,
+			_syncCanvas = syncCanvas,
 		}, Tab)
 
 		local function refreshColors(isSelected, isHover)
@@ -2474,12 +3085,12 @@ __MODULES["Components/Tab"] = function(require)
 			if isSelected then
 				titleLabel.TextColor3 = theme.TextPrimary
 				activePill.BackgroundTransparency = 0.14
-				pillStroke.Transparency = 0.85
+				pillStroke.Transparency = 0.80
 				activeBar.BackgroundTransparency = 0
 			elseif isHover then
 				titleLabel.TextColor3 = theme.TextPrimary
 				activePill.BackgroundTransparency = 0.55
-				pillStroke.Transparency = 0.94
+				pillStroke.Transparency = 0.92
 				activeBar.BackgroundTransparency = 1
 			else
 				titleLabel.TextColor3 = theme.TextSecondary
@@ -2493,10 +3104,16 @@ __MODULES["Components/Tab"] = function(require)
 			refreshColors(self.Selected, isHover)
 		end
 
-		local themeConn = Themes.OnChanged(function()
+		windowObj.Trove:Add(Themes.OnChanged(function()
 			refreshColors(self.Selected, false)
+		end))
+
+		windowObj.Trove:Connect(pageList:GetPropertyChangedSignal("AbsoluteContentSize"), syncCanvas)
+		windowObj.Trove:Connect(page:GetPropertyChangedSignal("CanvasPosition"), function()
+			if windowObj.CloseActivePopover then
+				windowObj:CloseActivePopover()
+			end
 		end)
-		windowObj.Trove:Add(themeConn)
 
 		windowObj.Trove:Connect(navButton.MouseEnter, function()
 			if not self.Selected then
@@ -2529,6 +3146,9 @@ __MODULES["Components/Tab"] = function(require)
 		self.Selected = selected
 		self.Page.Visible = selected
 		self._refreshVisual(false)
+		if selected and self._syncCanvas then
+			self._syncCanvas()
+		end
 	end
 
 	function Tab:AddSection(cfg)
@@ -2539,13 +3159,14 @@ __MODULES["Components/Tab"] = function(require)
 end
 
 __MODULES["Components/Window"] = function(require)
-	-- Components/Window.lua: macOS translucent split-view window with sidebar, avatar header, CTA footer & OverlayLayer
+	-- Components/Window.lua: macOS 26 Tahoe floating inset Liquid Glass split-view window
 
 	local Players = game:GetService("Players")
 	local UserInputService = game:GetService("UserInputService")
 	local Workspace = game:GetService("Workspace")
 
 	local InstanceUtil = require("Utils/Instance")
+	local Icons = require("Utils/Icons")
 	local Themes = require("Themes/Themes")
 	local GlassSurface = require("Glass/GlassSurface")
 	local Spring = require("Motion/Spring")
@@ -2619,58 +3240,51 @@ __MODULES["Components/Window"] = function(require)
 		Notification.Init(overlayLayer, trove)
 
 		local viewport = (Workspace.CurrentCamera and Workspace.CurrentCamera.ViewportSize) or Vector2.new(1280, 720)
-		local reqW = cfg.Width or 820
-		local reqH = cfg.Height or 520
-		local winW = math.min(reqW, math.max(540, viewport.X - 60))
-		local winH = math.min(reqH, math.max(380, viewport.Y - 80))
+		local reqW = cfg.Width or 860
+		local reqH = cfg.Height or 540
+		local winW = math.min(reqW, math.max(580, viewport.X - 60))
+		local winH = math.min(reqH, math.max(400, viewport.Y - 80))
 
-		local mainFrame = InstanceUtil.Create("Frame", {
-			Name = "MainFrame",
+		-- WindowRoot holds both layered shadows and clipped MainFrame + UIScale for clean Minimize/Drag
+		local windowRoot = InstanceUtil.Create("Frame", {
+			Name = "WindowRoot",
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.new(0.5, 0, 0.5, 0),
 			Size = UDim2.new(0, winW, 0, winH),
+			BackgroundTransparency = 1,
+			ZIndex = 4,
+			Parent = screenGui,
+		})
+
+		local rootScale = InstanceUtil.Create("UIScale", {
+			Scale = 1,
+			Parent = windowRoot,
+		})
+
+		local shadow = GlassSurface.AddShadow(windowRoot, 22, 5)
+
+		local mainFrame = InstanceUtil.Create("Frame", {
+			Name = "MainFrame",
+			Size = UDim2.new(1, 0, 1, 0),
 			ClipsDescendants = true,
 			ZIndex = 10,
-			Parent = screenGui,
+			Parent = windowRoot,
 		})
-		GlassSurface.Apply(mainFrame, { Role = "Window", Radius = 18 })
+		GlassSurface.Apply(mainFrame, { Role = "Window", Radius = 22 })
 		GlassSurface.SetBackdropBlurActive(true)
 
-		-- Soft drop shadow aura behind the window
-		local shadow = InstanceUtil.Create("Frame", {
-			Name = "DropShadow",
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.new(0.5, 0, 0.5, 6),
-			Size = UDim2.new(0, winW + 20, 0, winH + 20),
-			BackgroundColor3 = Color3.new(0, 0, 0),
-			BackgroundTransparency = 0.72,
-			BorderSizePixel = 0,
-			ZIndex = 5,
-			Parent = screenGui,
-		})
-		InstanceUtil.AddCorner(shadow, 24)
-
-		-- Left Sidebar (darker glass column matching the uploaded reference style)
-		local sidebarW = cfg.SidebarWidth or 215
+		-- Floating Inset Liquid Glass Sidebar (macOS 26 Tahoe style: 10px margin -> 14px concentric radius)
+		local sidebarW = cfg.SidebarWidth or 224
 		local sidebar = InstanceUtil.Create("Frame", {
 			Name = "Sidebar",
-			Size = UDim2.new(0, sidebarW, 1, 0),
+			Position = UDim2.new(0, 10, 0, 10),
+			Size = UDim2.new(0, sidebarW, 1, -20),
+			ClipsDescendants = true,
 			ZIndex = 11,
 			Parent = mainFrame,
 		})
-		GlassSurface.Apply(sidebar, { Role = "Sidebar", Radius = 18, SpecularGradient = false })
-		InstanceUtil.AddPadding(sidebar, 14, 14, 14, 14)
-
-		-- Square off the inner right corner of sidebar via crisp 1px vertical hairline divider
-		local vDivider = InstanceUtil.Create("Frame", {
-			Name = "VerticalDivider",
-			Position = UDim2.new(0, sidebarW, 0, 0),
-			Size = UDim2.new(0, 1, 1, 0),
-			BorderSizePixel = 0,
-			ZIndex = 15,
-			Parent = mainFrame,
-		})
-		Themes.Bind(vDivider, { BackgroundColor3 = "Hairline" })
+		GlassSurface.Apply(sidebar, { Role = "Sidebar", Radius = 14 })
+		InstanceUtil.AddPadding(sidebar, 12, 12, 12, 12)
 
 		local topDotsBar = InstanceUtil.Create("Frame", {
 			Name = "TrafficLightsBar",
@@ -2681,8 +3295,8 @@ __MODULES["Components/Window"] = function(require)
 		})
 
 		local titleBadge = InstanceUtil.Create("TextLabel", {
-			Position = UDim2.new(0, 56, 0, 0),
-			Size = UDim2.new(1, -56, 1, 0),
+			Position = UDim2.new(0, 58, 0, 0),
+			Size = UDim2.new(1, -58, 1, 0),
 			BackgroundTransparency = 1,
 			Font = Enum.Font.GothamBold,
 			Text = tostring(cfg.Title or "APPLE GLASS"),
@@ -2694,11 +3308,11 @@ __MODULES["Components/Window"] = function(require)
 		})
 		Themes.Bind(titleBadge, { TextColor3 = "TextMuted" })
 
-		-- Player Avatar & Identity Header (inspired directly by reference screenshot)
+		-- Player Avatar & Identity Header
 		local profileBox = InstanceUtil.Create("Frame", {
 			Name = "ProfileHeader",
-			Position = UDim2.new(0, 0, 0, 28),
-			Size = UDim2.new(1, 0, 0, 48),
+			Position = UDim2.new(0, 0, 0, 26),
+			Size = UDim2.new(1, 0, 0, 44),
 			BackgroundTransparency = 1,
 			ZIndex = 12,
 			Parent = sidebar,
@@ -2710,25 +3324,25 @@ __MODULES["Components/Window"] = function(require)
 		local userName = lp and lp.Name or "player"
 
 		local avatarImg = InstanceUtil.Create("ImageLabel", {
-			Size = UDim2.new(0, 40, 0, 40),
-			Position = UDim2.new(0, 0, 0.5, -20),
+			Size = UDim2.new(0, 36, 0, 36),
+			Position = UDim2.new(0, 0, 0.5, -18),
 			Image = string.format("rbxthumb://type=AvatarHeadShot&id=%d&w=150&h=150", userId),
 			BorderSizePixel = 0,
 			ZIndex = 13,
 			Parent = profileBox,
 		})
-		InstanceUtil.AddCorner(avatarImg, 20)
+		InstanceUtil.AddCorner(avatarImg, 18)
 		local avatarStroke = InstanceUtil.AddStroke(avatarImg, Color3.new(1, 1, 1), 1, 0.72)
 		Themes.Bind(avatarImg, { BackgroundColor3 = "CardBg" })
 		Themes.Bind(avatarStroke, { Color = "SpecularStroke" })
 
 		local nameLbl = InstanceUtil.Create("TextLabel", {
-			Position = UDim2.new(0, 50, 0, 4),
-			Size = UDim2.new(1, -50, 0, 18),
+			Position = UDim2.new(0, 46, 0, 3),
+			Size = UDim2.new(1, -46, 0, 18),
 			BackgroundTransparency = 1,
 			Font = Enum.Font.GothamBold,
 			Text = displayName,
-			TextSize = 14,
+			TextSize = 13,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextTruncate = Enum.TextTruncate.AtEnd,
 			ZIndex = 13,
@@ -2737,12 +3351,12 @@ __MODULES["Components/Window"] = function(require)
 		Themes.Bind(nameLbl, { TextColor3 = "TextPrimary" })
 
 		local handleLbl = InstanceUtil.Create("TextLabel", {
-			Position = UDim2.new(0, 50, 0, 22),
-			Size = UDim2.new(1, -50, 0, 16),
+			Position = UDim2.new(0, 46, 0, 21),
+			Size = UDim2.new(1, -46, 0, 15),
 			BackgroundTransparency = 1,
 			Font = Enum.Font.Gotham,
 			Text = "@" .. userName,
-			TextSize = 12,
+			TextSize = 11,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextTruncate = Enum.TextTruncate.AtEnd,
 			ZIndex = 13,
@@ -2750,38 +3364,65 @@ __MODULES["Components/Window"] = function(require)
 		})
 		Themes.Bind(handleLbl, { TextColor3 = "TextMuted" })
 
-		local profileDivider = InstanceUtil.Create("Frame", {
-			Position = UDim2.new(0, 0, 0, 82),
-			Size = UDim2.new(1, 0, 0, 1),
-			BorderSizePixel = 0,
+		-- Apple Pill Sidebar Tab Searchbar (iOS 26 style)
+		local tabSearchWrap = InstanceUtil.Create("Frame", {
+			Name = "SidebarSearch",
+			Position = UDim2.new(0, 0, 0, 76),
+			Size = UDim2.new(1, 0, 0, 32),
 			ZIndex = 13,
 			Parent = sidebar,
 		})
-		Themes.Bind(profileDivider, { BackgroundColor3 = "Hairline" })
+		GlassSurface.Apply(tabSearchWrap, { Role = "Control", Radius = 999, SpecularGradient = false })
 
-		-- Scrollable Sidebar Tabs
+		local searchIcon, searchParts = Icons.Search(tabSearchWrap, Themes.Get().TextMuted, 13, 14)
+		searchIcon.AnchorPoint = Vector2.new(0, 0.5)
+		searchIcon.Position = UDim2.new(0, 11, 0.5, 0)
+
+		local tabSearchBox = InstanceUtil.Create("TextBox", {
+			Name = "TabSearchBox",
+			Position = UDim2.new(0, 30, 0, 0),
+			Size = UDim2.new(1, -40, 1, 0),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.Gotham,
+			PlaceholderText = "Search tabs...",
+			Text = "",
+			TextSize = 12,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			ClearTextOnFocus = false,
+			ZIndex = 14,
+			Parent = tabSearchWrap,
+		})
+		Themes.Bind(tabSearchBox, {
+			TextColor3 = "TextPrimary",
+			PlaceholderColor3 = "TextMuted",
+		})
+
+		-- Scrollable Sidebar Tabs (explicit CanvasSize sync)
 		local navList = InstanceUtil.Create("ScrollingFrame", {
 			Name = "TabNavigation",
-			Position = UDim2.new(0, 0, 0, 92),
-			Size = UDim2.new(1, 0, 1, -148),
+			Position = UDim2.new(0, 0, 0, 116),
+			Size = UDim2.new(1, 0, 1, -160),
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
 			ScrollBarThickness = 2,
 			ScrollBarImageTransparency = 0.6,
 			CanvasSize = UDim2.new(0, 0, 0, 0),
-			AutomaticCanvasSize = Enum.AutomaticSize.Y,
+			AutomaticCanvasSize = Enum.AutomaticSize.None,
 			ZIndex = 12,
 			Parent = sidebar,
 		})
 		Themes.Bind(navList, { ScrollBarImageColor3 = "ScrollBar" })
-		InstanceUtil.AddListLayout(navList, 4, Enum.FillDirection.Vertical, Enum.SortOrder.LayoutOrder)
+		local navLayout = InstanceUtil.AddListLayout(navList, 4, Enum.FillDirection.Vertical, Enum.SortOrder.LayoutOrder)
+		trove:Connect(navLayout:GetPropertyChangedSignal("AbsoluteContentSize"), function()
+			navList.CanvasSize = UDim2.new(0, 0, 0, navLayout.AbsoluteContentSize.Y + 8)
+		end)
 
-		-- Sidebar Footer (crisp white primary pill + compact "..." minimize square from reference screenshot)
+		-- Sidebar Footer (crisp iOS 26 capsule primary pill + circular/rounded Minimize icon button)
 		local footerRow = InstanceUtil.Create("Frame", {
 			Name = "SidebarFooter",
 			AnchorPoint = Vector2.new(0, 1),
 			Position = UDim2.new(0, 0, 1, 0),
-			Size = UDim2.new(1, 0, 0, 40),
+			Size = UDim2.new(1, 0, 0, 36),
 			BackgroundTransparency = 1,
 			ZIndex = 13,
 			Parent = sidebar,
@@ -2789,17 +3430,17 @@ __MODULES["Components/Window"] = function(require)
 
 		local footerPrimaryBtn = InstanceUtil.Create("TextButton", {
 			Name = "FooterPrimaryButton",
-			Position = UDim2.new(0, 0, 0, 2),
-			Size = UDim2.new(1, -46, 0, 36),
+			Position = UDim2.new(0, 0, 0, 1),
+			Size = UDim2.new(1, -42, 0, 34),
 			Font = Enum.Font.GothamBold,
 			Text = tostring(cfg.FooterButtonText or "Cycle Theme"),
-			TextSize = 13,
+			TextSize = 12,
 			AutoButtonColor = false,
 			BorderSizePixel = 0,
 			ZIndex = 14,
 			Parent = footerRow,
 		})
-		InstanceUtil.AddCorner(footerPrimaryBtn, 11)
+		InstanceUtil.AddCorner(footerPrimaryBtn, 999)
 		Themes.Bind(footerPrimaryBtn, {
 			BackgroundColor3 = "PillPrimaryBg",
 			TextColor3 = "PillPrimaryText",
@@ -2808,34 +3449,35 @@ __MODULES["Components/Window"] = function(require)
 		local minimizeBtn = InstanceUtil.Create("TextButton", {
 			Name = "FooterMinimizeBtn",
 			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.new(1, 0, 0, 2),
-			Size = UDim2.new(0, 38, 0, 36),
-			Font = Enum.Font.GothamBold,
-			Text = "—",
-			TextSize = 15,
+			Position = UDim2.new(1, 0, 0, 1),
+			Size = UDim2.new(0, 34, 0, 34),
+			Text = "",
 			AutoButtonColor = false,
 			BorderSizePixel = 0,
 			ZIndex = 14,
 			Parent = footerRow,
 		})
-		GlassSurface.Apply(minimizeBtn, { Role = "Control", Radius = 11, SpecularGradient = false })
-		Themes.Bind(minimizeBtn, { TextColor3 = "TextPrimary" })
+		GlassSurface.Apply(minimizeBtn, { Role = "Control", Radius = 999, SpecularGradient = false })
+		local minIcon, minParts = Icons.Minus(minimizeBtn, Themes.Get().TextPrimary, 13, 15)
+		minIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+		minIcon.Position = UDim2.new(0.5, 0, 0.5, 0)
 
-		-- Right Content Column
+		-- Right Content Column (starts after floating sidebar inset + 12px gutter)
+		local contentLeft = 10 + sidebarW + 12
 		local contentPanel = InstanceUtil.Create("Frame", {
 			Name = "ContentPanel",
-			Position = UDim2.new(0, sidebarW + 1, 0, 0),
-			Size = UDim2.new(1, -(sidebarW + 1), 1, 0),
+			Position = UDim2.new(0, contentLeft, 0, 10),
+			Size = UDim2.new(1, -(contentLeft + 10), 1, -20),
 			BackgroundTransparency = 1,
 			ZIndex = 15,
 			Parent = mainFrame,
 		})
-		InstanceUtil.AddPadding(contentPanel, 18, 22, 16, 22)
 
-		-- Top Header inside Content Panel (Active section subtitle + Big Tab Title + Sub-line)
+		-- Top Header inside Content Panel
 		local headerRegion = InstanceUtil.Create("Frame", {
 			Name = "ContentHeader",
-			Size = UDim2.new(1, 0, 0, 62),
+			Position = UDim2.new(0, 6, 0, 4),
+			Size = UDim2.new(1, -16, 0, 62),
 			BackgroundTransparency = 1,
 			ZIndex = 16,
 			Parent = contentPanel,
@@ -2846,8 +3488,9 @@ __MODULES["Components/Window"] = function(require)
 			BackgroundTransparency = 1,
 			Font = Enum.Font.GothamSemibold,
 			Text = tostring(cfg.Subtitle or "Active workspace"),
-			TextSize = 12,
+			TextSize = 11,
 			TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd,
 			ZIndex = 16,
 			Parent = headerRegion,
 		})
@@ -2861,6 +3504,7 @@ __MODULES["Components/Window"] = function(require)
 			Text = "Overview",
 			TextSize = 21,
 			TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd,
 			ZIndex = 16,
 			Parent = headerRegion,
 		})
@@ -2871,17 +3515,18 @@ __MODULES["Components/Window"] = function(require)
 			Size = UDim2.new(1, 0, 0, 16),
 			BackgroundTransparency = 1,
 			Font = Enum.Font.GothamSemibold,
-			Text = "Apple Liquid Glass UI Framework",
+			Text = "Apple iOS 26 Liquid Glass UI",
 			TextSize = 12,
 			TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd,
 			ZIndex = 16,
 			Parent = headerRegion,
 		})
 		Themes.Bind(pageSubLbl, { TextColor3 = "Accent" })
 
 		local contentRule = InstanceUtil.Create("Frame", {
-			Position = UDim2.new(0, 0, 0, 68),
-			Size = UDim2.new(1, 0, 0, 1),
+			Position = UDim2.new(0, 6, 0, 69),
+			Size = UDim2.new(1, -16, 0, 1),
 			BorderSizePixel = 0,
 			ZIndex = 16,
 			Parent = contentPanel,
@@ -2890,34 +3535,36 @@ __MODULES["Components/Window"] = function(require)
 
 		local pageContainer = InstanceUtil.Create("Frame", {
 			Name = "PageContainer",
-			Position = UDim2.new(0, 0, 0, 78),
-			Size = UDim2.new(1, 0, 1, -78),
+			Position = UDim2.new(0, 0, 0, 76),
+			Size = UDim2.new(1, 0, 1, -76),
 			BackgroundTransparency = 1,
 			ZIndex = 17,
 			Parent = contentPanel,
 		})
 
-		-- Floating Glass Restore Pill (when minimized)
+		-- Floating Glass Restore Pill (when minimized, zero tofu glyphs)
 		local restorePill = InstanceUtil.Create("TextButton", {
 			Name = "RestorePill",
 			AnchorPoint = Vector2.new(0.5, 0),
 			Position = UDim2.new(0.5, 0, 0, 18),
-			Size = UDim2.new(0, 190, 0, 36),
+			Size = UDim2.new(0, 184, 0, 36),
 			Font = Enum.Font.GothamBold,
-			Text = "✦ " .. tostring(cfg.Title or "Apple Glass UI"),
+			Text = tostring(cfg.Title or "Apple Glass UI"),
 			TextSize = 13,
 			AutoButtonColor = false,
 			Visible = false,
 			ZIndex = 600,
 			Parent = screenGui,
 		})
-		GlassSurface.Apply(restorePill, { Role = "Popover", Radius = 18 })
+		GlassSurface.Apply(restorePill, { Role = "Popover", Radius = 999 })
 		Themes.Bind(restorePill, { TextColor3 = "TextPrimary" })
 
 		local self = setmetatable({
 			Library = lib,
 			Trove = trove,
 			ScreenGui = screenGui,
+			WindowRoot = windowRoot,
+			RootScale = rootScale,
 			MainFrame = mainFrame,
 			Shadow = shadow,
 			OverlayLayer = overlayLayer,
@@ -2931,8 +3578,20 @@ __MODULES["Components/Window"] = function(require)
 			Minimized = false,
 			WindowDragLocked = false,
 			_tabOrder = 0,
-			_baseSize = UDim2.new(0, winW, 0, winH),
+			_activePopoverCloser = nil,
 		}, Window)
+
+		trove:Add(Themes.OnChanged(function(theme)
+			Icons.SetColor(searchParts, theme.TextMuted)
+			Icons.SetColor(minParts, theme.TextPrimary)
+		end))
+
+		trove:Connect(tabSearchBox:GetPropertyChangedSignal("Text"), function()
+			local q = string.lower(tabSearchBox.Text)
+			for _, t in ipairs(self.Tabs) do
+				t.NavButton.Visible = (q == "") or (string.find(string.lower(t.Title), q, 1, true) ~= nil)
+			end
+		end)
 
 		-- Traffic lights actions
 		makeTrafficDot(topDotsBar, Color3.fromRGB(255, 95, 86), 0, function()
@@ -2944,7 +3603,7 @@ __MODULES["Components/Window"] = function(require)
 		makeTrafficDot(topDotsBar, Color3.fromRGB(39, 201, 63), 36, function()
 			lib:Notify({
 				Title = cfg.Title or "Apple Glass UI",
-				Content = "Current theme: " .. Themes.GetCurrentName(),
+				Content = "Active theme: " .. Themes.GetCurrentName(),
 				Duration = 3,
 				Type = "Info",
 			})
@@ -2981,7 +3640,7 @@ __MODULES["Components/Window"] = function(require)
 			end
 		end)
 
-		-- Smooth Window Dragging (respects WindowDragLocked so Sliders never drag window)
+		-- Smooth Window Dragging (moves WindowRoot so MainFrame & Shadow stay aligned)
 		local dragging = false
 		local dragStart = nil
 		local startPos = nil
@@ -2992,9 +3651,10 @@ __MODULES["Components/Window"] = function(require)
 					return
 				end
 				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+					self:CloseActivePopover()
 					dragging = true
 					dragStart = input.Position
-					startPos = mainFrame.Position
+					startPos = windowRoot.Position
 				end
 			end)
 		end
@@ -3005,9 +3665,7 @@ __MODULES["Components/Window"] = function(require)
 		trove:Connect(UserInputService.InputChanged, function(input)
 			if dragging and not self.WindowDragLocked and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
 				local delta = input.Position - dragStart
-				local nextPos = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
-				mainFrame.Position = nextPos
-				shadow.Position = UDim2.new(nextPos.X.Scale, nextPos.X.Offset, nextPos.Y.Scale, nextPos.Y.Offset + 6)
+				windowRoot.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
 			end
 		end)
 
@@ -3037,6 +3695,21 @@ __MODULES["Components/Window"] = function(require)
 		return self._tabOrder
 	end
 
+	function Window:CloseActivePopover()
+		if type(self._activePopoverCloser) == "function" then
+			local closer = self._activePopoverCloser
+			self._activePopoverCloser = nil
+			pcall(closer)
+		end
+	end
+
+	function Window:SetActivePopover(closerFn)
+		if self._activePopoverCloser and self._activePopoverCloser ~= closerFn then
+			self:CloseActivePopover()
+		end
+		self._activePopoverCloser = closerFn
+	end
+
 	function Window:AddTab(cfg)
 		local tab = Tab.New(self, cfg)
 		table.insert(self.Tabs, tab)
@@ -3047,6 +3720,7 @@ __MODULES["Components/Window"] = function(require)
 	end
 
 	function Window:SelectTab(targetTab)
+		self:CloseActivePopover()
 		for _, t in ipairs(self.Tabs) do
 			t:SetSelected(t == targetTab)
 		end
@@ -3065,14 +3739,13 @@ __MODULES["Components/Window"] = function(require)
 		if self.Minimized then
 			return
 		end
+		self:CloseActivePopover()
 		self.Minimized = true
 		GlassSurface.SetBackdropBlurActive(false)
-		Spring.Tween(self.MainFrame, { Size = UDim2.new(0, self._baseSize.X.Offset, 0, 0) }, "Snappy")
-		Spring.Tween(self.Shadow, { BackgroundTransparency = 1 }, "Snappy")
-		task.delay(0.18, function()
-			if self.Minimized and self.MainFrame.Parent then
-				self.MainFrame.Visible = false
-				self.Shadow.Visible = false
+		Spring.Tween(self.RootScale, { Scale = 0.92 }, "Fast")
+		task.delay(0.14, function()
+			if self.Minimized and self.WindowRoot.Parent then
+				self.WindowRoot.Visible = false
 				self.RestorePill.Visible = true
 			end
 		end)
@@ -3084,14 +3757,14 @@ __MODULES["Components/Window"] = function(require)
 		end
 		self.Minimized = false
 		self.RestorePill.Visible = false
-		self.MainFrame.Visible = true
-		self.Shadow.Visible = true
+		self.RootScale.Scale = 0.94
+		self.WindowRoot.Visible = true
 		GlassSurface.SetBackdropBlurActive(true)
-		Spring.Tween(self.MainFrame, { Size = self._baseSize }, "Bouncy")
-		Spring.Tween(self.Shadow, { BackgroundTransparency = 0.72 }, "Snappy")
+		Spring.Tween(self.RootScale, { Scale = 1 }, "Bouncy")
 	end
 
 	function Window:Destroy()
+		self:CloseActivePopover()
 		GlassSurface.DestroyBackdropBlur()
 		self.Trove:Destroy()
 	end
@@ -3109,7 +3782,7 @@ __MODULES["Core/Init"] = function(require)
 	local Window = require("Components/Window")
 
 	local AppleGlassUI = {
-		Version = "1.0.0",
+		Version = "2.0.0",
 		Options = {},
 		Themes = Themes,
 		Runtime = Runtime,
@@ -3124,6 +3797,11 @@ __MODULES["Core/Init"] = function(require)
 		end
 		if cfg and cfg.GlassQuality then
 			GlassSurface.SetQuality(cfg.GlassQuality)
+		end
+		if cfg and cfg.WorldBlur ~= nil then
+			GlassSurface.SetWorldBlur(cfg.WorldBlur)
+		else
+			GlassSurface.SetWorldBlur(false)
 		end
 
 		local win = Window.New(self, cfg)
@@ -3140,6 +3818,10 @@ __MODULES["Core/Init"] = function(require)
 
 	function AppleGlassUI:SetGlassQuality(level)
 		GlassSurface.SetQuality(level)
+	end
+
+	function AppleGlassUI:SetWorldBlur(enabled)
+		GlassSurface.SetWorldBlur(enabled)
 	end
 
 	function AppleGlassUI:Unload()

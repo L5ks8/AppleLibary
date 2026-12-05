@@ -1,5 +1,5 @@
 --!nocheck
--- Elements/Toggle.lua: Apple iOS pill switch toggle with spring thumb animation
+-- Elements/Toggle.lua: Apple iOS 26 elongated Liquid Glass pill switch (52x28 track, 28x22 thumb)
 
 local InstanceUtil = require("Utils/Instance")
 local Themes = require("Themes/Themes")
@@ -16,7 +16,7 @@ function Toggle.New(section, cfg, flag)
 	local desc = cfg.Description and tostring(cfg.Description) or nil
 	local default = cfg.Default == true
 	local hasDesc = desc ~= nil and desc ~= ""
-	local rowH = hasDesc and 52 or 38
+	local rowH = hasDesc and 54 or 42
 
 	local row = InstanceUtil.Create("TextButton", {
 		Name = "Toggle_" .. (flag or title),
@@ -27,12 +27,12 @@ function Toggle.New(section, cfg, flag)
 		ZIndex = 22,
 		Parent = section.Container,
 	})
-	GlassSurface.Apply(row, { Role = "Control", Radius = 11 })
-	InstanceUtil.AddPadding(row, 6, 12, 6, 14)
+	GlassSurface.Apply(row, { Role = "Control", Radius = 12 })
+	InstanceUtil.AddPadding(row, 8, 12, 8, 14)
 
 	local titleLbl = InstanceUtil.Create("TextLabel", {
-		Position = UDim2.new(0, 0, 0, hasDesc and 2 or 0),
-		Size = UDim2.new(1, -56, 0, hasDesc and 19 or (rowH - 12)),
+		Position = UDim2.new(0, 0, 0, hasDesc and 1 or 0),
+		Size = UDim2.new(1, -68, 0, hasDesc and 19 or (rowH - 16)),
 		BackgroundTransparency = 1,
 		Font = Enum.Font.GothamSemibold,
 		Text = title,
@@ -47,7 +47,7 @@ function Toggle.New(section, cfg, flag)
 	if hasDesc then
 		local descLbl = InstanceUtil.Create("TextLabel", {
 			Position = UDim2.new(0, 0, 0, 21),
-			Size = UDim2.new(1, -56, 0, 16),
+			Size = UDim2.new(1, -68, 0, 16),
 			BackgroundTransparency = 1,
 			Font = Enum.Font.Gotham,
 			Text = desc,
@@ -60,30 +60,33 @@ function Toggle.New(section, cfg, flag)
 		Themes.Bind(descLbl, { TextColor3 = "TextMuted" })
 	end
 
+	-- Authentic iOS 26 proportions: 52x28 track, 28x22 elongated capsule thumb
 	local track = InstanceUtil.Create("Frame", {
 		Name = "SwitchTrack",
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, 0, 0.5, 0),
-		Size = UDim2.new(0, 44, 0, 24),
+		Size = UDim2.new(0, 52, 0, 28),
 		BorderSizePixel = 0,
 		ZIndex = 23,
 		Parent = row,
 	})
-	InstanceUtil.AddCorner(track, 12)
-	local trackStroke = InstanceUtil.AddStroke(track, Color3.new(1, 1, 1), 1, 0.85)
+	InstanceUtil.AddCorner(track, 999)
+	local trackStroke = InstanceUtil.AddStroke(track, Color3.new(1, 1, 1), 1, 0.80)
 	Themes.Bind(trackStroke, { Color = "SpecularStroke" })
 
 	local thumb = InstanceUtil.Create("Frame", {
 		Name = "SwitchThumb",
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.new(0, 3, 0.5, 0),
-		Size = UDim2.new(0, 18, 0, 18),
+		Size = UDim2.new(0, 28, 0, 22),
 		BorderSizePixel = 0,
 		ZIndex = 24,
 		Parent = track,
 	})
-	InstanceUtil.AddCorner(thumb, 9)
+	InstanceUtil.AddCorner(thumb, 999)
 	Themes.Bind(thumb, { BackgroundColor3 = "KnobColor" })
+	local thumbStroke = InstanceUtil.AddStroke(thumb, Color3.new(1, 1, 1), 1, 0.45)
+	Themes.Bind(thumbStroke, { Color = "SpecularStroke" })
 
 	local changedSignal = Signal.new()
 	local self = setmetatable({
@@ -96,8 +99,8 @@ function Toggle.New(section, cfg, flag)
 
 	local function render(animate)
 		local theme = Themes.Get()
-		local targetColor = self.Value and theme.Accent or theme.ToggleOffBg
-		local targetPos = self.Value and UDim2.new(0, 23, 0.5, 0) or UDim2.new(0, 3, 0.5, 0)
+		local targetColor = self.Value and theme.Success or theme.ToggleOffBg
+		local targetPos = self.Value and UDim2.new(0, 21, 0.5, 0) or UDim2.new(0, 3, 0.5, 0)
 		if animate then
 			Spring.Tween(track, { BackgroundColor3 = targetColor }, "Snappy")
 			Spring.Tween(thumb, { Position = targetPos }, "Bouncy")

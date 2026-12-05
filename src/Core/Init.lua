@@ -8,7 +8,7 @@ local Notification = require("Components/Notification")
 local Window = require("Components/Window")
 
 local AppleGlassUI = {
-	Version = "1.0.0",
+	Version = "2.0.0",
 	Options = {},
 	Themes = Themes,
 	Runtime = Runtime,
@@ -23,6 +23,11 @@ function AppleGlassUI:CreateWindow(cfg)
 	end
 	if cfg and cfg.GlassQuality then
 		GlassSurface.SetQuality(cfg.GlassQuality)
+	end
+	if cfg and cfg.WorldBlur ~= nil then
+		GlassSurface.SetWorldBlur(cfg.WorldBlur)
+	else
+		GlassSurface.SetWorldBlur(false)
 	end
 
 	local win = Window.New(self, cfg)
@@ -39,6 +44,10 @@ end
 
 function AppleGlassUI:SetGlassQuality(level)
 	GlassSurface.SetQuality(level)
+end
+
+function AppleGlassUI:SetWorldBlur(enabled)
+	GlassSurface.SetWorldBlur(enabled)
 end
 
 function AppleGlassUI:Unload()

@@ -1,11 +1,12 @@
 --!nocheck
--- Components/Window.lua: macOS translucent split-view window with sidebar, avatar header, CTA footer & OverlayLayer
+-- Components/Window.lua: macOS 26 Tahoe floating inset Liquid Glass split-view window
 
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local InstanceUtil = require("Utils/Instance")
+local Icons = require("Utils/Icons")
 local Themes = require("Themes/Themes")
 local GlassSurface = require("Glass/GlassSurface")
 local Spring = require("Motion/Spring")
@@ -79,58 +80,51 @@ function Window.New(lib, cfg)
 	Notification.Init(overlayLayer, trove)
 
 	local viewport = (Workspace.CurrentCamera and Workspace.CurrentCamera.ViewportSize) or Vector2.new(1280, 720)
-	local reqW = cfg.Width or 820
-	local reqH = cfg.Height or 520
-	local winW = math.min(reqW, math.max(540, viewport.X - 60))
-	local winH = math.min(reqH, math.max(380, viewport.Y - 80))
+	local reqW = cfg.Width or 860
+	local reqH = cfg.Height or 540
+	local winW = math.min(reqW, math.max(580, viewport.X - 60))
+	local winH = math.min(reqH, math.max(400, viewport.Y - 80))
 
-	local mainFrame = InstanceUtil.Create("Frame", {
-		Name = "MainFrame",
+	-- WindowRoot holds both layered shadows and clipped MainFrame + UIScale for clean Minimize/Drag
+	local windowRoot = InstanceUtil.Create("Frame", {
+		Name = "WindowRoot",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.new(0.5, 0, 0.5, 0),
 		Size = UDim2.new(0, winW, 0, winH),
+		BackgroundTransparency = 1,
+		ZIndex = 4,
+		Parent = screenGui,
+	})
+
+	local rootScale = InstanceUtil.Create("UIScale", {
+		Scale = 1,
+		Parent = windowRoot,
+	})
+
+	local shadow = GlassSurface.AddShadow(windowRoot, 22, 5)
+
+	local mainFrame = InstanceUtil.Create("Frame", {
+		Name = "MainFrame",
+		Size = UDim2.new(1, 0, 1, 0),
 		ClipsDescendants = true,
 		ZIndex = 10,
-		Parent = screenGui,
+		Parent = windowRoot,
 	})
-	GlassSurface.Apply(mainFrame, { Role = "Window", Radius = 18 })
+	GlassSurface.Apply(mainFrame, { Role = "Window", Radius = 22 })
 	GlassSurface.SetBackdropBlurActive(true)
 
-	-- Soft drop shadow aura behind the window
-	local shadow = InstanceUtil.Create("Frame", {
-		Name = "DropShadow",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0.5, 0, 0.5, 6),
-		Size = UDim2.new(0, winW + 20, 0, winH + 20),
-		BackgroundColor3 = Color3.new(0, 0, 0),
-		BackgroundTransparency = 0.72,
-		BorderSizePixel = 0,
-		ZIndex = 5,
-		Parent = screenGui,
-	})
-	InstanceUtil.AddCorner(shadow, 24)
-
-	-- Left Sidebar (darker glass column matching the uploaded reference style)
-	local sidebarW = cfg.SidebarWidth or 215
+	-- Floating Inset Liquid Glass Sidebar (macOS 26 Tahoe style: 10px margin -> 14px concentric radius)
+	local sidebarW = cfg.SidebarWidth or 224
 	local sidebar = InstanceUtil.Create("Frame", {
 		Name = "Sidebar",
-		Size = UDim2.new(0, sidebarW, 1, 0),
+		Position = UDim2.new(0, 10, 0, 10),
+		Size = UDim2.new(0, sidebarW, 1, -20),
+		ClipsDescendants = true,
 		ZIndex = 11,
 		Parent = mainFrame,
 	})
-	GlassSurface.Apply(sidebar, { Role = "Sidebar", Radius = 18, SpecularGradient = false })
-	InstanceUtil.AddPadding(sidebar, 14, 14, 14, 14)
-
-	-- Square off the inner right corner of sidebar via crisp 1px vertical hairline divider
-	local vDivider = InstanceUtil.Create("Frame", {
-		Name = "VerticalDivider",
-		Position = UDim2.new(0, sidebarW, 0, 0),
-		Size = UDim2.new(0, 1, 1, 0),
-		BorderSizePixel = 0,
-		ZIndex = 15,
-		Parent = mainFrame,
-	})
-	Themes.Bind(vDivider, { BackgroundColor3 = "Hairline" })
+	GlassSurface.Apply(sidebar, { Role = "Sidebar", Radius = 14 })
+	InstanceUtil.AddPadding(sidebar, 12, 12, 12, 12)
 
 	local topDotsBar = InstanceUtil.Create("Frame", {
 		Name = "TrafficLightsBar",
@@ -141,8 +135,8 @@ function Window.New(lib, cfg)
 	})
 
 	local titleBadge = InstanceUtil.Create("TextLabel", {
-		Position = UDim2.new(0, 56, 0, 0),
-		Size = UDim2.new(1, -56, 1, 0),
+		Position = UDim2.new(0, 58, 0, 0),
+		Size = UDim2.new(1, -58, 1, 0),
 		BackgroundTransparency = 1,
 		Font = Enum.Font.GothamBold,
 		Text = tostring(cfg.Title or "APPLE GLASS"),
@@ -154,11 +148,11 @@ function Window.New(lib, cfg)
 	})
 	Themes.Bind(titleBadge, { TextColor3 = "TextMuted" })
 
-	-- Player Avatar & Identity Header (inspired directly by reference screenshot)
+	-- Player Avatar & Identity Header
 	local profileBox = InstanceUtil.Create("Frame", {
 		Name = "ProfileHeader",
-		Position = UDim2.new(0, 0, 0, 28),
-		Size = UDim2.new(1, 0, 0, 48),
+		Position = UDim2.new(0, 0, 0, 26),
+		Size = UDim2.new(1, 0, 0, 44),
 		BackgroundTransparency = 1,
 		ZIndex = 12,
 		Parent = sidebar,
@@ -170,25 +164,25 @@ function Window.New(lib, cfg)
 	local userName = lp and lp.Name or "player"
 
 	local avatarImg = InstanceUtil.Create("ImageLabel", {
-		Size = UDim2.new(0, 40, 0, 40),
-		Position = UDim2.new(0, 0, 0.5, -20),
+		Size = UDim2.new(0, 36, 0, 36),
+		Position = UDim2.new(0, 0, 0.5, -18),
 		Image = string.format("rbxthumb://type=AvatarHeadShot&id=%d&w=150&h=150", userId),
 		BorderSizePixel = 0,
 		ZIndex = 13,
 		Parent = profileBox,
 	})
-	InstanceUtil.AddCorner(avatarImg, 20)
+	InstanceUtil.AddCorner(avatarImg, 18)
 	local avatarStroke = InstanceUtil.AddStroke(avatarImg, Color3.new(1, 1, 1), 1, 0.72)
 	Themes.Bind(avatarImg, { BackgroundColor3 = "CardBg" })
 	Themes.Bind(avatarStroke, { Color = "SpecularStroke" })
 
 	local nameLbl = InstanceUtil.Create("TextLabel", {
-		Position = UDim2.new(0, 50, 0, 4),
-		Size = UDim2.new(1, -50, 0, 18),
+		Position = UDim2.new(0, 46, 0, 3),
+		Size = UDim2.new(1, -46, 0, 18),
 		BackgroundTransparency = 1,
 		Font = Enum.Font.GothamBold,
 		Text = displayName,
-		TextSize = 14,
+		TextSize = 13,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		ZIndex = 13,
@@ -197,12 +191,12 @@ function Window.New(lib, cfg)
 	Themes.Bind(nameLbl, { TextColor3 = "TextPrimary" })
 
 	local handleLbl = InstanceUtil.Create("TextLabel", {
-		Position = UDim2.new(0, 50, 0, 22),
-		Size = UDim2.new(1, -50, 0, 16),
+		Position = UDim2.new(0, 46, 0, 21),
+		Size = UDim2.new(1, -46, 0, 15),
 		BackgroundTransparency = 1,
 		Font = Enum.Font.Gotham,
 		Text = "@" .. userName,
-		TextSize = 12,
+		TextSize = 11,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		ZIndex = 13,
@@ -210,38 +204,65 @@ function Window.New(lib, cfg)
 	})
 	Themes.Bind(handleLbl, { TextColor3 = "TextMuted" })
 
-	local profileDivider = InstanceUtil.Create("Frame", {
-		Position = UDim2.new(0, 0, 0, 82),
-		Size = UDim2.new(1, 0, 0, 1),
-		BorderSizePixel = 0,
+	-- Apple Pill Sidebar Tab Searchbar (iOS 26 style)
+	local tabSearchWrap = InstanceUtil.Create("Frame", {
+		Name = "SidebarSearch",
+		Position = UDim2.new(0, 0, 0, 76),
+		Size = UDim2.new(1, 0, 0, 32),
 		ZIndex = 13,
 		Parent = sidebar,
 	})
-	Themes.Bind(profileDivider, { BackgroundColor3 = "Hairline" })
+	GlassSurface.Apply(tabSearchWrap, { Role = "Control", Radius = 999, SpecularGradient = false })
 
-	-- Scrollable Sidebar Tabs
+	local searchIcon, searchParts = Icons.Search(tabSearchWrap, Themes.Get().TextMuted, 13, 14)
+	searchIcon.AnchorPoint = Vector2.new(0, 0.5)
+	searchIcon.Position = UDim2.new(0, 11, 0.5, 0)
+
+	local tabSearchBox = InstanceUtil.Create("TextBox", {
+		Name = "TabSearchBox",
+		Position = UDim2.new(0, 30, 0, 0),
+		Size = UDim2.new(1, -40, 1, 0),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.Gotham,
+		PlaceholderText = "Search tabs...",
+		Text = "",
+		TextSize = 12,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		ClearTextOnFocus = false,
+		ZIndex = 14,
+		Parent = tabSearchWrap,
+	})
+	Themes.Bind(tabSearchBox, {
+		TextColor3 = "TextPrimary",
+		PlaceholderColor3 = "TextMuted",
+	})
+
+	-- Scrollable Sidebar Tabs (explicit CanvasSize sync)
 	local navList = InstanceUtil.Create("ScrollingFrame", {
 		Name = "TabNavigation",
-		Position = UDim2.new(0, 0, 0, 92),
-		Size = UDim2.new(1, 0, 1, -148),
+		Position = UDim2.new(0, 0, 0, 116),
+		Size = UDim2.new(1, 0, 1, -160),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		ScrollBarThickness = 2,
 		ScrollBarImageTransparency = 0.6,
 		CanvasSize = UDim2.new(0, 0, 0, 0),
-		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		AutomaticCanvasSize = Enum.AutomaticSize.None,
 		ZIndex = 12,
 		Parent = sidebar,
 	})
 	Themes.Bind(navList, { ScrollBarImageColor3 = "ScrollBar" })
-	InstanceUtil.AddListLayout(navList, 4, Enum.FillDirection.Vertical, Enum.SortOrder.LayoutOrder)
+	local navLayout = InstanceUtil.AddListLayout(navList, 4, Enum.FillDirection.Vertical, Enum.SortOrder.LayoutOrder)
+	trove:Connect(navLayout:GetPropertyChangedSignal("AbsoluteContentSize"), function()
+		navList.CanvasSize = UDim2.new(0, 0, 0, navLayout.AbsoluteContentSize.Y + 8)
+	end)
 
-	-- Sidebar Footer (crisp white primary pill + compact "..." minimize square from reference screenshot)
+	-- Sidebar Footer (crisp iOS 26 capsule primary pill + circular/rounded Minimize icon button)
 	local footerRow = InstanceUtil.Create("Frame", {
 		Name = "SidebarFooter",
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, 0, 1, 0),
-		Size = UDim2.new(1, 0, 0, 40),
+		Size = UDim2.new(1, 0, 0, 36),
 		BackgroundTransparency = 1,
 		ZIndex = 13,
 		Parent = sidebar,
@@ -249,17 +270,17 @@ function Window.New(lib, cfg)
 
 	local footerPrimaryBtn = InstanceUtil.Create("TextButton", {
 		Name = "FooterPrimaryButton",
-		Position = UDim2.new(0, 0, 0, 2),
-		Size = UDim2.new(1, -46, 0, 36),
+		Position = UDim2.new(0, 0, 0, 1),
+		Size = UDim2.new(1, -42, 0, 34),
 		Font = Enum.Font.GothamBold,
 		Text = tostring(cfg.FooterButtonText or "Cycle Theme"),
-		TextSize = 13,
+		TextSize = 12,
 		AutoButtonColor = false,
 		BorderSizePixel = 0,
 		ZIndex = 14,
 		Parent = footerRow,
 	})
-	InstanceUtil.AddCorner(footerPrimaryBtn, 11)
+	InstanceUtil.AddCorner(footerPrimaryBtn, 999)
 	Themes.Bind(footerPrimaryBtn, {
 		BackgroundColor3 = "PillPrimaryBg",
 		TextColor3 = "PillPrimaryText",
@@ -268,34 +289,35 @@ function Window.New(lib, cfg)
 	local minimizeBtn = InstanceUtil.Create("TextButton", {
 		Name = "FooterMinimizeBtn",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, 0, 0, 2),
-		Size = UDim2.new(0, 38, 0, 36),
-		Font = Enum.Font.GothamBold,
-		Text = "—",
-		TextSize = 15,
+		Position = UDim2.new(1, 0, 0, 1),
+		Size = UDim2.new(0, 34, 0, 34),
+		Text = "",
 		AutoButtonColor = false,
 		BorderSizePixel = 0,
 		ZIndex = 14,
 		Parent = footerRow,
 	})
-	GlassSurface.Apply(minimizeBtn, { Role = "Control", Radius = 11, SpecularGradient = false })
-	Themes.Bind(minimizeBtn, { TextColor3 = "TextPrimary" })
+	GlassSurface.Apply(minimizeBtn, { Role = "Control", Radius = 999, SpecularGradient = false })
+	local minIcon, minParts = Icons.Minus(minimizeBtn, Themes.Get().TextPrimary, 13, 15)
+	minIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+	minIcon.Position = UDim2.new(0.5, 0, 0.5, 0)
 
-	-- Right Content Column
+	-- Right Content Column (starts after floating sidebar inset + 12px gutter)
+	local contentLeft = 10 + sidebarW + 12
 	local contentPanel = InstanceUtil.Create("Frame", {
 		Name = "ContentPanel",
-		Position = UDim2.new(0, sidebarW + 1, 0, 0),
-		Size = UDim2.new(1, -(sidebarW + 1), 1, 0),
+		Position = UDim2.new(0, contentLeft, 0, 10),
+		Size = UDim2.new(1, -(contentLeft + 10), 1, -20),
 		BackgroundTransparency = 1,
 		ZIndex = 15,
 		Parent = mainFrame,
 	})
-	InstanceUtil.AddPadding(contentPanel, 18, 22, 16, 22)
 
-	-- Top Header inside Content Panel (Active section subtitle + Big Tab Title + Sub-line)
+	-- Top Header inside Content Panel
 	local headerRegion = InstanceUtil.Create("Frame", {
 		Name = "ContentHeader",
-		Size = UDim2.new(1, 0, 0, 62),
+		Position = UDim2.new(0, 6, 0, 4),
+		Size = UDim2.new(1, -16, 0, 62),
 		BackgroundTransparency = 1,
 		ZIndex = 16,
 		Parent = contentPanel,
@@ -306,8 +328,9 @@ function Window.New(lib, cfg)
 		BackgroundTransparency = 1,
 		Font = Enum.Font.GothamSemibold,
 		Text = tostring(cfg.Subtitle or "Active workspace"),
-		TextSize = 12,
+		TextSize = 11,
 		TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd,
 		ZIndex = 16,
 		Parent = headerRegion,
 	})
@@ -321,6 +344,7 @@ function Window.New(lib, cfg)
 		Text = "Overview",
 		TextSize = 21,
 		TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd,
 		ZIndex = 16,
 		Parent = headerRegion,
 	})
@@ -331,17 +355,18 @@ function Window.New(lib, cfg)
 		Size = UDim2.new(1, 0, 0, 16),
 		BackgroundTransparency = 1,
 		Font = Enum.Font.GothamSemibold,
-		Text = "Apple Liquid Glass UI Framework",
+		Text = "Apple iOS 26 Liquid Glass UI",
 		TextSize = 12,
 		TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd,
 		ZIndex = 16,
 		Parent = headerRegion,
 	})
 	Themes.Bind(pageSubLbl, { TextColor3 = "Accent" })
 
 	local contentRule = InstanceUtil.Create("Frame", {
-		Position = UDim2.new(0, 0, 0, 68),
-		Size = UDim2.new(1, 0, 0, 1),
+		Position = UDim2.new(0, 6, 0, 69),
+		Size = UDim2.new(1, -16, 0, 1),
 		BorderSizePixel = 0,
 		ZIndex = 16,
 		Parent = contentPanel,
@@ -350,34 +375,36 @@ function Window.New(lib, cfg)
 
 	local pageContainer = InstanceUtil.Create("Frame", {
 		Name = "PageContainer",
-		Position = UDim2.new(0, 0, 0, 78),
-		Size = UDim2.new(1, 0, 1, -78),
+		Position = UDim2.new(0, 0, 0, 76),
+		Size = UDim2.new(1, 0, 1, -76),
 		BackgroundTransparency = 1,
 		ZIndex = 17,
 		Parent = contentPanel,
 	})
 
-	-- Floating Glass Restore Pill (when minimized)
+	-- Floating Glass Restore Pill (when minimized, zero tofu glyphs)
 	local restorePill = InstanceUtil.Create("TextButton", {
 		Name = "RestorePill",
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, 18),
-		Size = UDim2.new(0, 190, 0, 36),
+		Size = UDim2.new(0, 184, 0, 36),
 		Font = Enum.Font.GothamBold,
-		Text = "✦ " .. tostring(cfg.Title or "Apple Glass UI"),
+		Text = tostring(cfg.Title or "Apple Glass UI"),
 		TextSize = 13,
 		AutoButtonColor = false,
 		Visible = false,
 		ZIndex = 600,
 		Parent = screenGui,
 	})
-	GlassSurface.Apply(restorePill, { Role = "Popover", Radius = 18 })
+	GlassSurface.Apply(restorePill, { Role = "Popover", Radius = 999 })
 	Themes.Bind(restorePill, { TextColor3 = "TextPrimary" })
 
 	local self = setmetatable({
 		Library = lib,
 		Trove = trove,
 		ScreenGui = screenGui,
+		WindowRoot = windowRoot,
+		RootScale = rootScale,
 		MainFrame = mainFrame,
 		Shadow = shadow,
 		OverlayLayer = overlayLayer,
@@ -391,8 +418,20 @@ function Window.New(lib, cfg)
 		Minimized = false,
 		WindowDragLocked = false,
 		_tabOrder = 0,
-		_baseSize = UDim2.new(0, winW, 0, winH),
+		_activePopoverCloser = nil,
 	}, Window)
+
+	trove:Add(Themes.OnChanged(function(theme)
+		Icons.SetColor(searchParts, theme.TextMuted)
+		Icons.SetColor(minParts, theme.TextPrimary)
+	end))
+
+	trove:Connect(tabSearchBox:GetPropertyChangedSignal("Text"), function()
+		local q = string.lower(tabSearchBox.Text)
+		for _, t in ipairs(self.Tabs) do
+			t.NavButton.Visible = (q == "") or (string.find(string.lower(t.Title), q, 1, true) ~= nil)
+		end
+	end)
 
 	-- Traffic lights actions
 	makeTrafficDot(topDotsBar, Color3.fromRGB(255, 95, 86), 0, function()
@@ -404,7 +443,7 @@ function Window.New(lib, cfg)
 	makeTrafficDot(topDotsBar, Color3.fromRGB(39, 201, 63), 36, function()
 		lib:Notify({
 			Title = cfg.Title or "Apple Glass UI",
-			Content = "Current theme: " .. Themes.GetCurrentName(),
+			Content = "Active theme: " .. Themes.GetCurrentName(),
 			Duration = 3,
 			Type = "Info",
 		})
@@ -441,7 +480,7 @@ function Window.New(lib, cfg)
 		end
 	end)
 
-	-- Smooth Window Dragging (respects WindowDragLocked so Sliders never drag window)
+	-- Smooth Window Dragging (moves WindowRoot so MainFrame & Shadow stay aligned)
 	local dragging = false
 	local dragStart = nil
 	local startPos = nil
@@ -452,9 +491,10 @@ function Window.New(lib, cfg)
 				return
 			end
 			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				self:CloseActivePopover()
 				dragging = true
 				dragStart = input.Position
-				startPos = mainFrame.Position
+				startPos = windowRoot.Position
 			end
 		end)
 	end
@@ -465,9 +505,7 @@ function Window.New(lib, cfg)
 	trove:Connect(UserInputService.InputChanged, function(input)
 		if dragging and not self.WindowDragLocked and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
 			local delta = input.Position - dragStart
-			local nextPos = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
-			mainFrame.Position = nextPos
-			shadow.Position = UDim2.new(nextPos.X.Scale, nextPos.X.Offset, nextPos.Y.Scale, nextPos.Y.Offset + 6)
+			windowRoot.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
 		end
 	end)
 
@@ -497,6 +535,21 @@ function Window:_nextTabOrder()
 	return self._tabOrder
 end
 
+function Window:CloseActivePopover()
+	if type(self._activePopoverCloser) == "function" then
+		local closer = self._activePopoverCloser
+		self._activePopoverCloser = nil
+		pcall(closer)
+	end
+end
+
+function Window:SetActivePopover(closerFn)
+	if self._activePopoverCloser and self._activePopoverCloser ~= closerFn then
+		self:CloseActivePopover()
+	end
+	self._activePopoverCloser = closerFn
+end
+
 function Window:AddTab(cfg)
 	local tab = Tab.New(self, cfg)
 	table.insert(self.Tabs, tab)
@@ -507,6 +560,7 @@ function Window:AddTab(cfg)
 end
 
 function Window:SelectTab(targetTab)
+	self:CloseActivePopover()
 	for _, t in ipairs(self.Tabs) do
 		t:SetSelected(t == targetTab)
 	end
@@ -525,14 +579,13 @@ function Window:Minimize()
 	if self.Minimized then
 		return
 	end
+	self:CloseActivePopover()
 	self.Minimized = true
 	GlassSurface.SetBackdropBlurActive(false)
-	Spring.Tween(self.MainFrame, { Size = UDim2.new(0, self._baseSize.X.Offset, 0, 0) }, "Snappy")
-	Spring.Tween(self.Shadow, { BackgroundTransparency = 1 }, "Snappy")
-	task.delay(0.18, function()
-		if self.Minimized and self.MainFrame.Parent then
-			self.MainFrame.Visible = false
-			self.Shadow.Visible = false
+	Spring.Tween(self.RootScale, { Scale = 0.92 }, "Fast")
+	task.delay(0.14, function()
+		if self.Minimized and self.WindowRoot.Parent then
+			self.WindowRoot.Visible = false
 			self.RestorePill.Visible = true
 		end
 	end)
@@ -544,14 +597,14 @@ function Window:Restore()
 	end
 	self.Minimized = false
 	self.RestorePill.Visible = false
-	self.MainFrame.Visible = true
-	self.Shadow.Visible = true
+	self.RootScale.Scale = 0.94
+	self.WindowRoot.Visible = true
 	GlassSurface.SetBackdropBlurActive(true)
-	Spring.Tween(self.MainFrame, { Size = self._baseSize }, "Bouncy")
-	Spring.Tween(self.Shadow, { BackgroundTransparency = 0.72 }, "Snappy")
+	Spring.Tween(self.RootScale, { Scale = 1 }, "Bouncy")
 end
 
 function Window:Destroy()
+	self:CloseActivePopover()
 	GlassSurface.DestroyBackdropBlur()
 	self.Trove:Destroy()
 end

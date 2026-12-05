@@ -10,6 +10,7 @@ EXAMPLES = ROOT / "Examples"
 MODULE_ORDER = [
     "Utils/Color",
     "Utils/Instance",
+    "Utils/Icons",
     "Core/Signal",
     "Core/Trove",
     "Core/Runtime",

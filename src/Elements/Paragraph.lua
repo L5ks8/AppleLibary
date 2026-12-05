@@ -1,5 +1,7 @@
 --!nocheck
--- Elements/Paragraph.lua: Apple glass status/information block inside a Section
+-- Elements/Paragraph.lua: Explicit TextService-measured glass info block (zero AutomaticSize overlap bugs)
+
+local TextService = game:GetService("TextService")
 
 local InstanceUtil = require("Utils/Instance")
 local Themes = require("Themes/Themes")
@@ -15,32 +17,32 @@ function Paragraph.New(section, cfg)
 
 	local card = InstanceUtil.Create("Frame", {
 		Name = "Paragraph_" .. title,
-		Size = UDim2.new(1, 0, 0, 52),
-		AutomaticSize = Enum.AutomaticSize.Y,
+		Size = UDim2.new(1, 0, 0, 56),
+		AutomaticSize = Enum.AutomaticSize.None,
 		LayoutOrder = section:_nextOrder(),
 		ZIndex = 22,
 		Parent = section.Container,
 	})
-	GlassSurface.Apply(card, { Role = "Control", Radius = 11 })
-	InstanceUtil.AddPadding(card, 10, 12, 10, 14)
-	InstanceUtil.AddListLayout(card, 4, Enum.FillDirection.Vertical, Enum.SortOrder.LayoutOrder)
+	GlassSurface.Apply(card, { Role = "Control", Radius = 12 })
+	InstanceUtil.AddPadding(card, 10, 14, 12, 14)
 
 	local titleLbl = InstanceUtil.Create("TextLabel", {
-		Size = UDim2.new(1, 0, 0, 16),
+		Position = UDim2.new(0, 0, 0, 0),
+		Size = UDim2.new(1, 0, 0, 18),
 		BackgroundTransparency = 1,
 		Font = Enum.Font.GothamBold,
 		Text = title,
 		TextSize = 12,
 		TextXAlignment = Enum.TextXAlignment.Left,
-		LayoutOrder = 1,
+		TextTruncate = Enum.TextTruncate.AtEnd,
 		ZIndex = 23,
 		Parent = card,
 	})
 	Themes.Bind(titleLbl, { TextColor3 = "TextPrimary" })
 
 	local bodyLbl = InstanceUtil.Create("TextLabel", {
-		Size = UDim2.new(1, 0, 0, 0),
-		AutomaticSize = Enum.AutomaticSize.Y,
+		Position = UDim2.new(0, 0, 0, 21),
+		Size = UDim2.new(1, 0, 0, 18),
 		BackgroundTransparency = 1,
 		Font = Enum.Font.Gotham,
 		Text = content,
@@ -48,11 +50,24 @@ function Paragraph.New(section, cfg)
 		TextWrapped = true,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextYAlignment = Enum.TextYAlignment.Top,
-		LayoutOrder = 2,
 		ZIndex = 23,
 		Parent = card,
 	})
 	Themes.Bind(bodyLbl, { TextColor3 = "TextSecondary" })
+
+	local function recomputeHeight()
+		local availW = math.max(180, (card.AbsoluteSize.X > 0 and card.AbsoluteSize.X - 28) or 500)
+		local bounds = TextService:GetTextSize(bodyLbl.Text, 12, Enum.Font.Gotham, Vector2.new(availW, 2000))
+		local bodyH = math.max(16, math.ceil(bounds.Y) + 2)
+		bodyLbl.Size = UDim2.new(1, 0, 0, bodyH)
+		card.Size = UDim2.new(1, 0, 0, 21 + bodyH + 22)
+		if section and section.UpdateLayout then
+			section:UpdateLayout()
+		end
+	end
+
+	local trove = section.Window.Trove
+	trove:Connect(card:GetPropertyChangedSignal("AbsoluteSize"), recomputeHeight)
 
 	local self = setmetatable({
 		Instance = card,
@@ -66,11 +81,15 @@ function Paragraph.New(section, cfg)
 
 	function self:SetContent(newContent)
 		bodyLbl.Text = tostring(newContent)
+		recomputeHeight()
 	end
 
 	function self:SetDesc(newContent)
-		bodyLbl.Text = tostring(newContent)
+		self:SetContent(newContent)
 	end
+
+	recomputeHeight()
+	task.defer(recomputeHeight)
 
 	return self
 end

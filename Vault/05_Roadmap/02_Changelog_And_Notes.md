@@ -34,6 +34,14 @@ Dieser Bereich dient als lebendiges Logbuch für alle künftigen Design-Ideen, R
   - `Build/Bundler/bundle.py` erzeugt `Dist/AppleGlassUI.lua` und `Dist/Showcase_Runnable.lua` (über `Examples/Showcase.lua`).
   - Vault erweitert um [[06_Reference_Style_And_Tips]].
 
+### Eintrag #3 — Apple iOS 26 Liquid Glass Overhaul & Zero-Overlap Architektur (v2.0.0)
+- **Overlap- & Bugfixes:**
+  - `AutomaticSize = None` + deterministische `AbsoluteContentSize` Sync in `Section.lua`, `Tab.lua` & `TextService:GetTextSize` in `Paragraph.lua`.
+  - `OverlayLayer.AbsolutePosition`-relative Popover-Berechnung (100% immun gegen `IgnoreGuiInset`-Versatz) + Single-Popover Registry in `Window.lua`.
+  - Pure-Geometry Vektor-Icons in `src/Utils/Icons.lua` statt Unicode-Glyphs (`□`-Fix), fester `textCut` gegen Label-/Pill-Kollisionen.
+  - Floating Inset macOS 26 Sidebar mit Live-Tab-Suchleiste, iOS 26 Elongated Toggle (`52x28px`), Value-Badge auf `38-42px` Slidern, mehrschichtige Drop Shadows & `WorldBlur = false` Default.
+- **Verifikation:** Bounding-Box Audit über alle 4 Tabs (`Overlaps = 0`), Live-Screenshots via `roblox-mcp` (`Controls`, `Sliders`, geöffnetes `BigWithSearch`-Popover) & Vault-Update [[07_iOS26_Liquid_Glass_Overhaul]].
+
 ---
 
 ## Vorlage für nächste Einträge (kopieren & ergänzen)

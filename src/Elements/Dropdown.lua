@@ -1,9 +1,8 @@
 --!nocheck
--- Elements/Dropdown.lua: Unified Small, Big, Searchable & Multi-Select Apple Glass Dropdown
-
-local Workspace = game:GetService("Workspace")
+-- Elements/Dropdown.lua: iOS 26 Liquid Glass Small, Big, Searchable & Multi-Select Dropdown (100% inset-immune & overlap-free)
 
 local InstanceUtil = require("Utils/Instance")
+local Icons = require("Utils/Icons")
 local Themes = require("Themes/Themes")
 local GlassSurface = require("Glass/GlassSurface")
 local Spring = require("Motion/Spring")
@@ -20,6 +19,7 @@ function Dropdown.New(section, cfg, flag)
 	local isBig = sizeMode == "Big"
 	local searchable = cfg.Searchable == true
 	local multi = cfg.Multi == true
+
 	local optionsList = {}
 	if type(cfg.Values) == "table" then
 		for i, v in ipairs(cfg.Values) do
@@ -32,7 +32,10 @@ function Dropdown.New(section, cfg, flag)
 	end
 
 	local hasDesc = isBig and desc ~= nil and desc ~= ""
-	local rowH = hasDesc and 54 or (isBig and 44 or 36)
+	local rowH = hasDesc and 58 or (isBig and 46 or 42)
+	local pillW = isBig and 212 or 182
+	local pillH = isBig and 30 or 26
+	local textCut = -(pillW + 18)
 
 	local row = InstanceUtil.Create("TextButton", {
 		Name = "Dropdown_" .. (flag or title),
@@ -43,12 +46,12 @@ function Dropdown.New(section, cfg, flag)
 		ZIndex = 22,
 		Parent = section.Container,
 	})
-	GlassSurface.Apply(row, { Role = "Control", Radius = 11 })
-	InstanceUtil.AddPadding(row, 6, 12, 6, 14)
+	GlassSurface.Apply(row, { Role = "Control", Radius = 12 })
+	InstanceUtil.AddPadding(row, 8, 12, 8, 14)
 
 	local titleLbl = InstanceUtil.Create("TextLabel", {
 		Position = UDim2.new(0, 0, 0, hasDesc and 2 or 0),
-		Size = UDim2.new(0.48, 0, 0, hasDesc and 19 or (rowH - 12)),
+		Size = UDim2.new(1, textCut, 0, hasDesc and 20 or (rowH - 16)),
 		BackgroundTransparency = 1,
 		Font = Enum.Font.GothamSemibold,
 		Text = title,
@@ -63,7 +66,7 @@ function Dropdown.New(section, cfg, flag)
 	if hasDesc then
 		local descLbl = InstanceUtil.Create("TextLabel", {
 			Position = UDim2.new(0, 0, 0, 22),
-			Size = UDim2.new(0.55, 0, 0, 16),
+			Size = UDim2.new(1, textCut, 0, 16),
 			BackgroundTransparency = 1,
 			Font = Enum.Font.Gotham,
 			Text = desc,
@@ -76,46 +79,35 @@ function Dropdown.New(section, cfg, flag)
 		Themes.Bind(descLbl, { TextColor3 = "TextMuted" })
 	end
 
+	-- Fixed-width Value Pill on right so left text NEVER overlaps pill
 	local valuePill = InstanceUtil.Create("Frame", {
 		Name = "ValuePill",
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -18, 0.5, 0),
-		Size = UDim2.new(0.46, -18, 0, isBig and 26 or 22),
+		Position = UDim2.new(1, 0, 0.5, 0),
+		Size = UDim2.new(0, pillW, 0, pillH),
 		BorderSizePixel = 0,
 		ZIndex = 23,
 		Parent = row,
 	})
-	InstanceUtil.AddCorner(valuePill, 8)
-	Themes.Bind(valuePill, { BackgroundColor3 = "CardBg" })
-	local pillStroke = InstanceUtil.AddStroke(valuePill, Color3.new(1, 1, 1), 1, 0.88)
-	Themes.Bind(pillStroke, { Color = "SpecularStroke" })
+	GlassSurface.Apply(valuePill, { Role = "ValuePill", Radius = 9, SpecularGradient = false })
 
 	local valueText = InstanceUtil.Create("TextLabel", {
-		Size = UDim2.new(1, -12, 1, 0),
-		Position = UDim2.new(0, 6, 0, 0),
+		Size = UDim2.new(1, -28, 1, 0),
+		Position = UDim2.new(0, 10, 0, 0),
 		BackgroundTransparency = 1,
 		Font = Enum.Font.GothamSemibold,
 		Text = "Select...",
 		TextSize = 11,
-		TextXAlignment = Enum.TextXAlignment.Center,
+		TextXAlignment = Enum.TextXAlignment.Left,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		ZIndex = 24,
 		Parent = valuePill,
 	})
 	Themes.Bind(valueText, { TextColor3 = "TextSecondary" })
 
-	local chevron = InstanceUtil.Create("TextLabel", {
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, 0, 0.5, 0),
-		Size = UDim2.new(0, 14, 0, 14),
-		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamBold,
-		Text = "⌄",
-		TextSize = 14,
-		ZIndex = 23,
-		Parent = row,
-	})
-	Themes.Bind(chevron, { TextColor3 = "TextMuted" })
+	local chevronIcon, chevronParts = Icons.Chevron(valuePill, Themes.Get().TextMuted, 11, 24)
+	chevronIcon.AnchorPoint = Vector2.new(1, 0.5)
+	chevronIcon.Position = UDim2.new(1, -9, 0.5, 0)
 
 	local changedSignal = Signal.new()
 
@@ -145,8 +137,19 @@ function Dropdown.New(section, cfg, flag)
 		Callback = cfg.Callback,
 		Changed = changedSignal,
 		Instance = row,
+		ValuePill = valuePill,
 		IsOpen = false,
 	}, Dropdown)
+
+	local function countSelected()
+		local n = 0
+		for _, opt in ipairs(self.Options) do
+			if self.Value[opt] then
+				n += 1
+			end
+		end
+		return n
+	end
 
 	local function getSummaryText()
 		if multi then
@@ -176,7 +179,7 @@ function Dropdown.New(section, cfg, flag)
 			return
 		end
 		self.IsOpen = false
-		chevron.Text = "⌄"
+		Spring.Tween(chevronIcon, { Rotation = 0 }, "Snappy")
 		if activePopover then
 			pcall(function()
 				activePopover:Destroy()
@@ -255,13 +258,19 @@ function Dropdown.New(section, cfg, flag)
 		return changedSignal:Connect(fn)
 	end
 
+	function self:Close()
+		closePopover()
+	end
+
 	local function openPopover()
 		if self.IsOpen then
-			closePopover()
+			section.Window:CloseActivePopover()
 			return
 		end
+
+		section.Window:SetActivePopover(closePopover)
 		self.IsOpen = true
-		chevron.Text = "⌃"
+		Spring.Tween(chevronIcon, { Rotation = 180 }, "Snappy")
 
 		local overlay = section.Window.OverlayLayer
 		local blocker = InstanceUtil.Create("TextButton", {
@@ -273,54 +282,104 @@ function Dropdown.New(section, cfg, flag)
 			Parent = overlay,
 		})
 		activeBlocker = blocker
-		blocker.MouseButton1Click:Connect(closePopover)
+		blocker.MouseButton1Click:Connect(function()
+			section.Window:CloseActivePopover()
+		end)
 
-		local itemH = isBig and 32 or 26
-		local searchH = searchable and 34 or 0
-		local maxListH = isBig and 210 or 136
-		local listContentH = math.min(#self.Options * (itemH + 4), maxListH)
-		local popH = math.max(52, searchH + listContentH + 20)
-		local popW = math.max(row.AbsoluteSize.X, isBig and 260 or 210)
+		local itemH = isBig and 34 or 30
+		local searchH = searchable and 40 or 0
+		local multiBarH = multi and 28 or 0
+		local maxListH = isBig and 220 or 148
+		local visibleRows = math.max(1, #self.Options)
+		local listContentH = math.min(visibleRows * (itemH + 4), maxListH)
+		local popH = math.max(60, searchH + multiBarH + listContentH + 20)
+		local popW = isBig and math.max(260, math.min(row.AbsoluteSize.X, 420)) or 236
 
-		local absPos = row.AbsolutePosition
-		local absSize = row.AbsoluteSize
-		local viewport = (Workspace.CurrentCamera and Workspace.CurrentCamera.ViewportSize) or Vector2.new(1280, 720)
-		local targetX = math.clamp(absPos.X + absSize.X - popW, 8, viewport.X - popW - 8)
-		local targetY = absPos.Y + absSize.Y + 6
-		if targetY + popH > viewport.Y - 12 then
-			targetY = math.max(12, absPos.Y - popH - 6)
+		-- Compute position strictly relative to overlay.AbsolutePosition (100% immune to IgnoreGuiInset)
+		local origin = overlay.AbsolutePosition
+		local overlaySize = overlay.AbsoluteSize
+		local rowPos = row.AbsolutePosition
+		local rowSize = row.AbsoluteSize
+		local pillPos = valuePill.AbsolutePosition
+		local pillSize = valuePill.AbsoluteSize
+
+		local targetX
+		if isBig then
+			targetX = math.clamp(rowPos.X - origin.X, 8, math.max(8, overlaySize.X - popW - 8))
+		else
+			targetX = math.clamp((pillPos.X - origin.X) + pillSize.X - popW, 8, math.max(8, overlaySize.X - popW - 8))
 		end
+
+		local targetY = (rowPos.Y - origin.Y) + rowSize.Y + 6
+		if targetY + popH > overlaySize.Y - 12 then
+			targetY = math.max(12, (rowPos.Y - origin.Y) - popH - 6)
+		end
+
+		-- Outer container holds layered drop shadow + clipped Liquid Glass popover
+		local popoverHolder = InstanceUtil.Create("Frame", {
+			Name = "DropdownPopoverHolder",
+			Position = UDim2.new(0, targetX, 0, targetY),
+			Size = UDim2.new(0, popW, 0, popH),
+			BackgroundTransparency = 1,
+			ZIndex = 548,
+			Parent = overlay,
+		})
+		activePopover = popoverHolder
+		self.ActivePopover = popoverHolder
+
+		GlassSurface.AddShadow(popoverHolder, 16, 548)
 
 		local popover = InstanceUtil.Create("Frame", {
 			Name = "DropdownPopover",
-			Position = UDim2.new(0, targetX, 0, targetY),
-			Size = UDim2.new(0, popW, 0, 0),
+			Size = UDim2.new(1, 0, 1, 0),
 			ClipsDescendants = true,
 			ZIndex = 550,
-			Parent = overlay,
+			Parent = popoverHolder,
 		})
-		activePopover = popover
-		GlassSurface.Apply(popover, { Role = "Popover", Radius = 12 })
+		GlassSurface.Apply(popover, { Role = "Popover", Radius = 16 })
 		InstanceUtil.AddPadding(popover, 8, 8, 8, 8)
 
-		local listTopOffset = 0
+		local popScale = InstanceUtil.Create("UIScale", { Scale = 0.92, Parent = popoverHolder })
+		Spring.Tween(popScale, { Scale = 1 }, "Bouncy")
+
+		local yCursor = 0
 		local searchBox = nil
+
 		if searchable then
-			listTopOffset = 34
 			local searchWrap = InstanceUtil.Create("Frame", {
 				Name = "SearchWrap",
-				Size = UDim2.new(1, 0, 0, 28),
+				Position = UDim2.new(0, 0, 0, yCursor),
+				Size = UDim2.new(1, 0, 0, 32),
 				ZIndex = 552,
 				Parent = popover,
 			})
-			GlassSurface.Apply(searchWrap, { Role = "Control", Radius = 8, SpecularGradient = false })
-			InstanceUtil.AddPadding(searchWrap, 0, 8, 0, 8)
+			GlassSurface.Apply(searchWrap, { Role = "Control", Radius = 999, SpecularGradient = false })
+
+			local sIcon = Icons.Search(searchWrap, Themes.Get().TextMuted, 13, 553)
+			sIcon.AnchorPoint = Vector2.new(0, 0.5)
+			sIcon.Position = UDim2.new(0, 11, 0.5, 0)
+
+			local clearBtn = InstanceUtil.Create("TextButton", {
+				Name = "ClearSearch",
+				AnchorPoint = Vector2.new(1, 0.5),
+				Position = UDim2.new(1, -6, 0.5, 0),
+				Size = UDim2.new(0, 20, 0, 20),
+				BackgroundTransparency = 1,
+				Text = "",
+				Visible = false,
+				ZIndex = 554,
+				Parent = searchWrap,
+			})
+			local cIcon = Icons.Close(clearBtn, Themes.Get().TextMuted, 10, 555)
+			cIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+			cIcon.Position = UDim2.new(0.5, 0, 0.5, 0)
 
 			searchBox = InstanceUtil.Create("TextBox", {
-				Size = UDim2.new(1, 0, 1, 0),
+				Position = UDim2.new(0, 30, 0, 0),
+				Size = UDim2.new(1, -56, 1, 0),
 				BackgroundTransparency = 1,
 				Font = Enum.Font.Gotham,
-				PlaceholderText = "Search options...",
+				PlaceholderText = "Search...",
 				Text = "",
 				TextSize = 12,
 				TextXAlignment = Enum.TextXAlignment.Left,
@@ -332,33 +391,96 @@ function Dropdown.New(section, cfg, flag)
 				TextColor3 = "TextPrimary",
 				PlaceholderColor3 = "TextMuted",
 			})
+
+			clearBtn.MouseButton1Click:Connect(function()
+				searchBox.Text = ""
+			end)
+
+			searchBox:GetPropertyChangedSignal("Text"):Connect(function()
+				clearBtn.Visible = searchBox.Text ~= ""
+			end)
+
+			yCursor += 38
+		end
+
+		local multiCountLbl = nil
+		if multi then
+			local statusBar = InstanceUtil.Create("Frame", {
+				Name = "MultiStatusBar",
+				Position = UDim2.new(0, 2, 0, yCursor),
+				Size = UDim2.new(1, -4, 0, 22),
+				BackgroundTransparency = 1,
+				ZIndex = 552,
+				Parent = popover,
+			})
+
+			multiCountLbl = InstanceUtil.Create("TextLabel", {
+				Size = UDim2.new(1, -60, 1, 0),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.GothamSemibold,
+				Text = string.format("%d selected", countSelected()),
+				TextSize = 11,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				ZIndex = 553,
+				Parent = statusBar,
+			})
+			Themes.Bind(multiCountLbl, { TextColor3 = "TextMuted" })
+
+			local clearAllBtn = InstanceUtil.Create("TextButton", {
+				AnchorPoint = Vector2.new(1, 0.5),
+				Position = UDim2.new(1, 0, 0.5, 0),
+				Size = UDim2.new(0, 50, 0, 18),
+				AutoButtonColor = false,
+				Font = Enum.Font.GothamBold,
+				Text = "Clear",
+				TextSize = 10,
+				BorderSizePixel = 0,
+				ZIndex = 553,
+				Parent = statusBar,
+			})
+			InstanceUtil.AddCorner(clearAllBtn, 999)
+			Themes.Bind(clearAllBtn, { BackgroundColor3 = "ControlBg", TextColor3 = "TextSecondary" })
+
+			yCursor += 26
 		end
 
 		local scroll = InstanceUtil.Create("ScrollingFrame", {
 			Name = "OptionsScroll",
-			Position = UDim2.new(0, 0, 0, listTopOffset),
-			Size = UDim2.new(1, 0, 1, -listTopOffset),
+			Position = UDim2.new(0, 0, 0, yCursor),
+			Size = UDim2.new(1, 0, 1, -yCursor),
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
 			ScrollBarThickness = 2,
 			ScrollBarImageTransparency = 0.45,
 			CanvasSize = UDim2.new(0, 0, 0, 0),
-			AutomaticCanvasSize = Enum.AutomaticSize.Y,
+			AutomaticCanvasSize = Enum.AutomaticSize.None,
+			ScrollingDirection = Enum.ScrollingDirection.Y,
 			ZIndex = 552,
 			Parent = popover,
 		})
 		Themes.Bind(scroll, { ScrollBarImageColor3 = "ScrollBar" })
-		InstanceUtil.AddListLayout(scroll, 4, Enum.FillDirection.Vertical, Enum.SortOrder.LayoutOrder)
+		local scrollLayout = InstanceUtil.AddListLayout(scroll, 4, Enum.FillDirection.Vertical, Enum.SortOrder.LayoutOrder)
 
-		local itemButtons = {}
+		local function syncScrollCanvas()
+			scroll.CanvasSize = UDim2.new(0, 0, 0, scrollLayout.AbsoluteContentSize.Y + 4)
+		end
+
+		local itemEntries = {}
 
 		local function refreshItems()
 			local theme = Themes.Get()
-			for optName, entry in pairs(itemButtons) do
+			if multiCountLbl then
+				multiCountLbl.Text = string.format("%d selected", countSelected())
+			end
+			for optName, entry in pairs(itemEntries) do
 				local selected = multi and (self.Value[optName] == true) or (self.Value == optName)
-				entry.Check.Text = selected and "✓" or ""
 				entry.Label.TextColor3 = selected and theme.Accent or theme.TextPrimary
-				entry.Button.BackgroundTransparency = selected and 0.10 or 0.45
+				entry.Button.BackgroundTransparency = selected and 0.14 or 0.55
+				entry.CheckHolder.Visible = selected
+				if entry.Box then
+					entry.Box.BackgroundColor3 = selected and theme.Accent or theme.ToggleOffBg
+					entry.Box.BackgroundTransparency = selected and 0.04 or 0.45
+				end
 			end
 		end
 
@@ -373,12 +495,12 @@ function Dropdown.New(section, cfg, flag)
 				ZIndex = 553,
 				Parent = scroll,
 			})
-			InstanceUtil.AddCorner(itemBtn, 8)
+			InstanceUtil.AddCorner(itemBtn, 9)
 			Themes.Bind(itemBtn, { BackgroundColor3 = "ControlBg" })
 
 			local lbl = InstanceUtil.Create("TextLabel", {
 				Position = UDim2.new(0, 10, 0, 0),
-				Size = UDim2.new(1, -34, 1, 0),
+				Size = UDim2.new(1, -36, 1, 0),
 				BackgroundTransparency = 1,
 				Font = Enum.Font.GothamSemibold,
 				Text = optName,
@@ -389,24 +511,39 @@ function Dropdown.New(section, cfg, flag)
 				Parent = itemBtn,
 			})
 
-			local chk = InstanceUtil.Create("TextLabel", {
-				AnchorPoint = Vector2.new(1, 0.5),
-				Position = UDim2.new(1, -8, 0.5, 0),
-				Size = UDim2.new(0, 16, 0, 16),
-				BackgroundTransparency = 1,
-				Font = Enum.Font.GothamBold,
-				Text = "",
-				TextSize = 13,
-				ZIndex = 554,
-				Parent = itemBtn,
-			})
-			Themes.Bind(chk, { TextColor3 = "Accent" })
+			local checkHolder, boxFrame
+			if multi then
+				boxFrame = InstanceUtil.Create("Frame", {
+					AnchorPoint = Vector2.new(1, 0.5),
+					Position = UDim2.new(1, -8, 0.5, 0),
+					Size = UDim2.new(0, 18, 0, 18),
+					BorderSizePixel = 0,
+					ZIndex = 554,
+					Parent = itemBtn,
+				})
+				InstanceUtil.AddCorner(boxFrame, 5)
+				checkHolder = Icons.Checkmark(boxFrame, Color3.new(1, 1, 1), 11, 555)
+				checkHolder.AnchorPoint = Vector2.new(0.5, 0.5)
+				checkHolder.Position = UDim2.new(0.5, 0, 0.5, 0)
+			else
+				checkHolder = Icons.Checkmark(itemBtn, Themes.Get().Accent, 12, 554)
+				checkHolder.AnchorPoint = Vector2.new(1, 0.5)
+				checkHolder.Position = UDim2.new(1, -10, 0.5, 0)
+			end
 
-			itemButtons[optName] = {
+			itemEntries[optName] = {
 				Button = itemBtn,
 				Label = lbl,
-				Check = chk,
+				CheckHolder = checkHolder,
+				Box = boxFrame,
 			}
+
+			itemBtn.MouseEnter:Connect(function()
+				itemBtn.BackgroundColor3 = Themes.Get().ControlHover
+			end)
+			itemBtn.MouseLeave:Connect(function()
+				itemBtn.BackgroundColor3 = Themes.Get().ControlBg
+			end)
 
 			itemBtn.MouseButton1Click:Connect(function()
 				if multi then
@@ -416,27 +553,49 @@ function Dropdown.New(section, cfg, flag)
 					fireChange()
 				else
 					self:SetValue(optName, false)
-					closePopover()
+					section.Window:CloseActivePopover()
 				end
 			end)
+		end
+
+		if multi and popover:FindFirstChild("MultiStatusBar") then
+			local clearAllBtn = popover.MultiStatusBar:FindFirstChildOfClass("TextButton")
+			if clearAllBtn then
+				clearAllBtn.MouseButton1Click:Connect(function()
+					table.clear(self.Value)
+					updateHeaderText()
+					refreshItems()
+					fireChange()
+				end)
+			end
 		end
 
 		if searchBox then
 			searchBox:GetPropertyChangedSignal("Text"):Connect(function()
 				local q = string.lower(searchBox.Text)
-				for optName, entry in pairs(itemButtons) do
+				for optName, entry in pairs(itemEntries) do
 					entry.Button.Visible = (q == "") or (string.find(string.lower(optName), q, 1, true) ~= nil)
 				end
+				syncScrollCanvas()
 			end)
 		end
 
 		refreshItems()
-		Spring.Tween(popover, { Size = UDim2.new(0, popW, 0, popH) }, "Snappy")
+		syncScrollCanvas()
+	end
+
+	function self:Open()
+		if not self.IsOpen then
+			openPopover()
+		end
 	end
 
 	local trove = section.Window.Trove
 	trove:Add(changedSignal)
 	trove:Add(closePopover)
+	trove:Add(Themes.OnChanged(function(theme)
+		Icons.SetColor(chevronParts, theme.TextMuted)
+	end))
 	trove:Connect(row.MouseButton1Click, function()
 		openPopover()
 	end)

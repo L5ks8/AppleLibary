@@ -1,7 +1,8 @@
 --!nocheck
--- Elements/Checkbox.lua: Rounded Apple glass checkbox with crisp animated checkmark
+-- Elements/Checkbox.lua: Rounded Apple glass checkbox with crisp pure-geometry Checkmark
 
 local InstanceUtil = require("Utils/Instance")
+local Icons = require("Utils/Icons")
 local Themes = require("Themes/Themes")
 local GlassSurface = require("Glass/GlassSurface")
 local Spring = require("Motion/Spring")
@@ -16,7 +17,7 @@ function Checkbox.New(section, cfg, flag)
 	local desc = cfg.Description and tostring(cfg.Description) or nil
 	local default = cfg.Default == true
 	local hasDesc = desc ~= nil and desc ~= ""
-	local rowH = hasDesc and 52 or 38
+	local rowH = hasDesc and 54 or 42
 
 	local row = InstanceUtil.Create("TextButton", {
 		Name = "Checkbox_" .. (flag or title),
@@ -27,12 +28,12 @@ function Checkbox.New(section, cfg, flag)
 		ZIndex = 22,
 		Parent = section.Container,
 	})
-	GlassSurface.Apply(row, { Role = "Control", Radius = 11 })
-	InstanceUtil.AddPadding(row, 6, 12, 6, 14)
+	GlassSurface.Apply(row, { Role = "Control", Radius = 12 })
+	InstanceUtil.AddPadding(row, 8, 12, 8, 14)
 
 	local titleLbl = InstanceUtil.Create("TextLabel", {
-		Position = UDim2.new(0, 0, 0, hasDesc and 2 or 0),
-		Size = UDim2.new(1, -40, 0, hasDesc and 19 or (rowH - 12)),
+		Position = UDim2.new(0, 0, 0, hasDesc and 1 or 0),
+		Size = UDim2.new(1, -42, 0, hasDesc and 19 or (rowH - 16)),
 		BackgroundTransparency = 1,
 		Font = Enum.Font.GothamSemibold,
 		Text = title,
@@ -47,7 +48,7 @@ function Checkbox.New(section, cfg, flag)
 	if hasDesc then
 		local descLbl = InstanceUtil.Create("TextLabel", {
 			Position = UDim2.new(0, 0, 0, 21),
-			Size = UDim2.new(1, -40, 0, 16),
+			Size = UDim2.new(1, -42, 0, 16),
 			BackgroundTransparency = 1,
 			Font = Enum.Font.Gotham,
 			Text = desc,
@@ -64,25 +65,18 @@ function Checkbox.New(section, cfg, flag)
 		Name = "CheckBoxSquare",
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, 0, 0.5, 0),
-		Size = UDim2.new(0, 22, 0, 22),
+		Size = UDim2.new(0, 24, 0, 24),
 		BorderSizePixel = 0,
 		ZIndex = 23,
 		Parent = row,
 	})
-	InstanceUtil.AddCorner(box, 7)
-	local boxStroke = InstanceUtil.AddStroke(box, Color3.new(1, 1, 1), 1, 0.75)
+	InstanceUtil.AddCorner(box, 8)
+	local boxStroke = InstanceUtil.AddStroke(box, Color3.new(1, 1, 1), 1, 0.72)
 
-	local mark = InstanceUtil.Create("TextLabel", {
-		Name = "CheckMark",
-		Size = UDim2.new(1, 0, 1, 0),
-		BackgroundTransparency = 1,
-		Font = Enum.Font.GothamBold,
-		Text = "✓",
-		TextSize = 14,
-		TextColor3 = Color3.new(1, 1, 1),
-		ZIndex = 24,
-		Parent = box,
-	})
+	local markIcon = Icons.Checkmark(box, Color3.new(1, 1, 1), 14, 24)
+	markIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+	markIcon.Position = UDim2.new(0.5, 0, 0.5, 0)
+	local markScale = InstanceUtil.Create("UIScale", { Scale = 1, Parent = markIcon })
 
 	local changedSignal = Signal.new()
 	local self = setmetatable({
@@ -99,18 +93,22 @@ function Checkbox.New(section, cfg, flag)
 		local bgTrans = self.Value and 0.04 or 0.45
 		local strokeColor = self.Value and theme.Accent or theme.SpecularStroke
 		local strokeTrans = self.Value and 0.25 or 0.72
-		local markTrans = self.Value and 0 or 1
+		local targetScale = self.Value and 1 or 0
+		markIcon.Visible = self.Value
 
 		if animate then
 			Spring.Tween(box, { BackgroundColor3 = bgColor, BackgroundTransparency = bgTrans }, "Snappy")
 			Spring.Tween(boxStroke, { Color = strokeColor, Transparency = strokeTrans }, "Snappy")
-			Spring.Tween(mark, { TextTransparency = markTrans }, "Fast")
+			if self.Value then
+				markScale.Scale = 0.4
+				Spring.Tween(markScale, { Scale = 1 }, "Bouncy")
+			end
 		else
 			box.BackgroundColor3 = bgColor
 			box.BackgroundTransparency = bgTrans
 			boxStroke.Color = strokeColor
 			boxStroke.Transparency = strokeTrans
-			mark.TextTransparency = markTrans
+			markScale.Scale = targetScale
 		end
 	end
 

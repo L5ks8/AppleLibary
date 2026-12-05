@@ -1,7 +1,8 @@
 --!nocheck
--- Elements/Button.lua: Apple glassmorphic interactive button (Primary white pill, Accent, Secondary, Destructive)
+-- Elements/Button.lua: Apple iOS 26 pill CTA buttons & clean settings-row action pills
 
 local InstanceUtil = require("Utils/Instance")
+local Icons = require("Utils/Icons")
 local Themes = require("Themes/Themes")
 local GlassSurface = require("Glass/GlassSurface")
 local Spring = require("Motion/Spring")
@@ -17,62 +18,125 @@ function Button.New(section, cfg)
 	local callback = cfg.Callback
 
 	local hasDesc = desc ~= nil and desc ~= ""
-	local rowH = hasDesc and 52 or 38
+	local isFullPill = (cfg.FullWidth == true) or (not hasDesc and style ~= "Secondary")
 
-	local row = InstanceUtil.Create("TextButton", {
-		Name = "Button_" .. title,
+	if isFullPill then
+		local pillBtn = InstanceUtil.Create("TextButton", {
+			Name = "Button_" .. title,
+			Size = UDim2.new(1, 0, 0, 40),
+			AutoButtonColor = false,
+			Text = "",
+			LayoutOrder = section:_nextOrder(),
+			ZIndex = 22,
+			Parent = section.Container,
+		})
+
+		local btnScale = InstanceUtil.Create("UIScale", { Scale = 1, Parent = pillBtn })
+
+		if style == "Primary" then
+			InstanceUtil.AddCorner(pillBtn, 999)
+			Themes.Bind(pillBtn, { BackgroundColor3 = "PillPrimaryBg" })
+			pillBtn.BackgroundTransparency = 0
+		elseif style == "Accent" then
+			InstanceUtil.AddCorner(pillBtn, 999)
+			Themes.Bind(pillBtn, { BackgroundColor3 = "Accent" })
+			pillBtn.BackgroundTransparency = 0.04
+		elseif style == "Destructive" then
+			InstanceUtil.AddCorner(pillBtn, 999)
+			Themes.Bind(pillBtn, { BackgroundColor3 = "Danger" })
+			pillBtn.BackgroundTransparency = 0.08
+		else
+			GlassSurface.Apply(pillBtn, { Role = "Control", Radius = 999 })
+		end
+
+		local textToken = "TextPrimary"
+		if style == "Primary" then
+			textToken = "PillPrimaryText"
+		elseif style == "Accent" or style == "Destructive" then
+			textToken = "KnobColor"
+		end
+
+		local titleLbl = InstanceUtil.Create("TextLabel", {
+			Position = UDim2.new(0, 16, 0, 0),
+			Size = UDim2.new(1, -46, 1, 0),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.GothamBold,
+			Text = title,
+			TextSize = 13,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			ZIndex = 23,
+			Parent = pillBtn,
+		})
+		Themes.Bind(titleLbl, { TextColor3 = textToken })
+
+		local arrowIcon, arrowParts = Icons.ArrowRight(pillBtn, Themes.Get()[textToken], 12, 23)
+		arrowIcon.AnchorPoint = Vector2.new(1, 0.5)
+		arrowIcon.Position = UDim2.new(1, -16, 0.5, 0)
+
+		local trove = section.Window.Trove
+		trove:Add(Themes.OnChanged(function(theme)
+			Icons.SetColor(arrowParts, theme[textToken])
+		end))
+
+		trove:Connect(pillBtn.MouseEnter, function()
+			Spring.Tween(btnScale, { Scale = 1.01 }, "Fast")
+		end)
+		trove:Connect(pillBtn.MouseLeave, function()
+			Spring.Tween(btnScale, { Scale = 1.0 }, "Fast")
+		end)
+		trove:Connect(pillBtn.MouseButton1Click, function()
+			Spring.Tween(arrowIcon, { Position = UDim2.new(1, -12, 0.5, 0) }, "Fast")
+			task.delay(0.10, function()
+				if arrowIcon.Parent then
+					Spring.Tween(arrowIcon, { Position = UDim2.new(1, -16, 0.5, 0) }, "Snappy")
+				end
+			end)
+			if type(callback) == "function" then
+				task.spawn(callback)
+			end
+		end)
+
+		return setmetatable({
+			Instance = pillBtn,
+			TitleLabel = titleLbl,
+			SetTitle = function(_, newTitle)
+				titleLbl.Text = tostring(newTitle)
+			end,
+		}, Button)
+	end
+
+	-- Settings-row layout with fixed right capsule button (zero overlap with description)
+	local rowH = hasDesc and 56 or 44
+	local row = InstanceUtil.Create("Frame", {
+		Name = "ButtonRow_" .. title,
 		Size = UDim2.new(1, 0, 0, rowH),
-		AutoButtonColor = false,
-		Text = "",
-		LayoutOrder = section:_nextOrder(),
 		ZIndex = 22,
 		Parent = section.Container,
+		LayoutOrder = section:_nextOrder(),
 	})
+	GlassSurface.Apply(row, { Role = "Control", Radius = 12 })
+	InstanceUtil.AddPadding(row, 8, 12, 8, 14)
 
-	if style == "Primary" then
-		InstanceUtil.AddCorner(row, 11)
-		Themes.Bind(row, {
-			BackgroundColor3 = "PillPrimaryBg",
-		})
-		row.BackgroundTransparency = 0
-	elseif style == "Accent" then
-		InstanceUtil.AddCorner(row, 11)
-		Themes.Bind(row, { BackgroundColor3 = "Accent" })
-		row.BackgroundTransparency = 0.08
-	elseif style == "Destructive" then
-		InstanceUtil.AddCorner(row, 11)
-		Themes.Bind(row, { BackgroundColor3 = "Danger" })
-		row.BackgroundTransparency = 0.14
-	else
-		GlassSurface.Apply(row, { Role = "Control", Radius = 11 })
-	end
-
-	InstanceUtil.AddPadding(row, 6, 14, 6, 14)
-
-	local textColorToken = "TextPrimary"
-	if style == "Primary" then
-		textColorToken = "PillPrimaryText"
-	elseif style == "Accent" or style == "Destructive" then
-		textColorToken = "KnobColor"
-	end
-
+	local textLimitW = -120
 	local titleLbl = InstanceUtil.Create("TextLabel", {
 		Position = UDim2.new(0, 0, 0, hasDesc and 2 or 0),
-		Size = UDim2.new(1, -24, 0, hasDesc and 19 or (rowH - 12)),
+		Size = UDim2.new(1, textLimitW, 0, hasDesc and 20 or (rowH - 16)),
 		BackgroundTransparency = 1,
 		Font = Enum.Font.GothamBold,
 		Text = title,
 		TextSize = 13,
 		TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd,
 		ZIndex = 23,
 		Parent = row,
 	})
-	Themes.Bind(titleLbl, { TextColor3 = textColorToken })
+	Themes.Bind(titleLbl, { TextColor3 = "TextPrimary" })
 
 	if hasDesc then
 		local descLbl = InstanceUtil.Create("TextLabel", {
-			Position = UDim2.new(0, 0, 0, 21),
-			Size = UDim2.new(1, -24, 0, 16),
+			Position = UDim2.new(0, 0, 0, 22),
+			Size = UDim2.new(1, textLimitW, 0, 16),
 			BackgroundTransparency = 1,
 			Font = Enum.Font.Gotham,
 			Text = desc,
@@ -82,49 +146,54 @@ function Button.New(section, cfg)
 			ZIndex = 23,
 			Parent = row,
 		})
-		Themes.Bind(descLbl, { TextColor3 = style == "Primary" and "PillPrimaryText" or "TextMuted" })
+		Themes.Bind(descLbl, { TextColor3 = "TextMuted" })
 	end
 
-	local chevron = InstanceUtil.Create("TextLabel", {
+	local actionText = tostring(cfg.ActionText or (style == "Destructive" and "Reset" or "Run"))
+	local actionPill = InstanceUtil.Create("TextButton", {
+		Name = "ActionPill",
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, 0, 0.5, 0),
-		Size = UDim2.new(0, 18, 0, 18),
-		BackgroundTransparency = 1,
+		Size = UDim2.new(0, 102, 0, 28),
+		AutoButtonColor = false,
 		Font = Enum.Font.GothamBold,
-		Text = "›",
-		TextSize = 18,
-		ZIndex = 23,
+		Text = actionText,
+		TextSize = 12,
+		BorderSizePixel = 0,
+		ZIndex = 24,
 		Parent = row,
 	})
-	Themes.Bind(chevron, { TextColor3 = textColorToken })
+	InstanceUtil.AddCorner(actionPill, 999)
+
+	local pillScale = InstanceUtil.Create("UIScale", { Scale = 1, Parent = actionPill })
+
+	if style == "Primary" then
+		Themes.Bind(actionPill, { BackgroundColor3 = "PillPrimaryBg", TextColor3 = "PillPrimaryText" })
+		actionPill.BackgroundTransparency = 0
+	elseif style == "Accent" then
+		Themes.Bind(actionPill, { BackgroundColor3 = "Accent", TextColor3 = "KnobColor" })
+		actionPill.BackgroundTransparency = 0.04
+	elseif style == "Destructive" then
+		Themes.Bind(actionPill, { BackgroundColor3 = "Danger", TextColor3 = "KnobColor" })
+		actionPill.BackgroundTransparency = 0.08
+	else
+		Themes.Bind(actionPill, { BackgroundColor3 = "CardHover", TextColor3 = "TextPrimary" })
+		local st = InstanceUtil.AddStroke(actionPill, Color3.new(1, 1, 1), 1, 0.80)
+		Themes.Bind(st, { Color = "SpecularStroke" })
+	end
 
 	local trove = section.Window.Trove
-	trove:Connect(row.MouseEnter, function()
-		if style == "Secondary" then
-			Spring.Tween(row, { BackgroundColor3 = Themes.Get().ControlHover }, "Fast")
-		else
-			Spring.Tween(row, { BackgroundTransparency = 0.02 }, "Fast")
-		end
+	trove:Connect(actionPill.MouseEnter, function()
+		Spring.Tween(pillScale, { Scale = 1.04 }, "Fast")
 	end)
-
-	trove:Connect(row.MouseLeave, function()
-		local t = Themes.Get()
-		if style == "Secondary" then
-			Spring.Tween(row, { BackgroundColor3 = t.ControlBg }, "Fast")
-		elseif style == "Primary" then
-			Spring.Tween(row, { BackgroundTransparency = 0 }, "Fast")
-		elseif style == "Accent" then
-			Spring.Tween(row, { BackgroundTransparency = 0.08 }, "Fast")
-		else
-			Spring.Tween(row, { BackgroundTransparency = 0.14 }, "Fast")
-		end
+	trove:Connect(actionPill.MouseLeave, function()
+		Spring.Tween(pillScale, { Scale = 1.0 }, "Fast")
 	end)
-
-	trove:Connect(row.MouseButton1Click, function()
-		Spring.Tween(chevron, { Position = UDim2.new(1, 3, 0.5, 0) }, "Fast")
-		task.delay(0.10, function()
-			if chevron.Parent then
-				Spring.Tween(chevron, { Position = UDim2.new(1, 0, 0.5, 0) }, "Snappy")
+	trove:Connect(actionPill.MouseButton1Click, function()
+		Spring.Tween(pillScale, { Scale = 0.96 }, "Fast")
+		task.delay(0.08, function()
+			if actionPill.Parent then
+				Spring.Tween(pillScale, { Scale = 1.0 }, "Snappy")
 			end
 		end)
 		if type(callback) == "function" then
@@ -132,15 +201,14 @@ function Button.New(section, cfg)
 		end
 	end)
 
-	local obj = setmetatable({
+	return setmetatable({
 		Instance = row,
+		ActionButton = actionPill,
 		TitleLabel = titleLbl,
 		SetTitle = function(_, newTitle)
 			titleLbl.Text = tostring(newTitle)
 		end,
 	}, Button)
-
-	return obj
 end
 
 return Button

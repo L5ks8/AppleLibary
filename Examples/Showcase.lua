@@ -1,37 +1,38 @@
 --!nocheck
--- Examples/Showcase.lua: Complete Apple Glassy UI showcase demonstrating every control & variant
+-- Examples/Showcase.lua: Complete Apple iOS 26 Liquid Glass showcase (overlap-free, all controls & dropdowns)
 
 local Library = getgenv and getgenv().__APPLE_GLASS_LIB__ or _G.__APPLE_GLASS_LIB__
 assert(Library, "AppleGlassUI library not loaded")
 
 local Window = Library:CreateWindow({
 	Title = "Apple Glass UI",
-	Subtitle = "macOS & visionOS Frosted Showcase",
+	Subtitle = "macOS & iOS 26 Liquid Glass",
 	Theme = "AppleGlassDark",
 	GlassQuality = "High",
-	Width = 840,
-	Height = 530,
+	WorldBlur = false,
+	Width = 860,
+	Height = 540,
 	FooterButtonText = "Cycle Theme",
 })
 
 local ControlsTab = Window:AddTab({
 	Title = "Controls",
-	Subtitle = "Buttons, Toggles, Checkboxes & Tall Glass Sliders",
+	Subtitle = "iOS 26 Pill Buttons, Toggles & Checkboxes",
 })
 
 local ButtonsSection = ControlsTab:AddSection({
-	Title = "Apple Glass Buttons",
+	Title = "Apple iOS 26 Buttons",
 	AccentToken = "Accent",
 })
 
 ButtonsSection:AddButton({
 	Title = "Primary Action Pill",
-	Description = "Crisp white pill CTA inspired by Apple glass panels",
 	Style = "Primary",
+	FullWidth = true,
 	Callback = function()
 		Library:Notify({
 			Title = "Primary Action",
-			Content = "Primary white pill button triggered.",
+			Content = "Crisp white iOS pill button triggered.",
 			Type = "Success",
 			Duration = 3,
 		})
@@ -39,13 +40,13 @@ ButtonsSection:AddButton({
 })
 
 ButtonsSection:AddButton({
-	Title = "Accent Glass Action",
-	Description = "Translucent sky-blue tinted confirmation button",
+	Title = "Accent Liquid Glass CTA",
 	Style = "Accent",
+	FullWidth = true,
 	Callback = function()
 		Library:Notify({
 			Title = "Accent Action",
-			Content = "Accent button activated.",
+			Content = "System Blue Liquid Glass CTA pressed.",
 			Type = "Info",
 			Duration = 2.5,
 		})
@@ -53,12 +54,14 @@ ButtonsSection:AddButton({
 })
 
 ButtonsSection:AddButton({
-	Title = "Secondary Control",
+	Title = "Sync Preset Configuration",
+	Description = "Settings-row layout with trailing capsule action pill",
 	Style = "Secondary",
+	ActionText = "Sync",
 	Callback = function()
 		Library:Notify({
-			Title = "Secondary Control",
-			Content = "Secondary frosted glass button clicked.",
+			Title = "Synced",
+			Content = "Preset configuration refreshed.",
 			Type = "Info",
 			Duration = 2,
 		})
@@ -67,11 +70,13 @@ ButtonsSection:AddButton({
 
 ButtonsSection:AddButton({
 	Title = "Destructive Reset",
+	Description = "Reset active UI tokens back to defaults",
 	Style = "Destructive",
+	ActionText = "Reset",
 	Callback = function()
 		Library:Notify({
 			Title = "Reset Action",
-			Content = "Destructive style button pressed.",
+			Content = "Destructive capsule triggered.",
 			Type = "Warning",
 			Duration = 2.5,
 		})
@@ -84,8 +89,8 @@ local SwitchesSection = ControlsTab:AddSection({
 })
 
 SwitchesSection:AddToggle("GlassAutoSync", {
-	Title = "iOS Pill Switch",
-	Description = "Smooth spring-animated Apple toggle switch",
+	Title = "iOS 26 Elongated Pill Switch",
+	Description = "Vibrant Apple Green track with elongated glass thumb",
 	Default = true,
 	Callback = function(v)
 		print("[Showcase] GlassAutoSync =", v)
@@ -98,8 +103,8 @@ SwitchesSection:AddToggle("CompactModeToggle", {
 })
 
 SwitchesSection:AddCheckbox("SpecularBordersCheck", {
-	Title = "Specular 1px Rim Lighting",
-	Description = "Rounded Apple glass checkbox with crisp checkmark",
+	Title = "Diagonal Specular Rim Lighting",
+	Description = "Pure-geometry checkmark with spring bounce",
 	Default = true,
 	Callback = function(v)
 		print("[Showcase] SpecularBordersCheck =", v)
@@ -114,7 +119,7 @@ SwitchesSection:AddCheckbox("AutoSavePresetCheck", {
 -- Tab 2: Tall Chunky Apple Control Center Sliders
 local SlidersTab = Window:AddTab({
 	Title = "Sliders",
-	Subtitle = "Tall Apple Control Center Capsule Bars (No Thin Lines)",
+	Subtitle = "Tall Control Center Liquid Glass Capsule Bars",
 })
 
 local SlidersSection = SlidersTab:AddSection({
@@ -129,7 +134,7 @@ SlidersSection:AddSlider("MasterOpacity", {
 	Default = 72,
 	Rounding = 0,
 	Suffix = "%",
-	Height = 38,
+	Height = 40,
 	Callback = function(v)
 		print("[Showcase] MasterOpacity =", v)
 	end,
@@ -142,17 +147,17 @@ SlidersSection:AddSlider("SpringTension", {
 	Default = 68,
 	Rounding = 1,
 	Suffix = " hz",
-	Height = 36,
+	Height = 38,
 })
 
 SlidersSection:AddSlider("WalkSpeedBoost", {
 	Title = "Control Center Intensity",
 	Min = 16,
 	Max = 250,
-	Default = 90,
+	Default = 140,
 	Rounding = 0,
 	Suffix = " px",
-	Height = 40,
+	Height = 42,
 })
 
 -- Tab 3: All Dropdown Variants
@@ -193,7 +198,7 @@ local BigDropdownSec = DropdownsTab:AddSection({
 
 BigDropdownSec:AddBigDropdown("BigNoSearch", {
 	Title = "Big Dropdown (No Search)",
-	Description = "Spacious header + tall popover rows",
+	Description = "Spacious header + tall iOS 26 popover rows",
 	Searchable = false,
 	Values = { "High Performance", "Balanced Glass", "Battery Saver", "Ultra Frosted" },
 	Default = "Balanced Glass",
@@ -277,14 +282,23 @@ ThemeSection:AddSmallDropdown("GlassQualityPicker", {
 	end,
 })
 
+ThemeSection:AddToggle("WorldBlurToggle", {
+	Title = "Background 3D World Blur",
+	Description = "Optional Lighting BlurEffect behind window (Off by default)",
+	Default = false,
+	Callback = function(v)
+		Library:SetWorldBlur(v)
+	end,
+})
+
 ThemeSection:AddParagraph({
-	Title = "Apple Glass UI Info",
-	Content = "Drag window by the top bar, drag chunky 36px+ capsule sliders freely, or toggle visibility anytime with RightControl.",
+	Title = "Apple iOS 26 Liquid Glass",
+	Content = "Drag window by header or sidebar dots, slide chunky 40px capsule bars smoothly, search tabs directly in the sidebar, and toggle UI with RightControl.",
 })
 
 Library:Notify({
-	Title = "Apple Glass UI Ready",
-	Content = "All controls, tall capsule sliders & dropdown variants loaded.",
+	Title = "Apple Glass UI v2",
+	Content = "iOS 26 Liquid Glass overhaul loaded with zero overlap.",
 	Type = "Success",
 	Duration = 4,
 })

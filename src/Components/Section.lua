@@ -1,5 +1,5 @@
 --!nocheck
--- Components/Section.lua: Elevated glass section card with clean factory wiring
+-- Components/Section.lua: Deterministic zero-overlap glass card container
 
 local InstanceUtil = require("Utils/Instance")
 local Themes = require("Themes/Themes")
@@ -15,28 +15,33 @@ local ParagraphElement = require("Elements/Paragraph")
 local Section = {}
 Section.__index = Section
 
+local PAD_TOP = 14
+local PAD_BOTTOM = 14
+local PAD_LR = 14
+
 function Section.New(tabObj, cfg)
 	cfg = cfg or {}
 	local title = tostring(cfg.Title or cfg.Name or "Section")
 	local order = tabObj:_nextOrder()
 
+	-- AutomaticSize = None + explicit UIListLayout.AbsoluteContentSize calculation prevents nested ScrollingFrame overlap bugs
 	local card = InstanceUtil.Create("Frame", {
 		Name = "Section_" .. title,
-		Size = UDim2.new(1, 0, 0, 60),
-		AutomaticSize = Enum.AutomaticSize.Y,
+		Size = UDim2.new(1, 0, 0, 62),
+		AutomaticSize = Enum.AutomaticSize.None,
 		LayoutOrder = order,
 		ZIndex = 20,
 		Parent = tabObj.Page,
 	})
 	GlassSurface.Apply(card, { Role = "Card", Radius = 14 })
-	InstanceUtil.AddPadding(card, 12, 14, 14, 14)
+	InstanceUtil.AddPadding(card, PAD_TOP, PAD_LR, PAD_BOTTOM, PAD_LR)
 
 	local list = InstanceUtil.AddListLayout(card, 8, Enum.FillDirection.Vertical, Enum.SortOrder.LayoutOrder)
 	list.HorizontalAlignment = Enum.HorizontalAlignment.Left
 
 	local header = InstanceUtil.Create("Frame", {
 		Name = "SectionHeader",
-		Size = UDim2.new(1, 0, 0, 22),
+		Size = UDim2.new(1, 0, 0, 20),
 		BackgroundTransparency = 1,
 		LayoutOrder = 1,
 		ZIndex = 21,
@@ -62,6 +67,7 @@ function Section.New(tabObj, cfg)
 		Text = title,
 		TextSize = 13,
 		TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd,
 		ZIndex = 22,
 		Parent = header,
 	})
@@ -77,15 +83,40 @@ function Section.New(tabObj, cfg)
 	})
 	Themes.Bind(divider, { BackgroundColor3 = "Hairline" })
 
+	local function updateSectionHeight()
+		if not card.Parent then
+			return
+		end
+		local contentH = list.AbsoluteContentSize.Y
+		card.Size = UDim2.new(1, 0, 0, contentH + PAD_TOP + PAD_BOTTOM)
+		if tabObj and tabObj._syncCanvas then
+			tabObj:_syncCanvas()
+		end
+	end
+
+	local trove = tabObj.Window.Trove
+	trove:Connect(list:GetPropertyChangedSignal("AbsoluteContentSize"), updateSectionHeight)
+
 	local self = setmetatable({
 		Tab = tabObj,
 		Window = tabObj.Window,
 		Library = tabObj.Window.Library,
 		Container = card,
+		ListLayout = list,
 		_order = 2,
+		_updateHeight = updateSectionHeight,
 	}, Section)
 
+	updateSectionHeight()
+	task.defer(updateSectionHeight)
+
 	return self
+end
+
+function Section:UpdateLayout()
+	if self._updateHeight then
+		self._updateHeight()
+	end
 end
 
 function Section:_nextOrder()
@@ -97,11 +128,20 @@ function Section:_registerOption(flag, control)
 	if flag and self.Library and self.Library.Options then
 		self.Library.Options[flag] = control
 	end
+	self:UpdateLayout()
+	task.defer(function()
+		self:UpdateLayout()
+	end)
 	return control
 end
 
 function Section:AddButton(cfg)
-	return ButtonElement.New(self, cfg)
+	local ctrl = ButtonElement.New(self, cfg)
+	self:UpdateLayout()
+	task.defer(function()
+		self:UpdateLayout()
+	end)
+	return ctrl
 end
 
 function Section:AddToggle(flag, cfg)
@@ -174,7 +214,12 @@ function Section:AddMultiDropdown(flag, cfg)
 end
 
 function Section:AddParagraph(cfg)
-	return ParagraphElement.New(self, cfg)
+	local ctrl = ParagraphElement.New(self, cfg)
+	self:UpdateLayout()
+	task.defer(function()
+		self:UpdateLayout()
+	end)
+	return ctrl
 end
 
 return Section
