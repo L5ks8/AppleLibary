@@ -1061,6 +1061,9 @@ local Library = (function()
 				PillPrimaryText = Color3.fromRGB(24, 24, 26),
 				KnobColor = Color3.fromRGB(255, 255, 255),
 				ScrollBar = Color3.fromRGB(130, 130, 136),
+				BackdropDim = Color3.fromRGB(0, 0, 0),
+				BackdropDimTrans = 0.68,
+				BackdropVignetteTrans = 0.62,
 			},
 
 			MacBookBlack = {
@@ -1113,6 +1116,9 @@ local Library = (function()
 				PillPrimaryText = Color3.fromRGB(14, 14, 16),
 				KnobColor = Color3.fromRGB(255, 255, 255),
 				ScrollBar = Color3.fromRGB(118, 118, 124),
+				BackdropDim = Color3.fromRGB(0, 0, 0),
+				BackdropDimTrans = 0.60,
+				BackdropVignetteTrans = 0.54,
 			},
 
 			MacBookGrey = {
@@ -1165,6 +1171,9 @@ local Library = (function()
 				PillPrimaryText = Color3.fromRGB(250, 250, 252),
 				KnobColor = Color3.fromRGB(255, 255, 255),
 				ScrollBar = Color3.fromRGB(142, 142, 148),
+				BackdropDim = Color3.fromRGB(10, 10, 14),
+				BackdropDimTrans = 0.78,
+				BackdropVignetteTrans = 0.72,
 			},
 
 			MacBookWhite = {
@@ -1217,6 +1226,9 @@ local Library = (function()
 				PillPrimaryText = Color3.fromRGB(255, 255, 255),
 				KnobColor = Color3.fromRGB(255, 255, 255),
 				ScrollBar = Color3.fromRGB(154, 154, 160),
+				BackdropDim = Color3.fromRGB(14, 14, 18),
+				BackdropDimTrans = 0.82,
+				BackdropVignetteTrans = 0.76,
 			},
 		}
 
@@ -1394,6 +1406,7 @@ local Library = (function()
 		-- scenes (ocean/sky) and behind an almost opaque window, so the dim layer is what actually lifts
 		-- the window off the game. Fades with the blur (open/restore = in, minimize = out).
 		local backdropGroup = nil
+		local dimToken = 0
 		local blurGuard = nil
 		local blurGuardTarget = nil
 
@@ -1401,9 +1414,26 @@ local Library = (function()
 			if not (backdropGroup and backdropGroup.Parent) then
 				return
 			end
+			dimToken += 1
+			local myToken = dimToken
 			local show = backdropActive and dimEnabled
 			backdropGroup:SetAttribute("Shown", show) -- cheap state probe for live debugging
-			Spring.Tween(backdropGroup, { GroupTransparency = show and 0 or 1 }, show and "Gentle" or "WindowMinimize")
+			if show then
+				backdropGroup.Visible = true
+				Spring.Tween(backdropGroup, { GroupTransparency = 0 }, "Gentle")
+			else
+				local hideTween = Spring.Tween(backdropGroup, { GroupTransparency = 1 }, "WindowMinimize")
+				local function finishHide()
+					if myToken == dimToken and backdropGroup and backdropGroup.Parent and not (backdropActive and dimEnabled) then
+						backdropGroup.Visible = false
+					end
+				end
+				if hideTween then
+					hideTween.Completed:Once(finishHide)
+				else
+					finishHide()
+				end
+			end
 		end
 
 		function GlassSurface.CreateBackdrop(screenGui, zIndex)
@@ -1412,6 +1442,7 @@ local Library = (function()
 				Size = UDim2.new(1, 0, 1, 0),
 				BackgroundTransparency = 1,
 				GroupTransparency = 1,
+				Visible = false,
 				Active = false,
 				ZIndex = zIndex or 1,
 				Parent = screenGui,
@@ -1419,21 +1450,39 @@ local Library = (function()
 			local dim = InstanceUtil.Create("Frame", {
 				Name = "Dim",
 				Size = UDim2.new(1, 0, 1, 0),
+				BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+				BackgroundTransparency = 0.68,
 				BorderSizePixel = 0,
 				Active = false,
 				Parent = group,
 			})
-			Themes.Bind(dim, { BackgroundColor3 = "BackdropDim", BackgroundTransparency = "BackdropDimTrans" })
+			Themes.Bind(dim, {
+				BackgroundColor3 = function(theme)
+					return theme.BackdropDim or Color3.fromRGB(0, 0, 0)
+				end,
+				BackgroundTransparency = function(theme)
+					return theme.BackdropDimTrans or 0.68
+				end,
+			})
 			-- Vignette: two crossed linear gradients (opaque edges -> clear centre); corners get both
 			for _, rot in ipairs({ 0, 90 }) do
 				local v = InstanceUtil.Create("Frame", {
 					Name = "Vignette" .. rot,
 					Size = UDim2.new(1, 0, 1, 0),
+					BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+					BackgroundTransparency = 0.62,
 					BorderSizePixel = 0,
 					Active = false,
 					Parent = group,
 				})
-				Themes.Bind(v, { BackgroundColor3 = "BackdropDim", BackgroundTransparency = "BackdropVignetteTrans" })
+				Themes.Bind(v, {
+					BackgroundColor3 = function(theme)
+						return theme.BackdropDim or Color3.fromRGB(0, 0, 0)
+					end,
+					BackgroundTransparency = function(theme)
+						return theme.BackdropVignetteTrans or 0.62
+					end,
+				})
 				InstanceUtil.Create("UIGradient", {
 					Rotation = rot,
 					Transparency = NumberSequence.new({

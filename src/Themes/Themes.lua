@@ -67,6 +67,9 @@ local Definitions = {
 		PillPrimaryText = Color3.fromRGB(24, 24, 26),
 		KnobColor = Color3.fromRGB(255, 255, 255),
 		ScrollBar = Color3.fromRGB(130, 130, 136),
+		BackdropDim = Color3.fromRGB(0, 0, 0),
+		BackdropDimTrans = 0.68,
+		BackdropVignetteTrans = 0.62,
 	},
 
 	MacBookBlack = {
@@ -119,6 +122,9 @@ local Definitions = {
 		PillPrimaryText = Color3.fromRGB(14, 14, 16),
 		KnobColor = Color3.fromRGB(255, 255, 255),
 		ScrollBar = Color3.fromRGB(118, 118, 124),
+		BackdropDim = Color3.fromRGB(0, 0, 0),
+		BackdropDimTrans = 0.60,
+		BackdropVignetteTrans = 0.54,
 	},
 
 	MacBookGrey = {
@@ -171,6 +177,9 @@ local Definitions = {
 		PillPrimaryText = Color3.fromRGB(250, 250, 252),
 		KnobColor = Color3.fromRGB(255, 255, 255),
 		ScrollBar = Color3.fromRGB(142, 142, 148),
+		BackdropDim = Color3.fromRGB(10, 10, 14),
+		BackdropDimTrans = 0.78,
+		BackdropVignetteTrans = 0.72,
 	},
 
 	MacBookWhite = {
@@ -223,6 +232,9 @@ local Definitions = {
 		PillPrimaryText = Color3.fromRGB(255, 255, 255),
 		KnobColor = Color3.fromRGB(255, 255, 255),
 		ScrollBar = Color3.fromRGB(154, 154, 160),
+		BackdropDim = Color3.fromRGB(14, 14, 18),
+		BackdropDimTrans = 0.82,
+		BackdropVignetteTrans = 0.76,
 	},
 }
 

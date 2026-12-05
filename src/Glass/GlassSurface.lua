@@ -51,6 +51,7 @@ end
 -- scenes (ocean/sky) and behind an almost opaque window, so the dim layer is what actually lifts
 -- the window off the game. Fades with the blur (open/restore = in, minimize = out).
 local backdropGroup = nil
+local dimToken = 0
 local blurGuard = nil
 local blurGuardTarget = nil
 
@@ -58,9 +59,26 @@ local function syncBackdropLayer()
 	if not (backdropGroup and backdropGroup.Parent) then
 		return
 	end
+	dimToken += 1
+	local myToken = dimToken
 	local show = backdropActive and dimEnabled
 	backdropGroup:SetAttribute("Shown", show) -- cheap state probe for live debugging
-	Spring.Tween(backdropGroup, { GroupTransparency = show and 0 or 1 }, show and "Gentle" or "WindowMinimize")
+	if show then
+		backdropGroup.Visible = true
+		Spring.Tween(backdropGroup, { GroupTransparency = 0 }, "Gentle")
+	else
+		local hideTween = Spring.Tween(backdropGroup, { GroupTransparency = 1 }, "WindowMinimize")
+		local function finishHide()
+			if myToken == dimToken and backdropGroup and backdropGroup.Parent and not (backdropActive and dimEnabled) then
+				backdropGroup.Visible = false
+			end
+		end
+		if hideTween then
+			hideTween.Completed:Once(finishHide)
+		else
+			finishHide()
+		end
+	end
 end
 
 function GlassSurface.CreateBackdrop(screenGui, zIndex)
@@ -69,6 +87,7 @@ function GlassSurface.CreateBackdrop(screenGui, zIndex)
 		Size = UDim2.new(1, 0, 1, 0),
 		BackgroundTransparency = 1,
 		GroupTransparency = 1,
+		Visible = false,
 		Active = false,
 		ZIndex = zIndex or 1,
 		Parent = screenGui,
@@ -76,21 +95,39 @@ function GlassSurface.CreateBackdrop(screenGui, zIndex)
 	local dim = InstanceUtil.Create("Frame", {
 		Name = "Dim",
 		Size = UDim2.new(1, 0, 1, 0),
+		BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+		BackgroundTransparency = 0.68,
 		BorderSizePixel = 0,
 		Active = false,
 		Parent = group,
 	})
-	Themes.Bind(dim, { BackgroundColor3 = "BackdropDim", BackgroundTransparency = "BackdropDimTrans" })
+	Themes.Bind(dim, {
+		BackgroundColor3 = function(theme)
+			return theme.BackdropDim or Color3.fromRGB(0, 0, 0)
+		end,
+		BackgroundTransparency = function(theme)
+			return theme.BackdropDimTrans or 0.68
+		end,
+	})
 	-- Vignette: two crossed linear gradients (opaque edges -> clear centre); corners get both
 	for _, rot in ipairs({ 0, 90 }) do
 		local v = InstanceUtil.Create("Frame", {
 			Name = "Vignette" .. rot,
 			Size = UDim2.new(1, 0, 1, 0),
+			BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+			BackgroundTransparency = 0.62,
 			BorderSizePixel = 0,
 			Active = false,
 			Parent = group,
 		})
-		Themes.Bind(v, { BackgroundColor3 = "BackdropDim", BackgroundTransparency = "BackdropVignetteTrans" })
+		Themes.Bind(v, {
+			BackgroundColor3 = function(theme)
+				return theme.BackdropDim or Color3.fromRGB(0, 0, 0)
+			end,
+			BackgroundTransparency = function(theme)
+				return theme.BackdropVignetteTrans or 0.62
+			end,
+		})
 		InstanceUtil.Create("UIGradient", {
 			Rotation = rot,
 			Transparency = NumberSequence.new({
