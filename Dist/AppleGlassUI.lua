@@ -1310,10 +1310,17 @@ __MODULES["Themes/Themes"] = function(require)
 	end
 
 	function Themes.Bind(instance, propMap)
-		if typeof(instance) ~= "Instance" then
+		if typeof(instance) ~= "Instance" or type(propMap) ~= "table" then
 			return
 		end
-		bindings[instance] = propMap
+		local merged = bindings[instance]
+		if type(merged) ~= "table" then
+			merged = {}
+			bindings[instance] = merged
+		end
+		for prop, tokenOrFn in pairs(propMap) do
+			merged[prop] = tokenOrFn
+		end
 		local theme = Themes.Get()
 		for prop, tokenOrFn in pairs(propMap) do
 			local val = type(tokenOrFn) == "function" and tokenOrFn(theme) or theme[tokenOrFn]
@@ -4571,23 +4578,72 @@ __MODULES["Components/Window"] = function(require)
 			Parent = contentPanel,
 		})
 
-		-- Clean Floating Restore Pill when minimized
+		-- Clean Floating Restore Pill when minimized (macOS mini titlebar pill)
+		local pillTitle = tostring(cfg.Title or "System Settings")
+		local pillBounds = TextService:GetTextSize(pillTitle, 12, Enum.Font.GothamSemibold, Vector2.new(260, 34))
+		local pillW = math.clamp(math.ceil(pillBounds.X) + 64, 148, 240)
+
 		local restorePill = InstanceUtil.Create("TextButton", {
 			Name = "RestorePill",
 			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0, 18),
-			Size = UDim2.new(0, 168, 0, 32),
-			Font = Enum.Font.GothamSemibold,
-			Text = tostring(cfg.Title or "System Settings"),
-			TextSize = 12,
+			Position = UDim2.new(0.5, 0, 0, 16),
+			Size = UDim2.new(0, pillW, 0, 34),
+			Text = "",
 			AutoButtonColor = false,
+			BorderSizePixel = 0,
 			Visible = false,
 			ZIndex = 600,
 			Parent = screenGui,
 		})
-		GlassSurface.Apply(restorePill, { Role = "Popover", Radius = 999, SpecularGradient = false })
-		Themes.Bind(restorePill, { TextColor3 = "TextPrimary" })
+		InstanceUtil.AddCorner(restorePill, 17)
+		GlassSurface.AddShadow(restorePill, {
+			Radius = 17,
+			Blur = 18,
+			OffsetY = 4,
+			Transparency = 0.56,
+			LightTransparency = 0.80,
+		}, 599)
+		Themes.Bind(restorePill, {
+			BackgroundColor3 = "PopoverBg",
+			BackgroundTransparency = "PopoverTransparency",
+		})
+		local pillStroke = InstanceUtil.AddStroke(restorePill, Color3.new(1, 1, 1), 1, 0.55)
+		Themes.Bind(pillStroke, { Color = "Hairline" })
 		local pillScale = InstanceUtil.Create("UIScale", { Scale = 1, Parent = restorePill })
+
+		local miniDotColors = {
+			Color3.fromRGB(255, 95, 87),
+			Color3.fromRGB(254, 188, 46),
+			Color3.fromRGB(40, 200, 64),
+		}
+		for idx, dotColor in ipairs(miniDotColors) do
+			local miniDot = InstanceUtil.Create("Frame", {
+				Name = "MiniDot_" .. tostring(idx),
+				AnchorPoint = Vector2.new(0, 0.5),
+				Position = UDim2.new(0, 14 + (idx - 1) * 10, 0.5, 0),
+				Size = UDim2.new(0, 6, 0, 6),
+				BackgroundColor3 = dotColor,
+				BorderSizePixel = 0,
+				ZIndex = 602,
+				Parent = restorePill,
+			})
+			InstanceUtil.AddCorner(miniDot, 3)
+		end
+
+		local pillLabel = InstanceUtil.Create("TextLabel", {
+			Name = "PillLabel",
+			Position = UDim2.new(0, 48, 0, 0),
+			Size = UDim2.new(1, -60, 1, 0),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.GothamSemibold,
+			Text = pillTitle,
+			TextSize = 12,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			ZIndex = 602,
+			Parent = restorePill,
+		})
+		Themes.Bind(pillLabel, { TextColor3 = "TextPrimary" })
 
 		local self = setmetatable({
 			Library = lib,
@@ -4930,6 +4986,14 @@ __MODULES["Components/Window"] = function(require)
 			})
 		end)
 
+		trove:Connect(restorePill.MouseEnter, function()
+			Spring.Tween(pillScale, { Scale = 1.04 }, "Fast")
+			Spring.Tween(restorePill, { BackgroundColor3 = Themes.Get().CardHover }, "Fast")
+		end)
+		trove:Connect(restorePill.MouseLeave, function()
+			Spring.Tween(pillScale, { Scale = 1.0 }, "Fast")
+			Spring.Tween(restorePill, { BackgroundColor3 = Themes.Get().PopoverBg }, "Fast")
+		end)
 		trove:Connect(restorePill.MouseButton1Click, function()
 			self:Restore()
 		end)
@@ -5245,8 +5309,9 @@ __MODULES["Components/Window"] = function(require)
 		GlassSurface.SetBackdropBlurActive(true)
 		Spring.Tween(self.RootScale, { Scale = 1 }, "WindowRestore")
 		Spring.Tween(self.MainFrame, { GroupTransparency = 0 }, "WindowRestore")
-		if self.Shadow and self._shadowRest ~= nil then
-			Spring.Tween(self.Shadow, { [shadowProp(self.Shadow)] = self._shadowRest }, "WindowRestore")
+		if self.Shadow then
+			local restShadow = Themes.Get().IsLight and 0.78 or 0.56
+			Spring.Tween(self.Shadow, { [shadowProp(self.Shadow)] = restShadow }, "WindowRestore")
 		end
 		local target = self._restorePos or UDim2.new(0.5, 0, 0.5, 0)
 		local moveTween = Spring.Tween(self.WindowRoot, { Position = target }, "WindowRestore")

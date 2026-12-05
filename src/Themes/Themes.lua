@@ -319,10 +319,17 @@ function Themes.GetAccentColor(accentName, isLight)
 end
 
 function Themes.Bind(instance, propMap)
-	if typeof(instance) ~= "Instance" then
+	if typeof(instance) ~= "Instance" or type(propMap) ~= "table" then
 		return
 	end
-	bindings[instance] = propMap
+	local merged = bindings[instance]
+	if type(merged) ~= "table" then
+		merged = {}
+		bindings[instance] = merged
+	end
+	for prop, tokenOrFn in pairs(propMap) do
+		merged[prop] = tokenOrFn
+	end
 	local theme = Themes.Get()
 	for prop, tokenOrFn in pairs(propMap) do
 		local val = type(tokenOrFn) == "function" and tokenOrFn(theme) or theme[tokenOrFn]
