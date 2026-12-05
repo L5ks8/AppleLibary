@@ -50,7 +50,7 @@ Umgesetzt auf Basis der offiziellen Apple Human Interface Guidelines für **Noti
 | **`PointingHand`** | `38×38` | `86106734558721` → `97095486150721` | `86106734558721` → `97095486150721` | Buttons, Toggles, Checkboxes, Tabs, Dropdowns, Picker-Pills, Traffic Lights |
 | **`OpenHand`** | `38×38` | `130877802724091` → `115567332843280` | `130877802724091` → `115567332843280` | Titlebar/Drag-Bar, Slider, Picker-Wheels, Hue/Alpha-Bars (Hover) |
 | **`ClosedHand`** | `36×36` | `123522601687931` → `71670544754732` | `123522601687931` → `71670544754732` | Aktiv während Dragging von Window, Slider oder Wheels |
-| **`IBeam`** | `36×36` | `100269176032261` → `100198674007590` | `107161185736754` → `81535770602642` | Sidebar-Suche, `Input`-Felder, Dropdown-Suche, Hex-Box |
+| **`IBeam`** | `36×36` | `83278411243661` → `88548460544262` | `107161185736754` → `81535770602642` | Sidebar-Suche, `Input`-Felder, Dropdown-Suche, Hex-Box |
 | **`Crosshair`** | `34×34` | `81344339903452` → `71757030577518` | `75031354600767` → `95462472020429` | `ColorPicker` HSV `SVCanvas` |
 | **`Disappearing`** | `40×40` | `125509469256546` → `115349950364538` | `94141545049837` → `119837220039681` | Clear-Buttons (`SidebarSearch` `×`, `Input` `×`) |
 

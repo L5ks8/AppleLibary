@@ -40,8 +40,8 @@ Pointer.CURSORS = {
 		Anchor = Vector2.new(0.5, 0.5),
 	},
 	IBeam = {
-		Image = "rbxassetid://100198674007590",
-		Fallback = "rbxthumb://type=Asset&id=100269176032261&w=150&h=150",
+		Image = "rbxassetid://88548460544262",
+		Fallback = "rbxthumb://type=Asset&id=83278411243661&w=150&h=150",
 		LightImage = "rbxassetid://81535770602642",
 		LightFallback = "rbxthumb://type=Asset&id=107161185736754&w=150&h=150",
 		Size = Vector2.new(36, 36),
