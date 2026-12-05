@@ -34,6 +34,7 @@ created: 2026-12-05
 | Performance & Executor-Safety | Spezifiziert | [[03_Performance_And_Safety]] |
 | Build-Phasen (0 → 7) | Bereit für Umsetzung | [[01_Build_Phases]] |
 | Changelog & Ideen-Log | Aktiv gepflegt | [[02_Changelog_And_Notes]] |
+| Apple Hub (Blox Fruits Script) | Aktiv im Aufbau | [[00_Hub_Home]] |
 
 ---
 
@@ -98,3 +99,10 @@ flowchart TD
 ### 05 — Roadmap & Wissenslog
 - [[01_Build_Phases]] — Schritt-für-Schritt Umsetzungsplan von Phase 0 bis Phase 7 inkl. Abnahmekriterien
 - [[02_Changelog_And_Notes]] — Lebendes Arbeitsprotokoll & Vorlage für neue Features ("der rest kommt nach und nach")
+
+### 06 — Apple Hub (Blox Fruits Script)
+- [[00_Hub_Home]] — Master-MOC für den eigenen `AppleHub/`-Ordner
+- [[01_GitHub_Hub_Benchmark]] — Analyse realer Blox-Fruits-Hub-Repositories auf GitHub
+- [[02_Hub_Folder_Architecture]] — Modulare `AppleHub/src/`-Struktur, Lifecycle & Bundler
+- [[03_BloxFruits_AutoFarm_Mechanics]] — Dynamische Quests (Sea 1–3), Fast Attack (`Net`), Bring Mob & UI-Fallstricke
+- [[04_Hub_Changelog_And_Notes]] — Lebendes Lern- & Entwicklungsprotokoll des Hubs

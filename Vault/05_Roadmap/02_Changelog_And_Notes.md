@@ -108,6 +108,10 @@ Dieser Bereich dient als lebendiges Logbuch für alle künftigen Design-Ideen, R
   - **Bundler & Deploy (`Build/Bundler/bundle.py`, `Build/Scripts/deploy_worker.ps1`):** `bundle.py` erzeugt neben `Dist/AppleGlassUI.lua` und `Dist/Showcase_Runnable.lua` 4 gzip+base64-ES-Module (`Worker/src/lib_part1.js`..`lib_part4.js`, je `13,346` Bytes) inkl. SHA-256-Prüfsummen; `deploy_worker.ps1` automatisiert Bundle + `cf deploy`.
 - **Live-Verifikation (`L5ks8` + HTTP):** Node-Check (`200 214526`, Browser/Root `404`), `curl.exe` gegen `https://glass-ui.glassui-cdn.workers.dev/lib` (`Roblox/WinInet` → `200 214526`; Browser-Header → `404 9`; `/` → `404 9`) und Live-Test in Roblox auf `L5ks8` (`game:HttpGet(...)` + `loadstring(...)()` → `Bytes=214526`, `Version="2.0.0"`, `HasCreateWindow=true`, `CompileErr=nil`).
 
+## Eintrag #13 — 2026-12-05: Eigene `.lua`-Datei pro Theme (`src/Themes/MacBook*.lua`) & Obsidian-Sektion `06_Apple_Hub`
+- **Idee / Entscheidung:** Jedes Theme hat jetzt seine eigene modulare Datei (`src/Themes/MacBookDark.lua`, `MacBookBlack.lua`, `MacBookGrey.lua`, `MacBookWhite.lua`); `src/Themes/Themes.lua` bindet sie nur noch über `require("Themes/...")` ein und `Build/Bundler/bundle.py` bündelt alle 4 Theme-Module direkt vor `Themes/Themes`.
+- **Zusätzlich:** Neuer Obsidian-Vault-Bereich `06_Apple_Hub/` ([[00_Hub_Home]] bis [[04_Hub_Changelog_And_Notes]]) samt Verlinkung in [[00_Home]] für den eigenständigen Hub im Ordner `AppleHub/`.
+
 ---
 
 ---
