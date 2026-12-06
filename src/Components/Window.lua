@@ -1061,13 +1061,33 @@ end
 function Window:AddTab(cfg)
 	local tab = Tab.New(self, cfg)
 	table.insert(self.Tabs, tab)
-	if not self.ActiveTab then
+	if not self.ActiveTab and not tab.IsGroupOnly then
 		self:SelectTab(tab)
 	end
 	return tab
 end
 
+function Window:AddGroup(cfg)
+	local groupCfg = {}
+	if type(cfg) == "table" then
+		for k, v in pairs(cfg) do
+			groupCfg[k] = v
+		end
+	elseif type(cfg) == "string" then
+		groupCfg.Title = cfg
+	end
+	groupCfg.IsGroup = true
+	return self:AddTab(groupCfg)
+end
+
 function Window:SelectTab(targetTab)
+	if targetTab and targetTab.IsGroupOnly then
+		targetTab:SetExpanded(not targetTab.Expanded)
+		return
+	end
+	if targetTab and targetTab.ParentTab and not targetTab.ParentTab.Expanded then
+		targetTab.ParentTab:SetExpanded(true)
+	end
 	self:CloseActivePopover()
 	for _, t in ipairs(self.Tabs) do
 		t:SetSelected(t == targetTab)
@@ -1081,7 +1101,9 @@ function Window:SelectTab(targetTab)
 	end
 	self.ActiveTab = targetTab
 	if targetTab then
-		self.PageTitleLabel.Text = targetTab.Title
+		self.PageTitleLabel.Text = targetTab.ParentTab
+			and (targetTab.ParentTab.Title .. "  ›  " .. targetTab.Title)
+			or targetTab.Title
 	end
 	if self._refreshHistory then
 		self._refreshHistory()

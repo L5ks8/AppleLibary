@@ -108,3 +108,4 @@ flowchart TD
 - [[02_Hub_Folder_Architecture]] — Modulare `AppleHub/src/`-Struktur, Lifecycle & Bundler
 - [[03_BloxFruits_AutoFarm_Mechanics]] — Dynamische Quests (Sea 1–3), Fast Attack (`Net`), Bring Mob & UI-Fallstricke
 - [[04_Hub_Changelog_And_Notes]] — Lebendes Lern- & Entwicklungsprotokoll des Hubs
+- [[05_Prehistoric_MultiAcc_And_Scripting_Guide]] — Prehistoric Island, Multi-Acc, Lava/Golem, Soul Guitar M1, Fruits & Scripting-Guide

@@ -11,11 +11,11 @@ Zurück zu [[00_Home]] | Vorherig: [[02_Managers_And_Addons]] | Weiter zu [[01_B
 
 ## 1. Frame-Budget & CPU-Disziplin
 
-| Zustand | Ziel-Budget auf `RenderStepped` | Maßnahmen |
-| :--- | :--- | :--- |
-| **Fenster minimiert** | **`0.00 ms`** | Spring-Scheduler pausiert bei 0 aktiven Springs; 3D Camera Glass ausgeblendet/entfernt; Status-Updater schlafen oder überspringen UI-Mutationen |
-| **Fenster offen, Idle** | **`< 0.15 ms`** | Nur Text-Änderungen schreiben (Dirty-Check vor `Paragraph:SetDesc`); `UIGradient` & `UIStroke` statisch, keine Frame-Loops pro Element |
-| **Aktive Animation / Drag** | **`< 0.50 ms`** | Ein einziger zentraler Spring-Step; kein `GetDescendants()` im `RenderStepped` |
+| Zustand                     | Ziel-Budget auf `RenderStepped` | Maßnahmen                                                                                                                                       |
+| :-------------------------- | :------------------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Fenster minimiert**       | **`0.00 ms`**                   | Spring-Scheduler pausiert bei 0 aktiven Springs; 3D Camera Glass ausgeblendet/entfernt; Status-Updater schlafen oder überspringen UI-Mutationen |
+| **Fenster offen, Idle**     | **`< 0.15 ms`**                 | Nur Text-Änderungen schreiben (Dirty-Check vor `Paragraph:SetDesc`); `UIGradient` & `UIStroke` statisch, keine Frame-Loops pro Element          |
+| **Aktive Animation / Drag** | **`< 0.50 ms`**                 | Ein einziger zentraler Spring-Step; kein `GetDescendants()` im `RenderStepped`                                                                  |
 
 ---
 
